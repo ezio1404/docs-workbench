@@ -1,0 +1,39 @@
+{
+  "name": "@docs-workbench/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host ${WEB_HOST:-127.0.0.1} --port ${WEB_PORT:-5173}",
+    "build": "tsc -b && vite build",
+    "lint": "tsc --noEmit",
+    "test": "tsc --noEmit",
+    "typegen:api": "openapi-typescript http://127.0.0.1:8787/openapi.json -o src/lib/generated/api-types.ts",
+    "smoke": "vite build"
+  },
+  "dependencies": {
+    "@vitejs/plugin-react": "^5.0.0",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "docx-preview": "^0.3.7",
+    "dompurify": "^3.4.3",
+    "lucide-react": "^0.468.0",
+    "markdown-it": "^14.1.1",
+    "pdfjs-dist": "^5.7.284",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "tailwind-merge": "^2.5.4",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@types/markdown-it": "^14.1.2",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "autoprefixer": "^10.4.20",
+    "openapi-typescript": "^7.13.0",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.0"
+  }
+}

@@ -1,0 +1,52 @@
+# Environment files — never commit real values
+envs/.env.local
+envs/.env.stg
+envs/.env.prod
+.env
+.env.*
+!envs/.env.example
+
+# Dependencies
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
+.uv-cache/
+
+# Build outputs
+dist/
+build/
+*.egg-info/
+.next/
+.docs-workbench/
+
+# Test outputs
+playwright-report/
+test-results/
+.pytest_cache/
+.coverage
+htmlcov/
+coverage/
+tests/security/reports/
+.turbo/
+apps/*/.turbo/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Local AI/session artifacts
+.claude/settings.local.json
+.codex/session*
+.cursor/session*
+.gemini/session*

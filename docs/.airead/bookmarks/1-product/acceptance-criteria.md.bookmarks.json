@@ -1,0 +1,37 @@
+{
+  "bookmark_schema": "airead.bookmarks.v1",
+  "doc": "1-product/acceptance-criteria.md",
+  "doc_sha": "711e87a083683b015d940ea7d39b2cdeca6ce33b8655f4bc6bc4c047bc0ca5c1",
+  "bookmarks": [
+    {
+      "id": "ef26084d973744c285fbd2d8826d3d26",
+      "path": "1-product/acceptance-criteria.md",
+      "message": "asd",
+      "color": "yellow",
+      "selected_text": "ject coding standards (docs/3-dev/coding-standards.md)\n[ ] No hardcoded secrets or env values\n[ ] PR has been reviewed (even if",
+      "start_offset": 170,
+      "end_offset": 297,
+      "prefix": "e\n\n[ ] Feature works as described in the user story\n[ ] Code follows pro",
+      "suffix": " solo — self-review counts)\n\nTests\n\n[ ] Unit tests written and passing\n[",
+      "heading_slug": "code",
+      "heading_title": "Code",
+      "created_at": "2026-05-16T17:30:33Z",
+      "updated_at": "2026-05-16T17:30:33Z"
+    },
+    {
+      "id": "566dc4f26ddc4b40a087855a9d426bc9",
+      "path": "1-product/acceptance-criteria.md",
+      "message": "asd",
+      "color": "purple",
+      "selected_text": "setup changed\n[ ] API contract updated if endpoint changed (docs/2-architecture/api-contracts.md)\n[ ] Data model updated if schema changed\n\nCI/CD",
+      "start_offset": 573,
+      "end_offset": 718,
+      "prefix": " no new critical findings\n\nDocumentation\n\n[ ] setup-guide.md updated if ",
+      "suffix": "\n\n[ ] All GitHub Actions workflows passing\n[ ] No regressions in existin",
+      "heading_slug": "documentation",
+      "heading_title": "Documentation",
+      "created_at": "2026-05-16T17:30:37Z",
+      "updated_at": "2026-05-16T17:30:37Z"
+    }
+  ]
+}

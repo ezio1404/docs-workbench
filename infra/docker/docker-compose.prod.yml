@@ -1,0 +1,30 @@
+version: "3.9"
+
+# Production overrides — extend docker-compose.yml
+# Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml up
+
+services:
+  app:
+    env_file:
+      - ../../envs/.env.prod
+    volumes: []    # no hot reload in production
+    restart: always
+    deploy:
+      replicas: 2           # blue-green: run 2 instances
+      update_config:
+        parallelism: 1      # update one at a time
+        delay: 10s
+        failure_action: rollback
+      rollback_config:
+        parallelism: 1
+
+  db:
+    volumes:
+      - db_data_prod:/var/lib/postgresql/data
+    restart: always
+
+  localstack:    # not needed in production — use real AWS
+    profiles: ["local-only"]
+
+volumes:
+  db_data_prod:

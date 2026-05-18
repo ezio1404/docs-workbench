@@ -1,0 +1,37 @@
+{
+  "annotation_schema": "airead.annotations.v1",
+  "doc": "1-product/acceptance-criteria.md",
+  "doc_sha": "711e87a083683b015d940ea7d39b2cdeca6ce33b8655f4bc6bc4c047bc0ca5c1",
+  "annotations": [
+    {
+      "id": "d72703bb60dc4d6c99adc1e172a68d55",
+      "path": "1-product/acceptance-criteria.md",
+      "comment": "asd",
+      "selected_text": "[ ] Unit tests written and passing\n[ ] Integration tests written and passing (if applicable)\n[ ] E2E test covers the happy path (Playwright)\n[ ] Security checks run and no new critical findings\n\nDocumentation",
+      "start_offset": 333,
+      "end_offset": 541,
+      "prefix": "es\n[ ] PR has been reviewed (even if solo — self-review counts)\n\nTests\n\n",
+      "suffix": "\n\n[ ] setup-guide.md updated if setup changed\n[ ] API contract updated i",
+      "heading_slug": "tests",
+      "heading_title": "Tests",
+      "created_at": "2026-05-16T17:30:29Z",
+      "updated_at": "2026-05-16T17:30:29Z",
+      "resolved": false
+    },
+    {
+      "id": "1431b94f51c04b2cbd6ecefc2c2a643b",
+      "path": "1-product/acceptance-criteria.md",
+      "comment": "asdasd",
+      "selected_text": "cceptance Criteria — Definition of Done\nA feature is done when ALL of the following are true:\nCode\n\n[ ] Feature works as described in the user story\n[ ] Code follows project coding standards (docs/3-dev/coding-standards.md)\n[ ] No hardcoded secrets or env values\n[ ] PR has been reviewed (even if solo — self-review counts)\n\nTests\n\n[ ] Unit tests written and passing\n[ ] Integration tests written and passing (if applicable)\n[ ] E2E test covers the happy path (Playwright)\n[ ] Security checks run and no new critical findings\n\nDocumentation\n\n[ ] setup-guide.md updated if setup changed\n[ ] API contract updated if endpoint changed (docs/2-architecture/api-contracts.md)\n[ ] Data model updated if schema changed\n\nCI/CD\n\n[ ] All GitHub Actions workflows passing\n[ ] No regressions in existing tests\n\nDeployment",
+      "start_offset": 1,
+      "end_offset": 809,
+      "prefix": "A",
+      "suffix": "\n\n[ ] Works on local environment\n[ ] Works on staging (if stg environmen",
+      "heading_slug": "acceptance-criteria-definition-of-done",
+      "heading_title": "Acceptance Criteria — Definition of Done",
+      "created_at": "2026-05-16T17:30:58Z",
+      "updated_at": "2026-05-16T17:30:58Z",
+      "resolved": false
+    }
+  ]
+}

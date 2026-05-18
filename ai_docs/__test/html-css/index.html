@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>HTML CSS Fixture</title>
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body>
+    <main class="fixture-shell">
+      <header class="fixture-hero">
+        <p class="eyebrow">View-only fixture</p>
+        <h1>HTML and CSS Preview</h1>
+        <p>
+          This page checks that docs-workbench can open a local HTML document,
+          inline its local stylesheet, and keep regular document navigation
+          inside the scanned vault.
+        </p>
+        <nav class="fixture-actions" aria-label="Fixture links">
+          <a href="../README.md">Vanilla README</a>
+          <a href="../test1.md">Obsidian fixture</a>
+          <a href="#fixture-details">Jump to details</a>
+        </nav>
+      </header>
+
+      <section class="fixture-grid" aria-label="HTML CSS fixture coverage">
+        <article>
+          <h2>HTML document</h2>
+          <p>
+            The scanner should list this file as an HTML view-only document.
+            It should not appear as searchable body text or AI context.
+          </p>
+        </article>
+
+        <article>
+          <h2>CSS asset</h2>
+          <p>
+            The linked stylesheet lives beside this document and should be
+            loaded as a local vault asset rather than as its own reader page.
+          </p>
+        </article>
+
+        <article>
+          <h2>Local links</h2>
+          <p>
+            Links to Markdown neighbors should resolve back into the reader
+            when the HTML preview rewrites safe local document links.
+          </p>
+        </article>
+      </section>
+
+      <section id="fixture-details" class="fixture-panel">
+        <h2>Fixture Details</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>File</th>
+              <th>Role</th>
+              <th>Expected behavior</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>index.html</code></td>
+              <td>Document</td>
+              <td>Open through the sandboxed HTML view-only reader.</td>
+            </tr>
+            <tr>
+              <td><code>styles.css</code></td>
+              <td>Asset</td>
+              <td>Load through the asset endpoint and inline into preview.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+  </body>
+</html>

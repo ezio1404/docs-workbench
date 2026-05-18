@@ -1,0 +1,98 @@
+{
+  "session_schema": "airead.session.v1",
+  "id": "20260513T174910Z-779dc37e",
+  "title": "What can you say this document?",
+  "scope": "reader",
+  "paths": [
+    "local-rag-docling-rapidocr-strategy.md"
+  ],
+  "created_at": "2026-05-13T17:49:10Z",
+  "updated_at": "2026-05-13T17:52:21Z",
+  "messages": [
+    {
+      "id": "75796d6425ef4ac3a98494fd041354f6",
+      "role": "user",
+      "text": "What can you say this document?",
+      "created_at": "2026-05-13T17:49:10Z",
+      "agent": null,
+      "current_section": "Local RAG, Docling, RapidOCR, LightRAG, And RAG-Anything Strategy",
+      "detail": null,
+      "included_paths": [
+        "local-rag-docling-rapidocr-strategy.md"
+      ],
+      "exit_code": null,
+      "duration_ms": null
+    },
+    {
+      "id": "78ffd5266d6f474d873f7be4ab4af71d",
+      "role": "assistant",
+      "text": "Not inside a trusted directory and --skip-git-repo-check was not specified.",
+      "created_at": "2026-05-13T17:49:10Z",
+      "agent": "codex",
+      "current_section": "Local RAG, Docling, RapidOCR, LightRAG, And RAG-Anything Strategy",
+      "detail": "exit 1, 0.2s",
+      "included_paths": [
+        "local-rag-docling-rapidocr-strategy.md"
+      ],
+      "exit_code": 1,
+      "duration_ms": 216
+    },
+    {
+      "id": "6612588645ed4e4f9bba04e66790a65c",
+      "role": "user",
+      "text": "What can you say this document?",
+      "created_at": "2026-05-13T17:50:04Z",
+      "agent": null,
+      "current_section": "Local RAG, Docling, RapidOCR, LightRAG, And RAG-Anything Strategy",
+      "detail": null,
+      "included_paths": [
+        "local-rag-docling-rapidocr-strategy.md"
+      ],
+      "exit_code": null,
+      "duration_ms": null
+    },
+    {
+      "id": "84db40008c784ffb804cd9fb5f643158",
+      "role": "assistant",
+      "text": "# Document Overview\n\nThis is a **strategy/decision document** for `docs-workbench` (a local documentation reader app) covering how to add NotebookLM-style RAG capabilities. It captures a CPO→CTO decision following the repo's `cpo-cto` rule pattern.\n\n## Core Decision\n\nBuild a **small custom local RAG layer first**, then treat LightRAG, RAG-Anything, Docling, and RapidOCR as **optional adapters** layered on top — not as the baseline.\n\n## Structure\n\nThe doc is organized in two halves:\n\n- **CPO view** — user, problem, value, success criteria, non-goals. Anchors the work to local-first control, transparent citations, and the existing Reader/Compare workflows.\n- **CTO view** — a layered architecture (parser/OCR → sidecar artifacts → retrieval → answer), an options table comparing the five candidate technologies, and a **6-phase rollout**.\n\n## The Phased Plan\n\n1. **Custom local RAG foundation** — SQLite FTS, source-set selection, citation objects, `.airead/cache/` sidecars.\n2. **Docling** — structured PDF/DOCX/table extraction.\n3. **RapidOCR** — fallback for images, screenshots, scanned PDFs (labeled as OCR-derived).\n4. **Embeddings** — only if FTS proves insufficient.\n5. **LightRAG** — optional, for graph/entity retrieval.\n6. **RAG-Anything** — optional lab/experiment mode for multimodal.\n\n## Key Contracts Defined\n\n- **Citation object schema** (path, renderer, heading, line range, page, snippet) — every answer must point back to local evidence.\n- **Sidecar storage layout** under `.airead/` with `memory/`, `cache/`, and `index/` subtrees. Original files remain the durable source; cache is derived.\n- **Product shape**: `Sources | Reader | Compare | Chat | Studio | Notes` — explicitly NotebookLM-inspired.\n\n## What's Notable\n\n- **Strong \"why not\" sections** for LightRAG and RAG-Anything. The argument is consistent: those frameworks bring indexing/LLM/embedding/storage decisions *before* the app has a stable source-set and citation contract, which would obscure the product's most important behavior — showing exactly what was retrieved and why.\n- **Filesystem-as-source-of-truth** is treated as non-negotiable; the doc explicitly rejects making a hidden vector DB the canonical store.\n- **Repo evidence section** grounds the strategy in current files (`system-design.md`, `headless-ai-cli-memory-plan.md`, `ai_context.py`, `pyproject.toml`) — consistent with the project's `docs-grounded-markdown` discipline.\n\n## Assessment\n\nThe doc is internally coherent and matches the repo's CPO-first, stack-neutral, evidence-grounded conventions. The sequencing is conservative in a defensible way: own the citation contract before adopting frameworks that would hide it. The main thing it does *not* specify is concrete acceptance criteria or sizing for Phase 1 (what counts as \"FTS quality is not enough\" to trigger Phase 4, for example) — that gap would normally live in `docs/1-product/acceptance-criteria.md`.",
+      "created_at": "2026-05-13T17:50:04Z",
+      "agent": "cc",
+      "current_section": "Local RAG, Docling, RapidOCR, LightRAG, And RAG-Anything Strategy",
+      "detail": "exit 0, 17.4s",
+      "included_paths": [
+        "local-rag-docling-rapidocr-strategy.md"
+      ],
+      "exit_code": 0,
+      "duration_ms": 17384
+    },
+    {
+      "id": "5fd72a2ead93420aa53644cf08a3c3cf",
+      "role": "user",
+      "text": "What are we talking earlier?",
+      "created_at": "2026-05-13T17:52:21Z",
+      "agent": null,
+      "current_section": "Local RAG, Docling, RapidOCR, LightRAG, And RAG-Anything Strategy",
+      "detail": null,
+      "included_paths": [
+        "local-rag-docling-rapidocr-strategy.md"
+      ],
+      "exit_code": null,
+      "duration_ms": null
+    },
+    {
+      "id": "fac26a7b7b9c46f9a9ce46de5c7ae086",
+      "role": "assistant",
+      "text": "Earlier, we were discussing the **Local RAG, Docling, RapidOCR, LightRAG, and RAG-Anything Strategy** document for the `docs-workbench` project.\n\nThe conversation focused on the **CPO→CTO decision** to build a custom local RAG foundation first, rather than immediately adopting heavy external frameworks. Key points from that discussion included:\n\n*   **The Core Strategy:** Prioritizing a small, custom local retrieval layer (using SQLite FTS) to maintain local control and ensure transparent citations before layering on optional adapters like Docling or LightRAG.\n*   **A 6-Phase Rollout:** Starting with the RAG foundation, followed by structured extraction (Docling), OCR fallback (RapidOCR), embeddings (if needed), and eventually exploring Graph RAG or multimodal experiments.\n*   **Key Contracts:** Defining the schema for **citation objects** (ensuring every AI answer points back to specific local files/lines) and the **sidecar storage layout** within the `.airead/` directory.\n*   **Product Evolution:** Moving toward a NotebookLM-inspired interface featuring Sources, Reader, Compare, Chat, Studio, and Notes.\n\nWe also touched on the \"Why Not\" logic for LightRAG and RAG-Anything, noting that those frameworks might obscure the app's primary value: showing exactly what source was used and why an answer is grounded in your local files.",
+      "created_at": "2026-05-13T17:52:21Z",
+      "agent": "gemini",
+      "current_section": "Local RAG, Docling, RapidOCR, LightRAG, And RAG-Anything Strategy",
+      "detail": "exit 0, 20.6s",
+      "included_paths": [
+        "local-rag-docling-rapidocr-strategy.md"
+      ],
+      "exit_code": 0,
+      "duration_ms": 20566
+    }
+  ],
+  "message_count": 6
+}

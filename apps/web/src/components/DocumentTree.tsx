@@ -1,0 +1,130 @@
+import { ChevronDown, ChevronRight, FileCode2, FileSpreadsheet, FileText, FileType2, Folder, Minus, Plus } from "lucide-react";
+
+import { DocumentTypePill } from "@/components/DocumentTypePill";
+import type { TreeNode } from "@/lib/workbench";
+import { folderKey } from "@/lib/workbench";
+import { cn } from "@/lib/utils";
+
+function DocumentIcon({ renderer }: { renderer?: string }) {
+  if (renderer === "spreadsheet") return <FileSpreadsheet className="mt-0.5 h-4 w-4 shrink-0" />;
+  if (renderer === "docx") return <FileType2 className="mt-0.5 h-4 w-4 shrink-0" />;
+  if (renderer === "html") return <FileCode2 className="mt-0.5 h-4 w-4 shrink-0" />;
+  return <FileText className="mt-0.5 h-4 w-4 shrink-0" />;
+}
+
+function nodeContainsPath(node: TreeNode, path: string): boolean {
+  if (node.path === path) return true;
+  return node.children.some((child) => nodeContainsPath(child, path));
+}
+
+export function TreeItems({
+  nodes,
+  currentPath,
+  parentKey,
+  closedKeys,
+  onToggleFolder,
+  onOpen,
+  onPrefetch,
+}: {
+  nodes: TreeNode[];
+  currentPath?: string;
+  parentKey: string;
+  closedKeys: Record<string, boolean>;
+  onToggleFolder: (key: string) => void;
+  onOpen: (path: string) => void;
+  onPrefetch?: (path: string) => void;
+}) {
+  return (
+    <div className="space-y-1">
+      {nodes.map((node) => {
+        if (node.path) {
+          const label = node.document?.display_title || node.name;
+          const pathLabel = node.document?.path || node.name;
+          const active = currentPath === node.path;
+          return (
+            <button
+              key={node.path}
+              className={cn(
+                "flex w-full min-w-0 items-start gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted",
+                active && "bg-primary text-primary-foreground hover:bg-primary",
+              )}
+              title={node.document?.path || node.name}
+              type="button"
+              onClick={() => onOpen(node.path as string)}
+              onFocus={() => onPrefetch?.(node.path as string)}
+              onMouseEnter={() => onPrefetch?.(node.path as string)}
+            >
+              <DocumentIcon renderer={node.document?.renderer} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate">{label}</span>
+                <span className="mt-1 flex min-w-0 items-center gap-1.5">
+                  {node.document && <DocumentTypePill document={node.document} />}
+                  <span className={cn("min-w-0 truncate text-xs text-muted-foreground", active && "text-white/75")}>
+                    {pathLabel}
+                  </span>
+                </span>
+              </span>
+            </button>
+          );
+        }
+        const key = folderKey(parentKey, node.name);
+        const isClosed = closedKeys[key];
+        const containsActivePath = Boolean(currentPath && nodeContainsPath(node, currentPath));
+        return (
+          <div
+            key={key}
+            className={cn(
+              "rounded-md border border-transparent p-1",
+              containsActivePath && "border-primary/20 bg-accent/45",
+            )}
+          >
+            <div
+              className={cn(
+                "group flex items-center gap-1 rounded-md hover:bg-muted",
+                containsActivePath && "border border-primary/20 bg-accent/70 hover:bg-accent",
+              )}
+            >
+              <button
+                className={cn(
+                  "flex min-w-0 flex-1 items-center gap-2 px-2 py-1.5 text-left text-sm font-semibold",
+                  containsActivePath && "text-accent-foreground",
+                )}
+                type="button"
+                onClick={() => onToggleFolder(key)}
+              >
+                {isClosed ? <ChevronRight className="h-4 w-4 shrink-0" /> : <ChevronDown className="h-4 w-4 shrink-0" />}
+                <Folder className={cn("h-4 w-4 shrink-0 text-primary", containsActivePath && "fill-primary/15")} />
+                <span className="truncate">{node.name}</span>
+              </button>
+              <button
+                aria-label={isClosed ? `Expand ${node.name}` : `Collapse ${node.name}`}
+                className={cn(
+                  "mr-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded border border-transparent text-muted-foreground hover:border-border hover:bg-background hover:text-foreground",
+                  containsActivePath && "text-accent-foreground/70",
+                )}
+                title={isClosed ? "Expand folder" : "Collapse folder"}
+                type="button"
+                onClick={() => onToggleFolder(key)}
+              >
+                {isClosed ? <Plus className="h-3.5 w-3.5" /> : <Minus className="h-3.5 w-3.5" />}
+              </button>
+            </div>
+            {!isClosed && (
+              <div className={cn("ml-4 border-l pl-2", containsActivePath && "border-primary/25")}>
+                <TreeItems
+                  nodes={node.children}
+                  currentPath={currentPath}
+                  parentKey={key}
+                  closedKeys={closedKeys}
+                  onToggleFolder={onToggleFolder}
+                  onOpen={onOpen}
+                  onPrefetch={onPrefetch}
+                />
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}

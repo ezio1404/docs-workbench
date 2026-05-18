@@ -1,0 +1,21 @@
+[project]
+name = "docs-workbench"
+version = "0.0.0"
+description = "Generated project scaffold"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.115.0",
+  "uvicorn[standard]>=0.30.0",
+]
+
+[tool.uv]
+package = false
+
+[dependency-groups]
+dev = [
+  "httpx>=0.27.0",
+  "pytest>=8.0.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

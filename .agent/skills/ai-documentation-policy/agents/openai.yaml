@@ -1,0 +1,4 @@
+interface:
+  display_name: "AI Documentation Policy"
+  short_description: "Route AI session documentation"
+  default_prompt: "Use $ai-documentation-policy to close a meaningful AI/dev session and decide whether the work belongs in a closeout, bug, concern, handoff, refactor, performance note, review, case study, ledger row, decision, or ADR."

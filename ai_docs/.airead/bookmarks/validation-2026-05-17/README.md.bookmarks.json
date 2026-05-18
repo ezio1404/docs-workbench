@@ -1,0 +1,22 @@
+{
+  "bookmark_schema": "airead.bookmarks.v1",
+  "doc": "validation-2026-05-17/README.md",
+  "doc_sha": "01c05fec75f82b43840188cc3112e918cfa805e6b37dd7ea3c76894baeaf63ac",
+  "bookmarks": [
+    {
+      "id": "efeca74760474fe886aac6465c267fdd",
+      "path": "validation-2026-05-17/README.md",
+      "message": "asd",
+      "color": "yellow",
+      "selected_text": "ports that fact-check the two rating/roadmap docs against the\nactual repo state.\nWhat's being validated\nThese two source docs (kept in their",
+      "start_offset": 44,
+      "end_offset": 184,
+      "prefix": "Validation Pass — 2026-05-17\nFour cluster re",
+      "suffix": " original location, ai_docs/):\n\n../2026-05-17-project-rating-and-suggest",
+      "heading_slug": "validation-pass-2026-05-17",
+      "heading_title": "Validation Pass — 2026-05-17",
+      "created_at": "2026-05-16T17:48:33Z",
+      "updated_at": "2026-05-16T17:48:33Z"
+    }
+  ]
+}

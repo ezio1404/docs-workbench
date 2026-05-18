@@ -1,0 +1,22 @@
+{
+  "bookmark_schema": "airead.bookmarks.v1",
+  "doc": "2-architecture/data-models.md",
+  "doc_sha": "4d8b94d24a9c70c097396dbe4a7f9bba43c0f88aee29c6204af5eb778c43bead",
+  "bookmarks": [
+    {
+      "id": "9c5aedcd5de74bf3b84a4fda878215b4",
+      "path": "2-architecture/data-models.md",
+      "message": "asd",
+      "color": "yellow",
+      "selected_text": "string\nyes\nTop-level source folder, or . for root files\n\nname\nstring\nyes\nFile name\n\nextension\nstring\nyes\nSupported document extension\n\nrenderer",
+      "start_offset": 171,
+      "end_offset": 314,
+      "prefix": "ired\nDescription\n\n\npath\nstring\nyes\nVault-relative document path\n\nsource\n",
+      "suffix": "\nstring\nyes\nmarkdown, obsidian, text, pdf, docx, or spreadsheet\n\nline_co",
+      "heading_slug": "entity-documentsummary",
+      "heading_title": "Entity: DocumentSummary",
+      "created_at": "2026-05-16T17:50:03Z",
+      "updated_at": "2026-05-16T17:50:03Z"
+    }
+  ]
+}

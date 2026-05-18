@@ -1,0 +1,135 @@
+# Setup Guide
+
+## Prerequisites
+
+- Python 3.12+ through `uv`
+- Node 20+
+- pnpm 10+
+- `uv`
+
+## 1. Clone the Repo
+
+```bash
+git clone <repo-url>
+cd <project-name>
+```
+
+## 2. Environment Variables
+
+```bash
+cp envs/.env.example envs/.env.local
+# Fill in your values in .env.local
+```
+
+## 3. Install Dependencies
+
+```bash
+just setup
+```
+
+This runs `uv sync` for Python and `pnpm install` for the pnpm workspace.
+
+## 4. Run Locally
+
+```bash
+./docs-workbench-run
+```
+
+Optional first run with dependency install:
+
+```bash
+./docs-workbench-run --install
+```
+
+Local URLs:
+
+- React app: `http://127.0.0.1:5173`
+- FastAPI backend: `http://127.0.0.1:8787`
+- API docs: `http://127.0.0.1:8787/docs`
+
+Optional local AI CLI command overrides:
+
+```bash
+DOCS_WORKBENCH_AGENT_CC_COMMAND="claude"
+DOCS_WORKBENCH_AGENT_CODEX_COMMAND="codex exec -"
+DOCS_WORKBENCH_AGENT_GEMINI_COMMAND="gemini"
+DOCS_WORKBENCH_AI_TIMEOUT_SECONDS=120
+DOCS_WORKBENCH_AI_OUTPUT_LIMIT_CHARS=200000
+DOCS_WORKBENCH_REGISTRY_PATH="/custom/path/valid-paths.json"
+DOCS_WORKBENCH_VAULT_TOKEN_SECRET_FILE="/custom/path/vault-token-secret"
+```
+
+Codex must run through its non-interactive `exec` command here. The trailing
+`-` tells Codex to read the generated Docs Workbench context from stdin instead
+of starting the interactive terminal UI.
+
+If `DOCS_WORKBENCH_VAULT_TOKEN_SECRET` is unset, the backend creates a random
+local token-signing secret on first run in the docs-workbench user data
+directory. On POSIX systems the secret file must be private to the current user.
+
+## 5. Run Tests
+
+```bash
+just test
+
+# E2E (Playwright)
+just e2e
+```
+
+Regenerate frontend API schema types after backend response-model changes:
+
+```bash
+# Backend must be running on http://127.0.0.1:8787
+pnpm --dir apps/web run typegen:api
+```
+
+## 6. Access the App
+
+- Header input accepts a docs folder, a project folder containing `ai_docs/`,
+  or an `ai_docs/` folder directly. If a selected folder contains `ai_docs/`,
+  that folder is preferred as the scan root.
+- The `Prefer ai_docs` checkbox controls that preference for the next scan.
+  Saved path tabs also expose an `ai_docs` toggle, and each path remembers its
+  own preference.
+- Windows WSL UNC paths such as
+  `\\wsl.localhost\Ubuntu\home\ejanton\personal\projects\finance-suite` are
+  supported. Under WSL/Linux they normalize to `/home/...`; under Windows they
+  remain UNC paths.
+- Windows drive paths and file URLs such as
+  `C:/Users/Ezio/Documents/project` and `file:///C:/Users/Ezio/Documents/project`
+  are supported. Under WSL/Linux they normalize to `/mnt/c/...`; under Windows
+  they remain `C:/...`.
+- Successful scan paths are stored locally in the docs-workbench user data
+  directory and used for header autocomplete.
+- Saved scan paths also appear as quick-access tabs in the header, using the
+  final folder name as the tab label.
+- Reader and Compare are separate workspace pages in the header. Reader keeps
+  the selected document and outline view; Compare runs sibling-file comparison
+  with sync scroll controls, selected folder chips, one file selector per
+  selected folder, and a selected-folder limit.
+- AI Chat opens as a right-side drawer. Reader mode sends only the opened file.
+  Compare mode sends only the current compared files after a comparison exists.
+- Reader AI Chat stores successful turns in Markdown sidecar memory under
+  `.airead/memory/<source-path>.chat.md`; `.airead/**` is excluded from normal
+  reader, search, and compare results.
+- Compare only opens exact same-filename files from sibling folders, such as
+  `reads/example.md`, `codex_reads/example.md`, and
+  `claude_reads/example.md`.
+- View-only files (`.pdf`, `.docx`, `.xlsx`, `.csv`, `.html`, `.htm`) open in
+  Reader but are excluded from search, compare, and AI Chat context.
+- The scanner reads the selected docs root. Project folders with `ai_docs/`
+  still scan only `ai_docs/**` to avoid noisy full-project reads.
+- Developer/generated folders are skipped during scanning, including
+  `node_modules`, `.venv`, `venv`, `.git`, cache folders, and build outputs.
+- Supported reader files are `.md`, `.txt`, `.pdf`, `.docx`, `.xlsx`, `.csv`,
+  `.html`, and `.htm`. CSS is supported only as a local asset for HTML previews.
+  Legacy Office (`.doc`, `.xls`) and PowerPoint (`.ppt`, `.pptx`) are
+  unsupported.
+
+## Common Issues
+
+| Issue | Fix |
+|-------|-----|
+| `pnpm exec turbo` cannot find packages | Run `pnpm install` from the repo root |
+| Backend import errors | Run `uv sync` from the repo root |
+| Scan fails for a folder | Confirm it contains supported reader files, or a top-level `ai_docs/` folder |

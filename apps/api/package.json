@@ -1,0 +1,12 @@
+{
+  "name": "@docs-workbench/api",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "UV_CACHE_DIR=../../.uv-cache uv run uvicorn docs_workbench_api.main:app --reload --host ${API_HOST:-127.0.0.1} --port ${API_PORT:-8787}",
+    "lint": "UV_CACHE_DIR=../../.uv-cache uv run python -m py_compile docs_workbench_api/*.py",
+    "test": "UV_CACHE_DIR=../../.uv-cache uv run pytest tests",
+    "build": "mkdir -p .turbo && UV_CACHE_DIR=../../.uv-cache uv run python -m py_compile docs_workbench_api/*.py && touch .turbo/build",
+    "smoke": "UV_CACHE_DIR=../../.uv-cache uv run python -c \"from docs_workbench_api.main import app; print(app.title)\""
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "annotation_schema": "airead.annotations.v1",
+  "doc": "document-type-support/readonly-document-type-filter.md",
+  "doc_sha": "ccfedca518c0f56d2bd08f0221787cd1edeaf321edfa6eacd7d906566e851fad",
+  "annotations": [
+    {
+      "id": "a25b7a09d60a4a26915b9870e17918a6",
+      "path": "document-type-support/readonly-document-type-filter.md",
+      "comment": "asd",
+      "selected_text": "should be referenced, not turned into top-level documents.\nOCR and extraction artifacts should stay machine-readable and traceable.\nEditing source documents is out of scope.",
+      "start_offset": 682,
+      "end_offset": 855,
+      "prefix": ".\nMost business and exported formats should be view-only.\nSource assets ",
+      "suffix": "\n\nCurrent Repo Baseline\nThe current supported reader formats are:\nSuppor",
+      "heading_slug": "product-rule",
+      "heading_title": "Product Rule",
+      "created_at": "2026-05-15T10:44:15Z",
+      "updated_at": "2026-05-15T10:44:15Z",
+      "resolved": false
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "annotation_schema": "airead.annotations.v1",
+  "doc": "README.md",
+  "doc_sha": "f4374d2c1a8390edf16fff8aa4b8d6763b721a78dbb87ab80c1d30f093d9f46f",
+  "annotations": [
+    {
+      "id": "710f38450ed14613ac5efad7df506876",
+      "path": "README.md",
+      "comment": "asd",
+      "selected_text": "ceptance-criteria.md\n1-product/roadmap.md\n\nArchitecture\n\n2-architecture/system-design.md\n2-architecture/api-contracts.md\n2-architecture/data-mod",
+      "start_offset": 265,
+      "end_offset": 409,
+      "prefix": "-prd.md\n1-product/requirements.md\n1-product/user-stories.md\n1-product/ac",
+      "suffix": "els.md\n2-architecture/headless-ai-cli-memory-plan.md\n2-architecture/adr/",
+      "heading_slug": "product",
+      "heading_title": "Product",
+      "created_at": "2026-05-16T17:49:51Z",
+      "updated_at": "2026-05-16T17:49:51Z",
+      "resolved": false
+    }
+  ]
+}

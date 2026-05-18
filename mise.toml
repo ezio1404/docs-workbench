@@ -1,0 +1,12 @@
+[tools]
+python = "3.12"
+node = "20"
+
+[tasks.test]
+description = "Run default tests"
+run = "just test"
+
+[tasks.lint]
+description = "Run default lint checks"
+run = "just lint"
+

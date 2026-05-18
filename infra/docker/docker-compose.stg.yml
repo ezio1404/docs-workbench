@@ -1,0 +1,21 @@
+version: "3.9"
+
+# Staging overrides — extend docker-compose.yml
+# Usage: docker compose -f docker-compose.yml -f docker-compose.stg.yml up
+
+services:
+  app:
+    env_file:
+      - ../../envs/.env.stg
+    volumes: []    # no hot reload in staging
+    restart: always
+
+  db:
+    volumes:
+      - db_data_stg:/var/lib/postgresql/data
+
+  localstack:    # not needed in staging — use real AWS
+    profiles: ["local-only"]
+
+volumes:
+  db_data_stg:

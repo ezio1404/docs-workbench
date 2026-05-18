@@ -1,0 +1,189 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useReducer,
+  useRef,
+  type ReactNode,
+} from "react";
+
+import type { PathEntry, ScanResult, VaultFingerprintResult } from "@/lib/api";
+import type { ScanStatus } from "@/lib/workbench";
+import { useVaultFingerprintWatch } from "@/features/vault/useVaultFingerprintWatch";
+
+type VaultState = {
+  pathInput: string;
+  preferAiDocs: boolean;
+  scanStatus: ScanStatus;
+  scanResult: ScanResult | null;
+  vaultId: string;
+  validPaths: PathEntry[];
+  openingFolderPath: string;
+  openingFilePath: string;
+  pickingFolder: boolean;
+  watchRefresh: boolean;
+  changedFileCount: number;
+  changedFilePaths: string[] | null;
+};
+
+type VaultAction =
+  | { type: "pathInput/changed"; value: string }
+  | { type: "preferAiDocs/changed"; value: boolean }
+  | { type: "scan/started"; path: string; preferAiDocs: boolean }
+  | { type: "scan/resultLoaded"; result: ScanResult }
+  | { type: "scan/finished"; result: ScanResult }
+  | { type: "scan/failed" }
+  | { type: "validPaths/loaded"; paths: PathEntry[]; preserveOrder: boolean }
+  | { type: "folder/openingChanged"; path: string }
+  | { type: "file/openingChanged"; path: string }
+  | { type: "folderPicker/changed"; value: boolean }
+  | { type: "watchRefresh/changed"; value: boolean }
+  | { type: "changedFiles/changed"; count: number; paths: string[] | null };
+
+type VaultContextValue = VaultState & {
+  beginScan: (path: string, preferAiDocs: boolean) => void;
+  failScan: () => void;
+  finishScan: (result: ScanResult) => void;
+  loadValidPaths: (paths: PathEntry[], options?: { preserveOrder?: boolean }) => void;
+  setChangedFileCount: (value: number) => void;
+  setChangedFiles: (count: number, paths: string[] | null) => void;
+  setOpeningFilePath: (path: string) => void;
+  setOpeningFolderPath: (path: string) => void;
+  setPathInput: (value: string) => void;
+  setPickingFolder: (value: boolean) => void;
+  setPreferAiDocs: (value: boolean) => void;
+  setScannedVault: (result: ScanResult) => void;
+  setVaultFingerprint: (fingerprint: VaultFingerprintResult | null) => void;
+  setWatchRefresh: (value: boolean) => void;
+};
+
+const initialVaultState: VaultState = {
+  pathInput: import.meta.env.VITE_DEFAULT_SCAN_PATH || "",
+  preferAiDocs: true,
+  scanStatus: "idle",
+  scanResult: null,
+  vaultId: "",
+  validPaths: [],
+  openingFolderPath: "",
+  openingFilePath: "",
+  pickingFolder: false,
+  watchRefresh: false,
+  changedFileCount: 0,
+  changedFilePaths: [],
+};
+
+const VaultContext = createContext<VaultContextValue | null>(null);
+
+function pathEntryKey(entry: PathEntry) {
+  return `${entry.path}\n${entry.vault_root}`;
+}
+
+function preserveValidPathOrder(current: PathEntry[], next: PathEntry[]) {
+  const nextByKey = new Map(next.map((entry) => [pathEntryKey(entry), entry]));
+  const ordered = current.flatMap((entry) => {
+    const nextEntry = nextByKey.get(pathEntryKey(entry));
+    return nextEntry ? [nextEntry] : [];
+  });
+  const orderedKeys = new Set(ordered.map(pathEntryKey));
+  return [...ordered, ...next.filter((entry) => !orderedKeys.has(pathEntryKey(entry)))];
+}
+
+function vaultReducer(state: VaultState, action: VaultAction): VaultState {
+  switch (action.type) {
+    case "pathInput/changed":
+      return { ...state, pathInput: action.value };
+    case "preferAiDocs/changed":
+      return { ...state, preferAiDocs: action.value };
+    case "scan/started":
+      return {
+        ...state,
+        pathInput: action.path,
+        preferAiDocs: action.preferAiDocs,
+        scanStatus: "scanning",
+        vaultId: "",
+        changedFileCount: 0,
+        changedFilePaths: [],
+      };
+    case "scan/resultLoaded":
+      return {
+        ...state,
+        scanResult: action.result,
+        vaultId: action.result.vault_id,
+      };
+    case "scan/finished":
+      return {
+        ...state,
+        scanResult: action.result,
+        vaultId: action.result.vault_id,
+        scanStatus: action.result.documents.length ? "loaded" : "empty",
+      };
+    case "scan/failed":
+      return { ...state, scanStatus: "error" };
+    case "validPaths/loaded":
+      return {
+        ...state,
+        validPaths: action.preserveOrder ? preserveValidPathOrder(state.validPaths, action.paths) : action.paths,
+      };
+    case "folder/openingChanged":
+      return { ...state, openingFolderPath: action.path };
+    case "file/openingChanged":
+      return { ...state, openingFilePath: action.path };
+    case "folderPicker/changed":
+      return { ...state, pickingFolder: action.value };
+    case "watchRefresh/changed":
+      return { ...state, watchRefresh: action.value };
+    case "changedFiles/changed":
+      return { ...state, changedFileCount: action.count, changedFilePaths: action.paths };
+    default:
+      return state;
+  }
+}
+
+export function VaultProvider({ children }: { children: ReactNode }) {
+  const [state, dispatch] = useReducer(vaultReducer, initialVaultState);
+  const vaultFingerprintRef = useRef<VaultFingerprintResult | null>(null);
+
+  useVaultFingerprintWatch({
+    vaultId: state.vaultId,
+    enabled: state.watchRefresh,
+    fingerprintRef: vaultFingerprintRef,
+    onChanged: (result) => dispatch({ type: "changedFiles/changed", count: result.count, paths: result.paths }),
+  });
+
+  const setVaultFingerprint = useCallback((fingerprint: VaultFingerprintResult | null) => {
+    vaultFingerprintRef.current = fingerprint;
+  }, []);
+
+  const value = useMemo<VaultContextValue>(
+    () => ({
+      ...state,
+      beginScan: (path, preferAiDocs) => dispatch({ type: "scan/started", path, preferAiDocs }),
+      failScan: () => dispatch({ type: "scan/failed" }),
+      finishScan: (result) => dispatch({ type: "scan/finished", result }),
+      loadValidPaths: (paths, options = {}) =>
+        dispatch({ type: "validPaths/loaded", paths, preserveOrder: Boolean(options.preserveOrder) }),
+      setChangedFileCount: (value) => dispatch({ type: "changedFiles/changed", count: value, paths: value > 0 ? null : [] }),
+      setChangedFiles: (count, paths) => dispatch({ type: "changedFiles/changed", count, paths }),
+      setOpeningFilePath: (path) => dispatch({ type: "file/openingChanged", path }),
+      setOpeningFolderPath: (path) => dispatch({ type: "folder/openingChanged", path }),
+      setPathInput: (value) => dispatch({ type: "pathInput/changed", value }),
+      setPickingFolder: (value) => dispatch({ type: "folderPicker/changed", value }),
+      setPreferAiDocs: (value) => dispatch({ type: "preferAiDocs/changed", value }),
+      setScannedVault: (result) => dispatch({ type: "scan/resultLoaded", result }),
+      setVaultFingerprint,
+      setWatchRefresh: (value) => dispatch({ type: "watchRefresh/changed", value }),
+    }),
+    [state, setVaultFingerprint],
+  );
+
+  return <VaultContext.Provider value={value}>{children}</VaultContext.Provider>;
+}
+
+export function useVault() {
+  const context = useContext(VaultContext);
+  if (!context) {
+    throw new Error("useVault must be used inside VaultProvider");
+  }
+  return context;
+}
