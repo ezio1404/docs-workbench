@@ -6,12 +6,17 @@
   "scripts": {
     "dev": "vite --host ${WEB_HOST:-127.0.0.1} --port ${WEB_PORT:-5173}",
     "build": "tsc -b && vite build",
-    "lint": "tsc --noEmit",
+    "lint": "pnpm run lint:lines && tsc --noEmit",
+    "lint:lines": "node ../../tools/check-web-file-lines.cjs",
     "test": "tsc --noEmit",
     "typegen:api": "openapi-typescript http://127.0.0.1:8787/openapi.json -o src/lib/generated/api-types.ts",
     "smoke": "vite build"
   },
   "dependencies": {
+    "@radix-ui/react-popover": "^1.1.15",
+    "@tanstack/react-query": "^5.100.11",
+    "@tanstack/react-router": "1.170.4",
+    "@tanstack/router-devtools": "1.167.0",
     "@vitejs/plugin-react": "^5.0.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

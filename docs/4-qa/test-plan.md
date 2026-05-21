@@ -53,7 +53,10 @@ What to test:
 
 What to test:
 - Happy path user flows
-- Critical paths (login, core feature, checkout, etc.)
+- Frontend regression happy paths from
+  `docs/4-qa/frontend-regression-happy-paths.md`
+- Critical paths: scan, read, annotate, bookmark, search, compare, Ask, and
+  view-only preview
 - Responsive behavior (desktop + mobile viewports)
 - View-only file flows:
   - sample PDF opens in the reader with page navigation, zoom, fit-width, and

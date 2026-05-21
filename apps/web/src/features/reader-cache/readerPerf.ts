@@ -6,6 +6,7 @@ export type ReaderPerfKind =
   | "prefetch_cancelled"
   | "prefetch_hit"
   | "prefetch_waste"
+  | "sidecar_hydration_started"
   | "sidecar_hydration_error"
   | "stale_response_ignored"
   | "swr_not_modified"

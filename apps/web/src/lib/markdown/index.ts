@@ -734,7 +734,27 @@ function configureMarkdown() {
 
 const markdown = configureMarkdown();
 
+const RENDER_CACHE_LIMIT = 30;
+const renderCache = new Map<string, string>();
+
+function renderCacheKey(
+  content: string,
+  obsidian: boolean,
+  headings: Heading[],
+  context?: MarkdownRenderContext,
+) {
+  const ctxKey = context ? `${context.vaultId}|${context.currentPath}` : "";
+  return `${obsidian ? 1 : 0}|${ctxKey}|${headings.length}|${content}`;
+}
+
 export function renderMarkdown(content: string, obsidian = false, headings: Heading[] = [], context?: MarkdownRenderContext) {
+  const key = renderCacheKey(content, obsidian, headings, context);
+  const cached = renderCache.get(key);
+  if (cached !== undefined) {
+    renderCache.delete(key);
+    renderCache.set(key, cached);
+    return cached;
+  }
   const env: MarkdownRenderEnv = {
     context,
     headingIndex: 0,
@@ -742,5 +762,11 @@ export function renderMarkdown(content: string, obsidian = false, headings: Head
     linkCloseStack: [],
   };
   const source = preprocessMarkdownLinks(content, obsidian);
-  return sanitizeHtml(markdown.render(source, env));
+  const html = sanitizeHtml(markdown.render(source, env));
+  if (renderCache.size >= RENDER_CACHE_LIMIT) {
+    const oldestKey = renderCache.keys().next().value;
+    if (oldestKey !== undefined) renderCache.delete(oldestKey);
+  }
+  renderCache.set(key, html);
+  return html;
 }

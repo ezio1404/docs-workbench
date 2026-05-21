@@ -51,7 +51,7 @@ from .models import (
     ReadResult,
     ScanRequest,
     ScanResult,
-    SearchMatch,
+    SearchResultPage,
     VaultFingerprintResult,
 )
 from .file_opener import open_file
@@ -359,10 +359,35 @@ def file_open(request: FileOpenRequest, vault_id: str = Query(..., min_length=1)
         raise HTTPException(status_code=500, detail=f"Could not open file: {exc}") from exc
 
 
-@app.get("/api/search", response_model=list[SearchMatch])
-def search(q: str = Query(..., min_length=1), vault_id: str = Query(..., min_length=1)) -> list[SearchMatch]:
+@app.get("/api/search", response_model=SearchResultPage)
+def search(
+    q: str = Query(..., min_length=1),
+    vault_id: str = Query(..., min_length=1),
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+    scope: str = Query("vault", pattern="^(vault|folder|document|saved-set)$"),
+    scope_path: str | None = Query(default=None, min_length=1),
+    scope_folder: str | None = Query(default=None, min_length=1),
+    paths: list[str] | None = Query(default=None),
+    source: str | None = Query(default=None, min_length=1),
+    extension: str | None = Query(default=None, min_length=1),
+    match_kind: str | None = Query(default=None, pattern="^(title|heading|body|all)$"),
+) -> SearchResultPage:
     try:
-        return get_vault(vault_id).search(q)
+        scope_path_filter = scope_path if scope == "document" else None
+        scope_folder_filter = scope_folder if scope == "folder" else None
+        path_filters = paths if scope == "saved-set" else None
+        return get_vault(vault_id).search_page(
+            q,
+            limit=limit,
+            offset=offset,
+            scope_path=scope_path_filter,
+            scope_folder=scope_folder_filter,
+            paths=path_filters,
+            source=source,
+            extension=extension,
+            match_kind=match_kind,
+        )
     except VaultError as exc:
         raise vault_error(exc) from exc
 

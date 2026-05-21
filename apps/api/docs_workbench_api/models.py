@@ -138,6 +138,13 @@ class SearchMatch(BaseModel):
     score: int
 
 
+class SearchResultPage(BaseModel):
+    items: list[SearchMatch] = Field(default_factory=list)
+    total: int = Field(..., ge=0)
+    limit: int = Field(..., ge=1)
+    offset: int = Field(..., ge=0)
+
+
 class Annotation(BaseModel):
     id: str
     path: str

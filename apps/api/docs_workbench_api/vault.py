@@ -31,6 +31,7 @@ from .models import (
     ScanResult,
     SearchHighlight,
     SearchMatch,
+    SearchResultPage,
 )
 
 
@@ -596,7 +597,12 @@ class Vault:
         return self.safe_path(rel_path, SUPPORTED_DOC_EXTENSIONS)
 
     def scan(self) -> ScanResult:
-        return scan_cached(str(self.root), scan_fingerprint(self.root))
+        fingerprint = scan_fingerprint(self.root)
+        result = scan_cached(str(self.root), fingerprint)
+        from .search_index import build_search_index
+
+        build_search_index(str(self.root), fingerprint)
+        return result
 
     def read(self, rel_path: str) -> ReadResult:
         path = self.safe_path(rel_path, SUPPORTED_DOC_EXTENSIONS)
@@ -619,48 +625,37 @@ class Vault:
         )
 
     def search(self, query: str) -> list[SearchMatch]:
-        needle = query.strip()
-        if not needle:
-            raise VaultError("Search query is required")
-        needle_lower = needle.lower()
-        matches: list[SearchMatch] = []
-        for summary in self.scan().documents:
-            if summary.extension not in TEXT_DOC_EXTENSIONS:
-                continue
-            path = self.safe_path(summary.path, TEXT_DOC_EXTENSIONS)
-            parsed = self.parse_document(path)
-            title = search_title_for(summary, parsed)
-            if needle_lower in title.lower():
-                heading = summary.headings[0] if summary.headings else None
-                matches.append(
-                    search_match(
-                        summary=summary,
-                        needle=needle,
-                        line=heading.line if heading else 1,
-                        heading=heading,
-                        text=title,
-                        match_kind="title",
-                    )
-                )
+        from .search_index import search_vault
 
-            headings_by_line = {heading.line: heading for heading in summary.headings}
-            for line_number, line in enumerate(parsed.raw_content.splitlines(), start=1):
-                heading = headings_by_line.get(line_number) or nearest_heading(summary.headings, line_number)
-                if line_number in headings_by_line:
-                    heading = headings_by_line[line_number]
-                if needle_lower in line.lower():
-                    match_kind = "heading" if line_number in headings_by_line else "body"
-                    matches.append(
-                        search_match(
-                            summary=summary,
-                            needle=needle,
-                            line=line_number,
-                            heading=heading,
-                            text=line,
-                            match_kind=match_kind,
-                        )
-                    )
-        return sorted(matches, key=lambda match: (-match.score, match.path, match.line, match.match_kind))
+        return search_vault(self, query)
+
+    def search_page(
+        self,
+        query: str,
+        *,
+        limit: int,
+        offset: int,
+        scope_path: str | None = None,
+        scope_folder: str | None = None,
+        paths: list[str] | None = None,
+        source: str | None = None,
+        extension: str | None = None,
+        match_kind: str | None = None,
+    ) -> SearchResultPage:
+        from .search_index import search_vault_page
+
+        return search_vault_page(
+            self,
+            query,
+            limit=limit,
+            offset=offset,
+            scope_path=scope_path,
+            scope_folder=scope_folder,
+            paths=paths,
+            source=source,
+            extension=extension,
+            match_kind=match_kind,
+        )
 
     def compare_pane(self, summary: DocumentSummary) -> ComparePane:
         parsed = self.parse_document(self.safe_path(summary.path, TEXT_DOC_EXTENSIONS))

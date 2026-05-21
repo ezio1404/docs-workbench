@@ -4,8 +4,19 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const appShellPath = path.join(root, "apps/web/src/app/AppShell.tsx");
-const source = fs.readFileSync(appShellPath, "utf8");
+const policyPaths = [
+  "apps/web/src/app/AppShell.tsx",
+  "apps/web/src/components/AppShellHeader.tsx",
+  "apps/web/src/components/WorkspacePageTabs.tsx",
+  "apps/web/src/components/reader/ReaderPage.tsx",
+  "apps/web/src/features/reader/useReaderPrefetch.ts",
+  "apps/web/src/features/workspace/useAppShellController.ts",
+  "apps/web/src/features/workspace/useWorkspaceRouting.ts",
+  "apps/web/src/routes/routePreload.ts",
+];
+const source = policyPaths
+  .map((relativePath) => fs.readFileSync(path.join(root, relativePath), "utf8"))
+  .join("\n");
 
 const forbidden = [
   "VISIBLE_TREE_PREFETCH_LIMIT",
@@ -16,6 +27,13 @@ const forbidden = [
 ];
 
 const required = [
+  "routePreloadTargetForReaderDocument",
+  "prefetchBody: isTextContextDocument",
+  "runRoutePreload",
+  "onPrefetchPage",
+  "preloadWorkspacePage",
+  "onPrefetchAsk",
+  "onPrefetchSearch",
   '"reader-pagination"',
   '"adjacent-reader-tab"',
   '"document-tree-intent"',

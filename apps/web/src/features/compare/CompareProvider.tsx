@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useReducer, type ReactNode } from "react";
 
 import type { CompareMode, CompareResult, DocumentSummary } from "@/lib/api";
-import { bestCommonFileName, normalizeCompareLimit, sourcesForFileName } from "@/lib/workbench";
+import { normalizeCompareLimit, sourcesForFileName } from "@/lib/workbench";
 
 type CompareState = {
   compareResult: CompareResult | null;
@@ -274,15 +274,7 @@ function compareReducer(state: CompareState, action: CompareAction): CompareStat
           userClearedSelection: false,
         };
       }
-      const activeReaderName =
-        action.activeDocument?.source && action.activeDocument.source !== "."
-          ? action.activeDocument.name
-          : "";
-      const fallbackName = bestCommonFileName(availableSources, action.documentsBySource);
-      const activeReaderNameIsCommon = Boolean(
-        activeReaderName && sourcesForFileName(availableSources, action.documentsBySource, activeReaderName).length >= 2,
-      );
-      let targetName = state.compareTargetName || (activeReaderNameIsCommon ? activeReaderName : fallbackName);
+      let targetName = state.compareTargetName;
       let nextSources = limitSourcesPreservingBase(
         state.selectedCompareSources.filter((source) => availableSources.includes(source)),
         state.compareLimit,
@@ -291,9 +283,6 @@ function compareReducer(state: CompareState, action: CompareAction): CompareStat
       let userClearedSelection = state.userClearedSelection;
       if (nextSources.length > 0) {
         userClearedSelection = false;
-      } else if (!state.userClearedSelection) {
-        const sameNameSources = sourcesForFileName(availableSources, action.documentsBySource, targetName);
-        nextSources = (sameNameSources.length >= 2 ? sameNameSources : availableSources).slice(0, state.compareLimit);
       }
       const targetNameChanged = state.compareTargetName !== targetName;
       let nextFiles = reconcileSelectedFiles({
@@ -324,13 +313,12 @@ function compareReducer(state: CompareState, action: CompareAction): CompareStat
     }
     case "selection/documentFocused": {
       const sourceIsSelected = state.selectedCompareSources.includes(action.document.source);
+      if (!sourceIsSelected) return state;
       return {
         ...state,
         compareTargetName: action.document.name,
-        baseCompareSource: sourceIsSelected ? action.document.source : chooseBaseSource(state.baseCompareSource, undefined, state.selectedCompareSources),
-        selectedCompareFiles: sourceIsSelected
-          ? { ...state.selectedCompareFiles, [action.document.source]: action.document.path }
-          : state.selectedCompareFiles,
+        baseCompareSource: action.document.source,
+        selectedCompareFiles: { ...state.selectedCompareFiles, [action.document.source]: action.document.path },
       };
     }
     case "selection/sourceToggled": {

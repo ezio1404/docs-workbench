@@ -48,9 +48,9 @@ symlink targets.
 - `ai_docs/discussions/docs-and-process-quality-lift-plan.md`
 - `docs/3-dev/ai-documentation-policy.md`
 - `.agent/skills/ai-documentation-policy/SKILL.md`
-- `ai_docs/2026-05-17-project-rating-and-suggested-topics.md` (companion
+- `ai_docs/discussions/2026-05-17-project-rating-and-suggested-topics.md` (companion
   code-side rating)
-- `ai_docs/2026-05-17-path-to-4-and-5-per-dimension.md` (companion
+- `ai_docs/discussions/2026-05-17-path-to-4-and-5-per-dimension.md` (companion
   per-dimension roadmap)
 
 ## Remaining Risk
@@ -70,6 +70,6 @@ symlink targets.
   (envs/.env.example contents), since they gate Session 4.
 - This plan does not touch application code. It will not affect the
   scores in
-  `ai_docs/2026-05-17-project-rating-and-suggested-topics.md` for
+  `ai_docs/discussions/2026-05-17-project-rating-and-suggested-topics.md` for
   UX, Reader, Compare, Search, Ask, or Performance — those remain
   governed by the per-dimension roadmap.

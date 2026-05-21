@@ -30,7 +30,7 @@ Status: Complete
 
 - `ai_docs/discussions/phase-implementation-agent-orchestration.md`
 - `ai_docs/discussions/epic-phase-documentation-cadence.md`
-- `ai_docs/2026-05-17-path-to-4-and-5-per-dimension.md`
+- `ai_docs/discussions/2026-05-17-path-to-4-and-5-per-dimension.md`
 
 ## Remaining Risk
 

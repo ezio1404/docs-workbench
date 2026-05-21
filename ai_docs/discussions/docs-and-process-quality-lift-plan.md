@@ -14,9 +14,9 @@ focused plan before execution. The plan only addresses non-coding artifacts:
 product/architecture docs, rules, living-state files, and the cross-tool agent
 system. Code-level work (component decomposition, FTS5 search, etc.) is
 already covered by
-[`ai_docs/2026-05-17-project-rating-and-suggested-topics.md`](../2026-05-17-project-rating-and-suggested-topics.md)
+[`ai_docs/discussions/2026-05-17-project-rating-and-suggested-topics.md`](./2026-05-17-project-rating-and-suggested-topics.md)
 and
-[`ai_docs/2026-05-17-path-to-4-and-5-per-dimension.md`](../2026-05-17-path-to-4-and-5-per-dimension.md)
+[`ai_docs/discussions/2026-05-17-path-to-4-and-5-per-dimension.md`](./2026-05-17-path-to-4-and-5-per-dimension.md)
 and is out of scope here.
 
 ## Source Of Critique
@@ -69,7 +69,7 @@ session reviewable in isolation.
 | `docs/5-deployment/deployment-strategy.md` | Blue-green prod, GitHub Actions, Terraform, dev→stg→main. None of these exist in the repo. | Misleads any deployment pass. |
 | `docs/6-maintenance/incident-response.md` | P1 "App is down" for a localhost reader. | Tonal mismatch with product. |
 | `docs/7-agile/*` | Sprint planning, standup, retro templates with no owner. | Carrying weight without value. |
-| `docs/1-product/acceptance-criteria.md` | Generic CI/CD, staging, PR-review gates. `prd.md` §4 lists 11 `[x]` shipped requirements (8 Must + 3 Should) that this file does not validate. | `.agent/rules/cpo-cto/RULE.md:14` requires this check. |
+| `docs/1-product/acceptance-criteria.md` | Generic CI/CD, staging, PR-review gates. `prd.md` §4 lists 12 `[x]` shipped requirements (9 Must + 3 Should, verified via `rg -c '^- \[x\]' docs/1-product/prd.md` on 2026-05-18) that this file does not validate. | `.agent/rules/cpo-cto/RULE.md:14` requires this check. |
 | `docs/2-architecture/data-models.md` | Renderer values omit `html` that `system-design.md` and `api-contracts.md` both ship. | Spec drift. |
 | `_template/` | Referenced by `.agent/commands/new-project.md` but does not exist. | Broken command. |
 | `docs/4-qa/e2e-checklist.md` | Referenced by `.agent/specs/SPEC.md` and `docs/README.md` but does not exist. | Broken indexes. |
@@ -142,7 +142,7 @@ This is the structural session that unlocks the others.
 | Scope | Resolve every dangling reference to files that do not exist. |
 | Files touched | Create `docs/4-qa/e2e-checklist.md` (real or stub) OR remove references from `SPEC.md` and `docs/README.md`. Replace the generic `envs/.env.example` content with the `DOCS_WORKBENCH_*` variables documented in `setup-guide.md:53–60` OR remove the `cp` line from setup. Document `apps/api/tests/` in `setup-guide.md` and `test-plan.md`, and confirm the actual test command (see Open Question #3). Remove `.github/workflows/` reference from `deployment-strategy.md` if Session 3 hasn't already moved that file. |
 | Exit criteria | Every `*.md` path mentioned in `SPEC.md`, `docs/README.md`, `AGENTS.md`, and `setup-guide.md` resolves on disk. The hidden `apps/api/tests/` suite is documented and runnable from a documented command. `envs/.env.example` contains the project's actual variables. |
-| Verification | Run from repo root. Path resolution sketch (refine in the closeout): `rg -o '[\w./-]+/[\w./-]+\.md' .agent/specs/SPEC.md docs/README.md AGENTS.md \| sort -u \| while read -r p; do case "$p" in ../*) ;; *) [ -e "$p" ] \|\| echo "MISSING: $p" ;; esac; done` returns no MISSING lines. The `/`-anchor in the regex skips bare filenames like `prd.md`; the `../*` case-branch skips relative parent paths that are reviewed manually. `test -s envs/.env.example && rg -q 'DOCS_WORKBENCH' envs/.env.example` passes. |
+| Verification | Two checks, both verified working on 2026-05-18: (1) From repo root — `rg -INo '[\w./-]+/[\w./-]+\.md' .agent/specs/SPEC.md AGENTS.md \| sort -u \| while read -r p; do case "$p" in ../*) ;; *) [ -e "$p" ] \|\| echo "MISSING: $p" ;; esac; done` returns no MISSING lines. (2) From `docs/` — `cd docs && rg -INo '[\w./-]+/[\w./-]+\.md' README.md \| sort -u \| while read -r p; do case "$p" in ../*) ;; *) [ -e "$p" ] \|\| echo "MISSING: $p" ;; esac; done` returns no MISSING lines (paths in `docs/README.md` are relative to `docs/`). The `-I` flag suppresses ripgrep's filename prefix; the `/`-anchor in the regex skips bare filenames; the `../*` case-branch skips relative parent paths reviewed manually. (3) `test -s envs/.env.example && rg -q 'DOCS_WORKBENCH' envs/.env.example` passes. |
 | Score lift | Index integrity 2.5 / 5 → 4.5 / 5. |
 | Risk | None — additive fixes. |
 | Reach 5 | Add a `just docs:check` target that runs the verification script in CI or as a pre-commit hook. |
@@ -302,8 +302,8 @@ structural ambiguity in the repo (template vs. product).
 - `docs/3-dev/ai-documentation-policy.md`
 - `.agent/skills/ai-documentation-policy/SKILL.md`
 - `.agent/specs/SPEC.md`
-- `ai_docs/2026-05-17-project-rating-and-suggested-topics.md`
-- `ai_docs/2026-05-17-path-to-4-and-5-per-dimension.md`
+- `ai_docs/discussions/2026-05-17-project-rating-and-suggested-topics.md`
+- `ai_docs/discussions/2026-05-17-path-to-4-and-5-per-dimension.md`
 - `docs/1-product/prd.md`
 - `docs/2-architecture/system-design.md`, `api-contracts.md`, `data-models.md`
 - `AGENTS.md`, `RULES.md`, `BACKLOG.md`, `NOW.md`, `TODO.md`,

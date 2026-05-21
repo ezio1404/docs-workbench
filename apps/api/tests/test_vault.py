@@ -5,7 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from apps.api.docs_workbench_api.vault import Vault, VaultError, normalize_input_path, resolve_ai_docs_root, scan_cached
+from apps.api.docs_workbench_api.search_index import build_search_index, clear_search_index_cache
+from apps.api.docs_workbench_api.vault import Vault, VaultError, normalize_input_path, resolve_ai_docs_root, scan_cached, scan_fingerprint
 
 
 def write(path: Path, text: str) -> None:
@@ -539,6 +540,53 @@ def test_search_rejects_blank_query(tmp_path: Path) -> None:
 
     with pytest.raises(VaultError, match="Search query is required"):
         vault.search("  ")
+
+
+def test_search_page_returns_total_and_sliced_matches(tmp_path: Path) -> None:
+    project = make_project(tmp_path)
+    write(project / "ai_docs" / "reads" / "a.md", "# A\n\nand one\nand two\nand three\n")
+    write(project / "ai_docs" / "reads" / "b.md", "# B\n\nand four\nand five\n")
+    vault = Vault.from_input(project)
+
+    page = vault.search_page("and", limit=2, offset=1)
+
+    assert page.total == 5
+    assert page.limit == 2
+    assert page.offset == 1
+    assert [(match.path, match.line) for match in page.items] == [("reads/a.md", 4), ("reads/a.md", 5)]
+
+
+def test_search_page_can_scope_to_document(tmp_path: Path) -> None:
+    project = make_project(tmp_path)
+    write(project / "ai_docs" / "reads" / "a.md", "# A\n\nand one\n")
+    write(project / "ai_docs" / "reads" / "b.md", "# B\n\nand two\n")
+    vault = Vault.from_input(project)
+
+    page = vault.search_page("and", limit=10, offset=0, scope_path="reads/b.md")
+
+    assert page.total == 1
+    assert [match.path for match in page.items] == ["reads/b.md"]
+
+
+def test_search_index_is_keyed_by_scan_fingerprint(tmp_path: Path) -> None:
+    project = make_project(tmp_path)
+    root = project / "ai_docs"
+    clear_search_index_cache()
+    try:
+        first_fingerprint = scan_fingerprint(root)
+        first_index = build_search_index(str(root), first_fingerprint)
+
+        assert build_search_index(str(root), first_fingerprint) is first_index
+
+        write(root / "reads" / "new.md", "# New\n\nrefresh-needle")
+        second_fingerprint = scan_fingerprint(root)
+        second_index = build_search_index(str(root), second_fingerprint)
+
+        assert second_fingerprint != first_fingerprint
+        assert second_index is not first_index
+        assert [match.path for match in second_index.search("refresh-needle")] == ["reads/new.md"]
+    finally:
+        clear_search_index_cache()
 
 
 def test_compare_selected_rejects_different_file_names(tmp_path: Path) -> None:
