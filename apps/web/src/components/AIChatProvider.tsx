@@ -440,8 +440,9 @@ export function AIChatProvider({ children, workspace }: { children: ReactNode; w
   );
 
   useEffect(() => {
+    if (!state.open) return;
     void refreshSessions();
-  }, [refreshSessions]);
+  }, [refreshSessions, state.open]);
 
   useEffect(() => {
     if (!state.open || workspace.mode !== "reader" || !workspace.vaultId || !workspace.readerPath) {

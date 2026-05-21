@@ -6,7 +6,7 @@ import json
 import os
 import threading
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
@@ -57,6 +57,7 @@ from .models import (
 from .file_opener import open_file
 from .folder_opener import open_folder
 from .folder_picker import FolderPickCancelled, pick_folder
+from .markdown_preview import render_markdown_preview, shutdown_markdown_preview_worker, warm_markdown_preview_worker
 from .path_registry import PathRegistry
 from .vault import Vault, VaultError, normalize_input_path, scan_fingerprint
 from .vault_tokens import ensure_token_secret, vault_from_id, vault_id_for
@@ -78,7 +79,11 @@ def cors_origins() -> list[str]:
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     ensure_token_secret()
-    yield
+    warm_markdown_preview_worker()
+    try:
+        yield
+    finally:
+        shutdown_markdown_preview_worker()
 
 
 app = FastAPI(title="Docs Workbench API", version="0.1.0", lifespan=lifespan)
@@ -96,9 +101,29 @@ app.add_middleware(
 READER_CACHE_CONTROL = "private, max-age=0, must-revalidate"
 
 
+def elapsed_ms(started_at: float) -> float:
+    return max(0.0, (time.perf_counter() - started_at) * 1000)
+
+
+def timing_header(entries: Sequence[tuple[str, float]]) -> str:
+    totals: dict[str, float] = {}
+    for name, duration_ms in entries:
+        totals[name] = totals.get(name, 0.0) + duration_ms
+    return ", ".join(f"{name};dur={duration_ms:.2f}" for name, duration_ms in totals.items())
+
+
 def set_server_timing(response: Response, name: str, started_at: float) -> None:
-    duration_ms = max(0.0, (time.perf_counter() - started_at) * 1000)
-    response.headers["Server-Timing"] = f"{name};dur={duration_ms:.2f}"
+    response.headers["Server-Timing"] = timing_header([(name, elapsed_ms(started_at))])
+
+
+def set_reader_server_timing(
+    response: Response,
+    name: str,
+    started_at: float,
+    timings: Sequence[tuple[str, float]] = (),
+) -> None:
+    entries = [(name, elapsed_ms(started_at)), *[(f"{name}_{label}", duration_ms) for label, duration_ms in timings]]
+    response.headers["Server-Timing"] = timing_header(entries)
 
 
 def reader_file_token(label: str, path: Path) -> dict[str, int | str | bool]:
@@ -153,10 +178,15 @@ def set_reader_cache_headers(response: Response, etag: str) -> None:
     response.headers["Cache-Control"] = READER_CACHE_CONTROL
 
 
-def not_modified_response(etag: str, timing_name: str, started_at: float) -> Response:
+def not_modified_response(
+    etag: str,
+    timing_name: str,
+    started_at: float,
+    timings: Sequence[tuple[str, float]] = (),
+) -> Response:
     response = Response(status_code=304)
     set_reader_cache_headers(response, etag)
-    set_server_timing(response, timing_name, started_at)
+    set_reader_server_timing(response, timing_name, started_at, timings)
     return response
 
 
@@ -289,7 +319,8 @@ def tree(vault_id: str = Query(..., min_length=1)) -> ScanResult:
 
 
 @app.get("/api/fingerprint", response_model=VaultFingerprintResult)
-def fingerprint(vault_id: str = Query(..., min_length=1)) -> VaultFingerprintResult:
+def fingerprint(response: Response, vault_id: str = Query(..., min_length=1)) -> VaultFingerprintResult:
+    started_at = time.perf_counter()
     try:
         vault = get_vault(vault_id)
         files = [
@@ -297,6 +328,7 @@ def fingerprint(vault_id: str = Query(..., min_length=1)) -> VaultFingerprintRes
             for path, mtime_ns, size in reader_resource_fingerprint(str(vault.root))
         ]
         digest = hashlib.sha256(json.dumps(files, separators=(",", ":"), sort_keys=True).encode("utf-8")).hexdigest()
+        set_server_timing(response, "fingerprint", started_at)
         return VaultFingerprintResult(fingerprint=digest, files=files)
     except VaultError as exc:
         raise vault_error(exc) from exc
@@ -310,14 +342,25 @@ def read(
     if_none_match: Annotated[str | None, Header(alias="If-None-Match")] = None,
 ) -> ReadResult | Response:
     started_at = time.perf_counter()
+    timings: list[tuple[str, float]] = []
     try:
         vault = get_vault(vault_id)
+        etag_started_at = time.perf_counter()
         etag = reader_resource_etag(vault, path, "read")
+        timings.append(("etag", elapsed_ms(etag_started_at)))
         if etag_matches(if_none_match, etag):
-            return not_modified_response(etag, "read", started_at)
+            return not_modified_response(etag, "read", started_at, timings)
+        parse_started_at = time.perf_counter()
         result = vault.read(path)
+        timings.append(("parse", elapsed_ms(parse_started_at)))
+        preview_started_at = time.perf_counter()
+        preview = render_markdown_preview(vault, vault_id, result)
+        result = preview.document
+        preview_elapsed_ms = elapsed_ms(preview_started_at)
+        if preview.status != "skipped":
+            timings.append((f"rendered_html_{preview.status}", preview_elapsed_ms))
         set_reader_cache_headers(response, etag)
-        set_server_timing(response, "read", started_at)
+        set_reader_server_timing(response, "read", started_at, timings)
         return result
     except VaultError as exc:
         raise vault_error(exc) from exc
@@ -375,14 +418,17 @@ def annotations(
     if_none_match: Annotated[str | None, Header(alias="If-None-Match")] = None,
 ) -> AnnotationListResult | Response:
     started_at = time.perf_counter()
+    timings: list[tuple[str, float]] = []
     try:
         vault = get_vault(vault_id)
+        etag_started_at = time.perf_counter()
         etag = reader_resource_etag(vault, path, "annotations")
+        timings.append(("etag", elapsed_ms(etag_started_at)))
         if etag_matches(if_none_match, etag):
-            return not_modified_response(etag, "annotations", started_at)
-        result = read_annotations(vault, path)
+            return not_modified_response(etag, "annotations", started_at, timings)
+        result = read_annotations(vault, path, timings)
         set_reader_cache_headers(response, etag)
-        set_server_timing(response, "annotations", started_at)
+        set_reader_server_timing(response, "annotations", started_at, timings)
         return result
     except VaultError as exc:
         raise vault_error(exc) from exc
@@ -429,14 +475,17 @@ def bookmarks(
     if_none_match: Annotated[str | None, Header(alias="If-None-Match")] = None,
 ) -> BookmarkListResult | Response:
     started_at = time.perf_counter()
+    timings: list[tuple[str, float]] = []
     try:
         vault = get_vault(vault_id)
+        etag_started_at = time.perf_counter()
         etag = reader_resource_etag(vault, path, "bookmarks")
+        timings.append(("etag", elapsed_ms(etag_started_at)))
         if etag_matches(if_none_match, etag):
-            return not_modified_response(etag, "bookmarks", started_at)
-        result = read_bookmarks(vault, path)
+            return not_modified_response(etag, "bookmarks", started_at, timings)
+        result = read_bookmarks(vault, path, timings)
         set_reader_cache_headers(response, etag)
-        set_server_timing(response, "bookmarks", started_at)
+        set_reader_server_timing(response, "bookmarks", started_at, timings)
         return result
     except VaultError as exc:
         raise vault_error(exc) from exc
@@ -509,9 +558,12 @@ def ai_pack(request: AIPackRequest, vault_id: str = Query(..., min_length=1)) ->
 
 
 @app.get("/api/ai/sessions", response_model=AISessionListResult)
-def ai_sessions(vault_id: str = Query(..., min_length=1)) -> AISessionListResult:
+def ai_sessions(response: Response, vault_id: str = Query(..., min_length=1)) -> AISessionListResult:
+    started_at = time.perf_counter()
     try:
-        return list_sessions(get_vault(vault_id))
+        result = list_sessions(get_vault(vault_id))
+        set_server_timing(response, "ai_sessions", started_at)
+        return result
     except VaultError as exc:
         raise vault_error(exc) from exc
 
@@ -540,14 +592,19 @@ def ai_memory(
     if_none_match: Annotated[str | None, Header(alias="If-None-Match")] = None,
 ) -> AIMemoryReadResult | Response:
     started_at = time.perf_counter()
+    timings: list[tuple[str, float]] = []
     try:
         vault = get_vault(vault_id)
+        etag_started_at = time.perf_counter()
         etag = reader_resource_etag(vault, path, "ai_memory")
+        timings.append(("etag", elapsed_ms(etag_started_at)))
         if etag_matches(if_none_match, etag):
-            return not_modified_response(etag, "ai_memory", started_at)
+            return not_modified_response(etag, "ai_memory", started_at, timings)
+        sidecar_started_at = time.perf_counter()
         result = read_memory(vault, path)
+        timings.append(("sidecar", elapsed_ms(sidecar_started_at)))
         set_reader_cache_headers(response, etag)
-        set_server_timing(response, "ai_memory", started_at)
+        set_reader_server_timing(response, "ai_memory", started_at, timings)
         return result
     except VaultError as exc:
         raise vault_error(exc) from exc

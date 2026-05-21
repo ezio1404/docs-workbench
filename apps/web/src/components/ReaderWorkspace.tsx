@@ -1,11 +1,13 @@
 import { Bookmark as BookmarkIcon, Bot, Check, ChevronLeft, ChevronRight, FolderOpen, GitCompare, MessageSquareText, Pencil, Pin, PinOff, Search, Trash2, X } from "lucide-react";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type RefObject } from "react";
 
 import { Button } from "@/components/ui/button";
 import { DocxViewer, HtmlViewer, PdfViewer, SpreadsheetViewer, UnsupportedViewOnlyViewer } from "@/components/ViewOnlyReaders";
 import type { Annotation, Bookmark, Heading, ReadResult, SearchMatch } from "@/lib/api";
 import { documentFileUrl } from "@/lib/api";
-import { type MarkdownRenderContext, handleMarkdownCopyClick, headingKey, renderMarkdown } from "@/lib/markdown";
+import { commitRenderedMarkdown, resolveRenderedMarkdown } from "@/features/reader-cache/renderedMarkdownCache";
+import { emitReaderPerf } from "@/features/reader-cache/readerPerf";
+import { type MarkdownRenderContext, handleMarkdownCopyClick, headingKey } from "@/lib/markdown";
 import {
   type MarkdownClickHandler,
   isViewOnlyDocument,
@@ -819,16 +821,20 @@ function Reader({
   const selectionRepaintTimersRef = useRef<number[]>([]);
   const suppressNextMarkdownClickRef = useRef(false);
   const suppressClickResetRef = useRef<number | null>(null);
+  const highlightRepaintFrameRef = useRef<number | null>(null);
+  const highlightRepaintTimerRef = useRef<number | null>(null);
   const lastHighlightSignatureRef = useRef("");
+  const lastMarkdownRenderPerfRef = useRef("");
   const lastPaintedHighlightIdsRef = useRef<Set<string>>(new Set());
   const [selectionMenu, setSelectionMenu] = useState<ReaderSelectionMenuState | null>(null);
   const [highlightMenu, setHighlightMenu] = useState<ReaderHighlightMenuState | null>(null);
   const menuFormSelection = selectionMenu && selectionMenu.mode !== "choose" ? selectionMenu.selection : null;
   const activeSelection = activeAnnotationId || activeBookmarkId ? null : menuFormSelection || pendingSelection;
-  const renderedMarkdown = useMemo(() => {
-    if (!document || isViewOnlyDocument(document) || document.renderer === "text") return "";
-    return renderMarkdown(document.content, document.renderer === "obsidian", document.headings, markdownContext);
+  const renderedMarkdownResult = useMemo(() => {
+    if (!document || isViewOnlyDocument(document) || document.renderer === "text") return null;
+    return resolveRenderedMarkdown(document, markdownContext);
   }, [document, markdownContext]);
+  const renderedMarkdown = renderedMarkdownResult?.html || "";
   const highlightSignature = useMemo(() => {
     if (!document || isViewOnlyDocument(document)) return "";
     return [
@@ -844,14 +850,25 @@ function Reader({
     selectionRepaintTimersRef.current = [];
   }, []);
 
+  const cancelScheduledHighlightRepaint = useCallback(() => {
+    if (highlightRepaintFrameRef.current !== null) {
+      window.cancelAnimationFrame(highlightRepaintFrameRef.current);
+      highlightRepaintFrameRef.current = null;
+    }
+    if (highlightRepaintTimerRef.current !== null) {
+      window.clearTimeout(highlightRepaintTimerRef.current);
+      highlightRepaintTimerRef.current = null;
+    }
+  }, []);
+
   const repaintHighlights = useCallback(() => {
     const root = contentRef.current;
-    if (!root || !document || isViewOnlyDocument(document)) return;
+    if (!root || !document || isViewOnlyDocument(document)) return false;
     if (
       lastHighlightSignatureRef.current === highlightSignature &&
       hasPaintedHighlightIds(root, lastPaintedHighlightIdsRef.current)
     ) {
-      return;
+      return false;
     }
     lastPaintedHighlightIdsRef.current = applyReaderHighlights(
       root,
@@ -862,7 +879,54 @@ function Reader({
       activeSelection,
     );
     lastHighlightSignatureRef.current = highlightSignature;
+    return true;
   }, [activeAnnotationId, activeBookmarkId, activeSelection, annotations, bookmarks, document, highlightSignature]);
+
+  const scheduleHighlightRepaint = useCallback(() => {
+    if (!document || isViewOnlyDocument(document)) return;
+    cancelScheduledHighlightRepaint();
+    highlightRepaintFrameRef.current = window.requestAnimationFrame(() => {
+      highlightRepaintFrameRef.current = null;
+      highlightRepaintTimerRef.current = window.setTimeout(() => {
+        highlightRepaintTimerRef.current = null;
+        const startedAt = performance.now();
+        const painted = repaintHighlights();
+        if (painted) {
+          emitReaderPerf({
+            kind: "highlight_paint_ms",
+            path: document.path,
+            resource: "marks",
+            value: performance.now() - startedAt,
+            vaultId,
+          });
+        }
+      }, 0);
+    });
+  }, [cancelScheduledHighlightRepaint, document, repaintHighlights, vaultId]);
+
+  useEffect(() => {
+    if (!document || !renderedMarkdownResult) return;
+    commitRenderedMarkdown(renderedMarkdownResult);
+    const perfKey = `${renderedMarkdownResult.cacheKey}:${renderedMarkdownResult.cacheHit ? "hit" : "miss"}`;
+    if (lastMarkdownRenderPerfRef.current === perfKey) return;
+    lastMarkdownRenderPerfRef.current = perfKey;
+    emitReaderPerf({
+      kind: "markdown_render_ms",
+      path: document.path,
+      reason: renderedMarkdownResult.source,
+      resource: "markdown",
+      value: renderedMarkdownResult.durationMs,
+      vaultId,
+    });
+    if (renderedMarkdownResult.cacheHit) {
+      emitReaderPerf({
+        kind: "markdown_render_cache_hit",
+        path: document.path,
+        resource: "markdown",
+        vaultId,
+      });
+    }
+  }, [document, renderedMarkdownResult, vaultId]);
 
   const repaintWhenSelectionClears = useCallback(() => {
     const root = contentRef.current;
@@ -890,20 +954,23 @@ function Reader({
   useEffect(() => {
     selectionBlockedRepaintRef.current = false;
     lastHighlightSignatureRef.current = "";
+    lastMarkdownRenderPerfRef.current = "";
     lastPaintedHighlightIdsRef.current = new Set();
     clearSelectionRepaintTimers();
+    cancelScheduledHighlightRepaint();
     setSelectionMenu(null);
     setHighlightMenu(null);
-  }, [clearSelectionRepaintTimers, document?.path]);
+  }, [cancelScheduledHighlightRepaint, clearSelectionRepaintTimers, document?.path]);
 
   useEffect(
     () => () => {
-      if (suppressClickResetRef.current !== null) {
-        window.clearTimeout(suppressClickResetRef.current);
-      }
-      clearSelectionRepaintTimers();
-    },
-    [clearSelectionRepaintTimers],
+    if (suppressClickResetRef.current !== null) {
+      window.clearTimeout(suppressClickResetRef.current);
+    }
+    clearSelectionRepaintTimers();
+    cancelScheduledHighlightRepaint();
+  },
+    [cancelScheduledHighlightRepaint, clearSelectionRepaintTimers],
   );
 
   useEffect(() => {
@@ -965,18 +1032,25 @@ function Reader({
     selectionMenu,
   ]);
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     const root = contentRef.current;
     if (!root || !document || isViewOnlyDocument(document)) return;
     if (hasSelectionInRoot(root)) {
       queueSelectionClearedRepaint();
       return;
     }
-    // Keep this render hook for React DOM refreshes, but make the actual paint idempotent.
     selectionBlockedRepaintRef.current = false;
     clearSelectionRepaintTimers();
-    repaintHighlights();
-  });
+    scheduleHighlightRepaint();
+    return cancelScheduledHighlightRepaint;
+  }, [
+    cancelScheduledHighlightRepaint,
+    clearSelectionRepaintTimers,
+    document,
+    highlightSignature,
+    queueSelectionClearedRepaint,
+    scheduleHighlightRepaint,
+  ]);
 
   const suppressNextMarkdownClick = () => {
     suppressNextMarkdownClickRef.current = true;
@@ -1152,9 +1226,9 @@ function Reader({
     return (
       <>
         <pre
-          ref={(node) => {
-            contentRef.current = node;
-          }}
+        ref={(node) => {
+          contentRef.current = node;
+        }}
           className="min-h-full whitespace-pre-wrap rounded-lg border bg-background p-5 font-mono text-sm leading-6"
           data-reader-content="true"
           onClick={handleAnnotationClick}
@@ -1276,6 +1350,7 @@ export function ReaderPage({
   bookmarkSaving,
   bookmarks,
   document,
+  headerDocument,
   loadingPath,
   markdownContext,
   pendingSelection,
@@ -1307,6 +1382,7 @@ export function ReaderPage({
   bookmarkSaving: boolean;
   bookmarks: Bookmark[];
   document: ReadResult | null;
+  headerDocument?: Pick<ReadResult, "name" | "path"> | null;
   loadingPath?: string | null;
   markdownContext?: MarkdownRenderContext;
   pendingSelection: ReaderSelection | null;
@@ -1333,19 +1409,22 @@ export function ReaderPage({
 }) {
   const viewOnly = isViewOnlyDocument(document);
   const openingNextDocument = Boolean(loadingPath && loadingPath !== document?.path);
+  const chromeDocument = openingNextDocument && headerDocument ? headerDocument : document;
   return (
     <>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 mt-4">
         <div className="min-w-0">
-          <h1 className="truncate text-lg font-semibold">{document?.name || "No file selected"}</h1>
-          <p className="truncate text-sm text-muted-foreground">
-            {document?.path || "Reader renders selected md, Obsidian md, or txt content."}
+          <h1 className="truncate text-lg font-semibold" data-reader-header-name="true">
+            {chromeDocument?.name || "No file selected"}
+          </h1>
+          <p className="truncate text-sm text-muted-foreground" data-reader-header-path="true">
+            {chromeDocument?.path || "Reader renders selected md, Obsidian md, or txt content."}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <Button
             variant={pinned ? "default" : "secondary"}
-            disabled={!document}
+            disabled={!document || openingNextDocument}
             title={pinned ? "Unpin document" : "Pin document"}
             onClick={() => document && onTogglePin(document.path)}
           >
@@ -1354,7 +1433,7 @@ export function ReaderPage({
           </Button>
           <Button
             variant="secondary"
-            disabled={!document}
+            disabled={!document || openingNextDocument}
             title="Open in editor"
             onClick={() => document && onOpenFile(document.path)}
           >
@@ -1363,7 +1442,7 @@ export function ReaderPage({
           </Button>
           <Button
             variant="secondary"
-            disabled={!document}
+            disabled={!document || openingNextDocument}
             title="Reveal file"
             onClick={() => document && onRevealDocument(document.path)}
           >
@@ -1372,7 +1451,7 @@ export function ReaderPage({
           </Button>
           <Button
             variant="secondary"
-            disabled={!document || viewOnly}
+            disabled={!document || openingNextDocument || viewOnly}
             title={viewOnly ? "Compare is available for Markdown and text files" : "Compare sibling files"}
             onClick={onCompare}
           >
@@ -1381,7 +1460,7 @@ export function ReaderPage({
           </Button>
           <Button
             variant="secondary"
-            disabled={!document || viewOnly}
+            disabled={!document || openingNextDocument || viewOnly}
             title={viewOnly ? "Search handoff is available for Markdown and text files" : "Search this file"}
             onClick={onSearch}
           >
@@ -1390,7 +1469,7 @@ export function ReaderPage({
           </Button>
           <Button
             variant="secondary"
-            disabled={!document || viewOnly}
+            disabled={!document || openingNextDocument || viewOnly}
             title={viewOnly ? "Ask context is available for Markdown and text files" : "Ask about this file"}
             onClick={onAsk}
           >

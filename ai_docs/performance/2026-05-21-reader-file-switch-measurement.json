@@ -1,0 +1,3129 @@
+{
+  "appUrl": "http://127.0.0.1:5173/reader",
+  "availableCount": 96,
+  "consoleErrors": [],
+  "delayMs": 200,
+  "finalUrl": "http://127.0.0.1:5173/reader?d=00_paddleocr-lab-blueprint%2FREADME.md&h=paddleocr-lab-blueprint",
+  "fixture": "/home/ejanton/personal/projects/finance-suite/ai_docs",
+  "generatedAt": "2026-05-21T13:18:02.904Z",
+  "hookOrderErrors": [],
+  "noPrefetch": false,
+  "requests": [
+    {
+      "chromeTotalMs": 21.3,
+      "criticality": "background",
+      "encodedSize": 18314,
+      "endpoint": "fingerprint",
+      "errorText": "",
+      "loadingFinished": 36712.383502,
+      "path": "",
+      "requestId": "98677.362",
+      "requestStart": 36712.362205,
+      "responseReceived": 36712.460233,
+      "serverTiming": "fingerprint;dur=18.11",
+      "serverTimingMetrics": {
+        "fingerprint": 18.11
+      },
+      "serverTimingMs": 18.11,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/fingerprint?vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 6.5,
+      "criticality": "critical",
+      "encodedSize": 11637,
+      "endpoint": "read",
+      "errorText": "",
+      "loadingFinished": 36712.537174,
+      "path": "README.md",
+      "requestId": "98677.365",
+      "requestStart": 36712.53065,
+      "responseReceived": 36712.551099,
+      "serverTiming": "read_etag;dur=0.48, read_parse;dur=0.65, read;dur=1.81",
+      "serverTimingMetrics": {
+        "read_etag": 0.48,
+        "read_parse": 0.65,
+        "read": 1.81
+      },
+      "serverTimingMs": 1.81,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/read?path=README.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 10.3,
+      "criticality": "background",
+      "encodedSize": 18313,
+      "endpoint": "fingerprint",
+      "errorText": "",
+      "loadingFinished": 36712.541301,
+      "path": "",
+      "requestId": "98677.366",
+      "requestStart": 36712.531039,
+      "responseReceived": 36712.551362,
+      "serverTiming": "fingerprint;dur=6.50",
+      "serverTimingMetrics": {
+        "fingerprint": 6.5
+      },
+      "serverTimingMs": 6.5,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/fingerprint?vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 8.1,
+      "criticality": "background",
+      "encodedSize": 6008,
+      "endpoint": "annotations",
+      "errorText": "",
+      "loadingFinished": 36712.643789,
+      "path": "README.md",
+      "requestId": "98677.368",
+      "requestStart": 36712.635648,
+      "responseReceived": 36712.794004,
+      "serverTiming": "annotations_etag;dur=1.01, annotations_sidecar;dur=0.79, annotations_parse;dur=0.13, annotations;dur=2.68",
+      "serverTimingMetrics": {
+        "annotations_etag": 1.01,
+        "annotations_sidecar": 0.79,
+        "annotations_parse": 0.13,
+        "annotations": 2.68
+      },
+      "serverTimingMs": 2.68,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/annotations?path=README.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 8.1,
+      "criticality": "background",
+      "encodedSize": 4444,
+      "endpoint": "bookmarks",
+      "errorText": "",
+      "loadingFinished": 36712.643906,
+      "path": "README.md",
+      "requestId": "98677.369",
+      "requestStart": 36712.635838,
+      "responseReceived": 36712.794211,
+      "serverTiming": "bookmarks_etag;dur=0.98, bookmarks_sidecar;dur=0.84, bookmarks_parse;dur=0.03, bookmarks;dur=2.64",
+      "serverTimingMetrics": {
+        "bookmarks_etag": 0.98,
+        "bookmarks_sidecar": 0.84,
+        "bookmarks_parse": 0.03,
+        "bookmarks": 2.64
+      },
+      "serverTimingMs": 2.64,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/bookmarks?path=README.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 4.3,
+      "criticality": "critical",
+      "encodedSize": 11552,
+      "endpoint": "read",
+      "errorText": "",
+      "loadingFinished": 36712.747645,
+      "path": "reader-plan.md",
+      "requestId": "98677.370",
+      "requestStart": 36712.743298,
+      "responseReceived": 36712.794447,
+      "serverTiming": "read_etag;dur=0.10, read_parse;dur=0.09, read;dur=0.38",
+      "serverTimingMetrics": {
+        "read_etag": 0.1,
+        "read_parse": 0.09,
+        "read": 0.38
+      },
+      "serverTimingMs": 0.38,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/read?path=reader-plan.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 3.9,
+      "criticality": "critical",
+      "encodedSize": 5392,
+      "endpoint": "read",
+      "errorText": "",
+      "loadingFinished": 36713.105346,
+      "path": "ocr-service-ports-inventory.md",
+      "requestId": "98677.371",
+      "requestStart": 36713.10148,
+      "responseReceived": 36713.116734,
+      "serverTiming": "read_etag;dur=0.10, read_parse;dur=0.09, read;dur=0.40",
+      "serverTimingMetrics": {
+        "read_etag": 0.1,
+        "read_parse": 0.09,
+        "read": 0.4
+      },
+      "serverTimingMs": 0.4,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/read?path=ocr-service-ports-inventory.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 3.8,
+      "criticality": "critical",
+      "encodedSize": 44948,
+      "endpoint": "read",
+      "errorText": "",
+      "loadingFinished": 36713.147013,
+      "path": "paddleocr-lab-ui-pipeline-review-2026-05-14.md",
+      "requestId": "98677.372",
+      "requestStart": 36713.143249,
+      "responseReceived": 36713.161497,
+      "serverTiming": "read_etag;dur=0.10, read_parse;dur=0.09, read;dur=0.38",
+      "serverTimingMetrics": {
+        "read_etag": 0.1,
+        "read_parse": 0.09,
+        "read": 0.38
+      },
+      "serverTimingMs": 0.38,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/read?path=paddleocr-lab-ui-pipeline-review-2026-05-14.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 5.9,
+      "criticality": "background",
+      "encodedSize": 2316,
+      "endpoint": "bookmarks",
+      "errorText": "",
+      "loadingFinished": 36713.165177,
+      "path": "ocr-service-ports-inventory.md",
+      "requestId": "98677.374",
+      "requestStart": 36713.159233,
+      "responseReceived": 36713.177007,
+      "serverTiming": "bookmarks_etag;dur=0.76, bookmarks_sidecar;dur=0.63, bookmarks_parse;dur=0.02, bookmarks;dur=1.97",
+      "serverTimingMetrics": {
+        "bookmarks_etag": 0.76,
+        "bookmarks_sidecar": 0.63,
+        "bookmarks_parse": 0.02,
+        "bookmarks": 1.97
+      },
+      "serverTimingMs": 1.97,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/bookmarks?path=ocr-service-ports-inventory.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 6.2,
+      "criticality": "background",
+      "encodedSize": 1381,
+      "endpoint": "annotations",
+      "errorText": "",
+      "loadingFinished": 36713.165296,
+      "path": "ocr-service-ports-inventory.md",
+      "requestId": "98677.373",
+      "requestStart": 36713.159067,
+      "responseReceived": 36713.177159,
+      "serverTiming": "annotations_etag;dur=1.23, annotations_sidecar;dur=1.24, annotations_parse;dur=0.01, annotations;dur=2.92",
+      "serverTimingMetrics": {
+        "annotations_etag": 1.23,
+        "annotations_sidecar": 1.24,
+        "annotations_parse": 0.01,
+        "annotations": 2.92
+      },
+      "serverTimingMs": 2.92,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/annotations?path=ocr-service-ports-inventory.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 6.4,
+      "criticality": "background",
+      "encodedSize": 592,
+      "endpoint": "annotations",
+      "errorText": "",
+      "loadingFinished": 36713.478953,
+      "path": "paddleocr-lab-ui-pipeline-review-2026-05-14.md",
+      "requestId": "98677.375",
+      "requestStart": 36713.472523,
+      "responseReceived": 36713.478744,
+      "serverTiming": "annotations_etag;dur=0.68, annotations_sidecar;dur=0.54, annotations;dur=1.73",
+      "serverTimingMetrics": {
+        "annotations_etag": 0.68,
+        "annotations_sidecar": 0.54,
+        "annotations": 1.73
+      },
+      "serverTimingMs": 1.73,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/annotations?path=paddleocr-lab-ui-pipeline-review-2026-05-14.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 6.4,
+      "criticality": "background",
+      "encodedSize": 578,
+      "endpoint": "bookmarks",
+      "errorText": "",
+      "loadingFinished": 36713.47913,
+      "path": "paddleocr-lab-ui-pipeline-review-2026-05-14.md",
+      "requestId": "98677.376",
+      "requestStart": 36713.472727,
+      "responseReceived": 36713.479187,
+      "serverTiming": "bookmarks_etag;dur=1.41, bookmarks_sidecar;dur=0.53, bookmarks;dur=2.83",
+      "serverTimingMetrics": {
+        "bookmarks_etag": 1.41,
+        "bookmarks_sidecar": 0.53,
+        "bookmarks": 2.83
+      },
+      "serverTimingMs": 2.83,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/bookmarks?path=paddleocr-lab-ui-pipeline-review-2026-05-14.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 7.3,
+      "criticality": "background",
+      "encodedSize": 1883,
+      "endpoint": "annotations",
+      "errorText": "",
+      "loadingFinished": 36713.932986,
+      "path": "reader-plan.md",
+      "requestId": "98677.377",
+      "requestStart": 36713.925727,
+      "responseReceived": 36713.959476,
+      "serverTiming": "annotations_etag;dur=0.80, annotations_sidecar;dur=0.42, annotations_parse;dur=0.02, annotations;dur=2.06",
+      "serverTimingMetrics": {
+        "annotations_etag": 0.8,
+        "annotations_sidecar": 0.42,
+        "annotations_parse": 0.02,
+        "annotations": 2.06
+      },
+      "serverTimingMs": 2.06,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/annotations?path=reader-plan.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 7.2,
+      "criticality": "background",
+      "encodedSize": 546,
+      "endpoint": "bookmarks",
+      "errorText": "",
+      "loadingFinished": 36713.933118,
+      "path": "reader-plan.md",
+      "requestId": "98677.378",
+      "requestStart": 36713.925925,
+      "responseReceived": 36713.959666,
+      "serverTiming": "bookmarks_etag;dur=1.54, bookmarks_sidecar;dur=0.86, bookmarks;dur=3.01",
+      "serverTimingMetrics": {
+        "bookmarks_etag": 1.54,
+        "bookmarks_sidecar": 0.86,
+        "bookmarks": 3.01
+      },
+      "serverTimingMs": 3.01,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/bookmarks?path=reader-plan.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 51.6,
+      "criticality": "critical",
+      "encodedSize": null,
+      "endpoint": "read",
+      "errorText": "net::ERR_ABORTED",
+      "loadingFinished": 36714.269189,
+      "path": "README.md",
+      "requestId": "98677.379",
+      "requestStart": 36714.217573,
+      "responseReceived": 36714.253131,
+      "serverTiming": "read_etag;dur=0.09, read;dur=0.29",
+      "serverTimingMetrics": {
+        "read_etag": 0.09,
+        "read": 0.29
+      },
+      "serverTimingMs": 0.29,
+      "status": 304,
+      "url": "http://127.0.0.1:5173/api/read?path=README.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 3.8,
+      "criticality": "critical",
+      "encodedSize": 679,
+      "endpoint": "read",
+      "errorText": "",
+      "loadingFinished": 36714.537819,
+      "path": "00_paddleocr-lab-blueprint/flow-visualization/index.html",
+      "requestId": "98677.380",
+      "requestStart": 36714.533984,
+      "responseReceived": 36714.553623,
+      "serverTiming": "read_etag;dur=0.11, read_parse;dur=0.12, read;dur=0.42",
+      "serverTimingMetrics": {
+        "read_etag": 0.11,
+        "read_parse": 0.12,
+        "read": 0.42
+      },
+      "serverTimingMs": 0.42,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/read?path=00_paddleocr-lab-blueprint%2Fflow-visualization%2Findex.html&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 5,
+      "criticality": "critical",
+      "encodedSize": 9965,
+      "endpoint": "read",
+      "errorText": "",
+      "loadingFinished": 36714.574784,
+      "path": "00_paddleocr-lab-blueprint/01-product-flow.md",
+      "requestId": "98677.382",
+      "requestStart": 36714.569745,
+      "responseReceived": 36714.587807,
+      "serverTiming": "read_etag;dur=0.24, read_parse;dur=0.56, read;dur=1.25",
+      "serverTimingMetrics": {
+        "read_etag": 0.24,
+        "read_parse": 0.56,
+        "read": 1.25
+      },
+      "serverTimingMs": 1.25,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/read?path=00_paddleocr-lab-blueprint%2F01-product-flow.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 4.2,
+      "criticality": "critical",
+      "encodedSize": 27019,
+      "endpoint": "read",
+      "errorText": "",
+      "loadingFinished": 36714.921069,
+      "path": "00_paddleocr-lab-blueprint/02-tabs-and-columns.md",
+      "requestId": "98677.387",
+      "requestStart": 36714.9169,
+      "responseReceived": 36715.052337,
+      "serverTiming": "read_etag;dur=0.11, read_parse;dur=0.10, read;dur=0.41",
+      "serverTimingMetrics": {
+        "read_etag": 0.11,
+        "read_parse": 0.1,
+        "read": 0.41
+      },
+      "serverTimingMs": 0.41,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/read?path=00_paddleocr-lab-blueprint%2F02-tabs-and-columns.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 6.5,
+      "criticality": "background",
+      "encodedSize": 591,
+      "endpoint": "annotations",
+      "errorText": "",
+      "loadingFinished": 36715.022042,
+      "path": "00_paddleocr-lab-blueprint/01-product-flow.md",
+      "requestId": "98677.388",
+      "requestStart": 36715.015541,
+      "responseReceived": 36715.055726,
+      "serverTiming": "annotations_etag;dur=0.64, annotations_sidecar;dur=0.81, annotations;dur=2.01",
+      "serverTimingMetrics": {
+        "annotations_etag": 0.64,
+        "annotations_sidecar": 0.81,
+        "annotations": 2.01
+      },
+      "serverTimingMs": 2.01,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/annotations?path=00_paddleocr-lab-blueprint%2F01-product-flow.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 7,
+      "criticality": "background",
+      "encodedSize": 577,
+      "endpoint": "bookmarks",
+      "errorText": "",
+      "loadingFinished": 36715.022697,
+      "path": "00_paddleocr-lab-blueprint/01-product-flow.md",
+      "requestId": "98677.389",
+      "requestStart": 36715.01574,
+      "responseReceived": 36715.055939,
+      "serverTiming": "bookmarks_etag;dur=2.29, bookmarks_sidecar;dur=0.13, bookmarks;dur=2.89",
+      "serverTimingMetrics": {
+        "bookmarks_etag": 2.29,
+        "bookmarks_sidecar": 0.13,
+        "bookmarks": 2.89
+      },
+      "serverTimingMs": 2.89,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/bookmarks?path=00_paddleocr-lab-blueprint%2F01-product-flow.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 3.9,
+      "criticality": "critical",
+      "encodedSize": 9586,
+      "endpoint": "read",
+      "errorText": "",
+      "loadingFinished": 36715.340831,
+      "path": "00_paddleocr-lab-blueprint/03-tab-relationships.md",
+      "requestId": "98677.390",
+      "requestStart": 36715.336933,
+      "responseReceived": 36715.368503,
+      "serverTiming": "read_etag;dur=0.10, read_parse;dur=0.10, read;dur=0.39",
+      "serverTimingMetrics": {
+        "read_etag": 0.1,
+        "read_parse": 0.1,
+        "read": 0.39
+      },
+      "serverTimingMs": 0.39,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/read?path=00_paddleocr-lab-blueprint%2F03-tab-relationships.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 5.9,
+      "criticality": "background",
+      "encodedSize": 581,
+      "endpoint": "bookmarks",
+      "errorText": "",
+      "loadingFinished": 36715.358719,
+      "path": "00_paddleocr-lab-blueprint/02-tabs-and-columns.md",
+      "requestId": "98677.392",
+      "requestStart": 36715.352839,
+      "responseReceived": 36715.370631,
+      "serverTiming": "bookmarks_etag;dur=0.91, bookmarks_sidecar;dur=0.68, bookmarks;dur=2.09",
+      "serverTimingMetrics": {
+        "bookmarks_etag": 0.91,
+        "bookmarks_sidecar": 0.68,
+        "bookmarks": 2.09
+      },
+      "serverTimingMs": 2.09,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/bookmarks?path=00_paddleocr-lab-blueprint%2F02-tabs-and-columns.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 6.2,
+      "criticality": "background",
+      "encodedSize": 595,
+      "endpoint": "annotations",
+      "errorText": "",
+      "loadingFinished": 36715.35887,
+      "path": "00_paddleocr-lab-blueprint/02-tabs-and-columns.md",
+      "requestId": "98677.391",
+      "requestStart": 36715.352676,
+      "responseReceived": 36715.370779,
+      "serverTiming": "annotations_etag;dur=1.04, annotations_sidecar;dur=0.34, annotations;dur=2.28",
+      "serverTimingMetrics": {
+        "annotations_etag": 1.04,
+        "annotations_sidecar": 0.34,
+        "annotations": 2.28
+      },
+      "serverTimingMs": 2.28,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/annotations?path=00_paddleocr-lab-blueprint%2F02-tabs-and-columns.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 3.9,
+      "criticality": "critical",
+      "encodedSize": 11250,
+      "endpoint": "read",
+      "errorText": "",
+      "loadingFinished": 36715.64927,
+      "path": "00_paddleocr-lab-blueprint/04-extraction-accuracy.md",
+      "requestId": "98677.393",
+      "requestStart": 36715.645406,
+      "responseReceived": 36715.68039,
+      "serverTiming": "read_etag;dur=0.11, read_parse;dur=0.09, read;dur=0.39",
+      "serverTimingMetrics": {
+        "read_etag": 0.11,
+        "read_parse": 0.09,
+        "read": 0.39
+      },
+      "serverTimingMs": 0.39,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/read?path=00_paddleocr-lab-blueprint%2F04-extraction-accuracy.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 5.6,
+      "criticality": "background",
+      "encodedSize": 596,
+      "endpoint": "annotations",
+      "errorText": "",
+      "loadingFinished": 36715.668093,
+      "path": "00_paddleocr-lab-blueprint/03-tab-relationships.md",
+      "requestId": "98677.394",
+      "requestStart": 36715.662487,
+      "responseReceived": 36715.683104,
+      "serverTiming": "annotations_etag;dur=0.73, annotations_sidecar;dur=0.65, annotations;dur=1.86",
+      "serverTimingMetrics": {
+        "annotations_etag": 0.73,
+        "annotations_sidecar": 0.65,
+        "annotations": 1.86
+      },
+      "serverTimingMs": 1.86,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/annotations?path=00_paddleocr-lab-blueprint%2F03-tab-relationships.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 5.9,
+      "criticality": "background",
+      "encodedSize": 582,
+      "endpoint": "bookmarks",
+      "errorText": "",
+      "loadingFinished": 36715.668607,
+      "path": "00_paddleocr-lab-blueprint/03-tab-relationships.md",
+      "requestId": "98677.395",
+      "requestStart": 36715.662693,
+      "responseReceived": 36715.683256,
+      "serverTiming": "bookmarks_etag;dur=1.20, bookmarks_sidecar;dur=0.87, bookmarks;dur=2.89",
+      "serverTimingMetrics": {
+        "bookmarks_etag": 1.2,
+        "bookmarks_sidecar": 0.87,
+        "bookmarks": 2.89
+      },
+      "serverTimingMs": 2.89,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/bookmarks?path=00_paddleocr-lab-blueprint%2F03-tab-relationships.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 4.2,
+      "criticality": "critical",
+      "encodedSize": 9669,
+      "endpoint": "read",
+      "errorText": "",
+      "loadingFinished": 36716.040654,
+      "path": "00_paddleocr-lab-blueprint/05-local-parse-vs-ai-extraction.md",
+      "requestId": "98677.396",
+      "requestStart": 36716.036409,
+      "responseReceived": 36716.162247,
+      "serverTiming": "read_etag;dur=0.10, read_parse;dur=0.10, read;dur=0.39",
+      "serverTimingMetrics": {
+        "read_etag": 0.1,
+        "read_parse": 0.1,
+        "read": 0.39
+      },
+      "serverTimingMs": 0.39,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/read?path=00_paddleocr-lab-blueprint%2F05-local-parse-vs-ai-extraction.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 7.2,
+      "criticality": "background",
+      "encodedSize": 584,
+      "endpoint": "bookmarks",
+      "errorText": "",
+      "loadingFinished": 36716.141916,
+      "path": "00_paddleocr-lab-blueprint/04-extraction-accuracy.md",
+      "requestId": "98677.398",
+      "requestStart": 36716.13468,
+      "responseReceived": 36716.166726,
+      "serverTiming": "bookmarks_etag;dur=1.21, bookmarks_sidecar;dur=0.54, bookmarks;dur=2.19",
+      "serverTimingMetrics": {
+        "bookmarks_etag": 1.21,
+        "bookmarks_sidecar": 0.54,
+        "bookmarks": 2.19
+      },
+      "serverTimingMs": 2.19,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/bookmarks?path=00_paddleocr-lab-blueprint%2F04-extraction-accuracy.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 7.6,
+      "criticality": "background",
+      "encodedSize": 598,
+      "endpoint": "annotations",
+      "errorText": "",
+      "loadingFinished": 36716.142025,
+      "path": "00_paddleocr-lab-blueprint/04-extraction-accuracy.md",
+      "requestId": "98677.397",
+      "requestStart": 36716.134475,
+      "responseReceived": 36716.166917,
+      "serverTiming": "annotations_etag;dur=1.12, annotations_sidecar;dur=0.66, annotations;dur=2.35",
+      "serverTimingMetrics": {
+        "annotations_etag": 1.12,
+        "annotations_sidecar": 0.66,
+        "annotations": 2.35
+      },
+      "serverTimingMs": 2.35,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/annotations?path=00_paddleocr-lab-blueprint%2F04-extraction-accuracy.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 4,
+      "criticality": "critical",
+      "encodedSize": 9897,
+      "endpoint": "read",
+      "errorText": "",
+      "loadingFinished": 36716.443828,
+      "path": "00_paddleocr-lab-blueprint/06-parsed-data-utilization.md",
+      "requestId": "98677.399",
+      "requestStart": 36716.439809,
+      "responseReceived": 36716.47479,
+      "serverTiming": "read_etag;dur=0.11, read_parse;dur=0.10, read;dur=0.39",
+      "serverTimingMetrics": {
+        "read_etag": 0.11,
+        "read_parse": 0.1,
+        "read": 0.39
+      },
+      "serverTimingMs": 0.39,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/read?path=00_paddleocr-lab-blueprint%2F06-parsed-data-utilization.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 6.4,
+      "criticality": "background",
+      "encodedSize": 607,
+      "endpoint": "annotations",
+      "errorText": "",
+      "loadingFinished": 36716.47768,
+      "path": "00_paddleocr-lab-blueprint/05-local-parse-vs-ai-extraction.md",
+      "requestId": "98677.400",
+      "requestStart": 36716.471251,
+      "responseReceived": 36716.480829,
+      "serverTiming": "annotations_etag;dur=1.20, annotations_sidecar;dur=0.63, annotations;dur=2.20",
+      "serverTimingMetrics": {
+        "annotations_etag": 1.2,
+        "annotations_sidecar": 0.63,
+        "annotations": 2.2
+      },
+      "serverTimingMs": 2.2,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/annotations?path=00_paddleocr-lab-blueprint%2F05-local-parse-vs-ai-extraction.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 6.3,
+      "criticality": "background",
+      "encodedSize": 593,
+      "endpoint": "bookmarks",
+      "errorText": "",
+      "loadingFinished": 36716.477799,
+      "path": "00_paddleocr-lab-blueprint/05-local-parse-vs-ai-extraction.md",
+      "requestId": "98677.401",
+      "requestStart": 36716.471456,
+      "responseReceived": 36716.480987,
+      "serverTiming": "bookmarks_etag;dur=0.70, bookmarks_sidecar;dur=0.93, bookmarks;dur=2.61",
+      "serverTimingMetrics": {
+        "bookmarks_etag": 0.7,
+        "bookmarks_sidecar": 0.93,
+        "bookmarks": 2.61
+      },
+      "serverTimingMs": 2.61,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/bookmarks?path=00_paddleocr-lab-blueprint%2F05-local-parse-vs-ai-extraction.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 4,
+      "criticality": "critical",
+      "encodedSize": 9043,
+      "endpoint": "read",
+      "errorText": "",
+      "loadingFinished": 36716.757537,
+      "path": "00_paddleocr-lab-blueprint/07-layout-vs-chunks.md",
+      "requestId": "98677.402",
+      "requestStart": 36716.753519,
+      "responseReceived": 36716.79208,
+      "serverTiming": "read_etag;dur=0.11, read_parse;dur=0.10, read;dur=0.39",
+      "serverTimingMetrics": {
+        "read_etag": 0.11,
+        "read_parse": 0.1,
+        "read": 0.39
+      },
+      "serverTimingMs": 0.39,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/read?path=00_paddleocr-lab-blueprint%2F07-layout-vs-chunks.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 5.7,
+      "criticality": "background",
+      "encodedSize": 588,
+      "endpoint": "bookmarks",
+      "errorText": "",
+      "loadingFinished": 36716.776894,
+      "path": "00_paddleocr-lab-blueprint/06-parsed-data-utilization.md",
+      "requestId": "98677.404",
+      "requestStart": 36716.771158,
+      "responseReceived": 36716.79555,
+      "serverTiming": "bookmarks_etag;dur=1.41, bookmarks_sidecar;dur=0.49, bookmarks;dur=2.36",
+      "serverTimingMetrics": {
+        "bookmarks_etag": 1.41,
+        "bookmarks_sidecar": 0.49,
+        "bookmarks": 2.36
+      },
+      "serverTimingMs": 2.36,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/bookmarks?path=00_paddleocr-lab-blueprint%2F06-parsed-data-utilization.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 6.2,
+      "criticality": "background",
+      "encodedSize": 602,
+      "endpoint": "annotations",
+      "errorText": "",
+      "loadingFinished": 36716.776984,
+      "path": "00_paddleocr-lab-blueprint/06-parsed-data-utilization.md",
+      "requestId": "98677.403",
+      "requestStart": 36716.770776,
+      "responseReceived": 36716.795702,
+      "serverTiming": "annotations_etag;dur=0.98, annotations_sidecar;dur=0.56, annotations;dur=2.32",
+      "serverTimingMetrics": {
+        "annotations_etag": 0.98,
+        "annotations_sidecar": 0.56,
+        "annotations": 2.32
+      },
+      "serverTimingMs": 2.32,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/annotations?path=00_paddleocr-lab-blueprint%2F06-parsed-data-utilization.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 4,
+      "criticality": "critical",
+      "encodedSize": 12325,
+      "endpoint": "read",
+      "errorText": "",
+      "loadingFinished": 36717.151844,
+      "path": "00_paddleocr-lab-blueprint/08-production-blueprint.md",
+      "requestId": "98677.405",
+      "requestStart": 36717.147832,
+      "responseReceived": 36717.270585,
+      "serverTiming": "read_etag;dur=0.11, read_parse;dur=0.10, read;dur=0.41",
+      "serverTimingMetrics": {
+        "read_etag": 0.11,
+        "read_parse": 0.1,
+        "read": 0.41
+      },
+      "serverTimingMs": 0.41,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/read?path=00_paddleocr-lab-blueprint%2F08-production-blueprint.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 7.1,
+      "criticality": "background",
+      "encodedSize": 595,
+      "endpoint": "annotations",
+      "errorText": "",
+      "loadingFinished": 36717.25029,
+      "path": "00_paddleocr-lab-blueprint/07-layout-vs-chunks.md",
+      "requestId": "98677.406",
+      "requestStart": 36717.243207,
+      "responseReceived": 36717.274729,
+      "serverTiming": "annotations_etag;dur=1.25, annotations_sidecar;dur=0.54, annotations;dur=2.44",
+      "serverTimingMetrics": {
+        "annotations_etag": 1.25,
+        "annotations_sidecar": 0.54,
+        "annotations": 2.44
+      },
+      "serverTimingMs": 2.44,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/annotations?path=00_paddleocr-lab-blueprint%2F07-layout-vs-chunks.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 6.9,
+      "criticality": "background",
+      "encodedSize": 581,
+      "endpoint": "bookmarks",
+      "errorText": "",
+      "loadingFinished": 36717.250415,
+      "path": "00_paddleocr-lab-blueprint/07-layout-vs-chunks.md",
+      "requestId": "98677.407",
+      "requestStart": 36717.243487,
+      "responseReceived": 36717.274879,
+      "serverTiming": "bookmarks_etag;dur=0.92, bookmarks_sidecar;dur=0.68, bookmarks;dur=2.41",
+      "serverTimingMetrics": {
+        "bookmarks_etag": 0.92,
+        "bookmarks_sidecar": 0.68,
+        "bookmarks": 2.41
+      },
+      "serverTimingMs": 2.41,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/bookmarks?path=00_paddleocr-lab-blueprint%2F07-layout-vs-chunks.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 3.8,
+      "criticality": "critical",
+      "encodedSize": 10055,
+      "endpoint": "read",
+      "errorText": "",
+      "loadingFinished": 36717.553109,
+      "path": "00_paddleocr-lab-blueprint/README.md",
+      "requestId": "98677.408",
+      "requestStart": 36717.549273,
+      "responseReceived": 36717.584569,
+      "serverTiming": "read_etag;dur=0.10, read_parse;dur=0.10, read;dur=0.39",
+      "serverTimingMetrics": {
+        "read_etag": 0.1,
+        "read_parse": 0.1,
+        "read": 0.39
+      },
+      "serverTimingMs": 0.39,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/read?path=00_paddleocr-lab-blueprint%2FREADME.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 6.8,
+      "criticality": "background",
+      "encodedSize": 599,
+      "endpoint": "annotations",
+      "errorText": "",
+      "loadingFinished": 36717.573761,
+      "path": "00_paddleocr-lab-blueprint/08-production-blueprint.md",
+      "requestId": "98677.409",
+      "requestStart": 36717.566991,
+      "responseReceived": 36717.588264,
+      "serverTiming": "annotations_etag;dur=0.89, annotations_sidecar;dur=1.11, annotations;dur=2.49",
+      "serverTimingMetrics": {
+        "annotations_etag": 0.89,
+        "annotations_sidecar": 1.11,
+        "annotations": 2.49
+      },
+      "serverTimingMs": 2.49,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/annotations?path=00_paddleocr-lab-blueprint%2F08-production-blueprint.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 6.6,
+      "criticality": "background",
+      "encodedSize": 585,
+      "endpoint": "bookmarks",
+      "errorText": "",
+      "loadingFinished": 36717.57388,
+      "path": "00_paddleocr-lab-blueprint/08-production-blueprint.md",
+      "requestId": "98677.410",
+      "requestStart": 36717.567268,
+      "responseReceived": 36717.588458,
+      "serverTiming": "bookmarks_etag;dur=1.59, bookmarks_sidecar;dur=0.87, bookmarks;dur=3.01",
+      "serverTimingMetrics": {
+        "bookmarks_etag": 1.59,
+        "bookmarks_sidecar": 0.87,
+        "bookmarks": 3.01
+      },
+      "serverTimingMs": 3.01,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/bookmarks?path=00_paddleocr-lab-blueprint%2F08-production-blueprint.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 6,
+      "criticality": "background",
+      "encodedSize": 568,
+      "endpoint": "bookmarks",
+      "errorText": "",
+      "loadingFinished": 36717.884834,
+      "path": "00_paddleocr-lab-blueprint/README.md",
+      "requestId": "98677.412",
+      "requestStart": 36717.878785,
+      "responseReceived": 36717.900451,
+      "serverTiming": "bookmarks_etag;dur=1.03, bookmarks_sidecar;dur=0.49, bookmarks;dur=2.00",
+      "serverTimingMetrics": {
+        "bookmarks_etag": 1.03,
+        "bookmarks_sidecar": 0.49,
+        "bookmarks": 2
+      },
+      "serverTimingMs": 2,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/bookmarks?path=00_paddleocr-lab-blueprint%2FREADME.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 6.8,
+      "criticality": "background",
+      "encodedSize": 582,
+      "endpoint": "annotations",
+      "errorText": "",
+      "loadingFinished": 36717.885362,
+      "path": "00_paddleocr-lab-blueprint/README.md",
+      "requestId": "98677.411",
+      "requestStart": 36717.878523,
+      "responseReceived": 36717.900723,
+      "serverTiming": "annotations_etag;dur=1.25, annotations_sidecar;dur=1.13, annotations;dur=3.06",
+      "serverTimingMetrics": {
+        "annotations_etag": 1.25,
+        "annotations_sidecar": 1.13,
+        "annotations": 3.06
+      },
+      "serverTimingMs": 3.06,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/annotations?path=00_paddleocr-lab-blueprint%2FREADME.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    }
+  ],
+  "rootOnly": false,
+  "rows": [
+    {
+      "backgroundFetches": [
+        {
+          "criticality": "background",
+          "endpoint": "bookmarks",
+          "phase": "switch",
+          "path": "ocr-service-ports-inventory.md",
+          "serverTiming": "bookmarks_etag;dur=0.76, bookmarks_sidecar;dur=0.63, bookmarks_parse;dur=0.02, bookmarks;dur=1.97",
+          "serverTimingMetrics": {
+            "bookmarks_etag": 0.76,
+            "bookmarks_sidecar": 0.63,
+            "bookmarks_parse": 0.02,
+            "bookmarks": 1.97
+          },
+          "serverTimingMs": 1.97,
+          "status": 200,
+          "totalMs": 18
+        },
+        {
+          "criticality": "background",
+          "endpoint": "annotations",
+          "phase": "switch",
+          "path": "ocr-service-ports-inventory.md",
+          "serverTiming": "annotations_etag;dur=1.23, annotations_sidecar;dur=1.24, annotations_parse;dur=0.01, annotations;dur=2.92",
+          "serverTimingMetrics": {
+            "annotations_etag": 1.23,
+            "annotations_sidecar": 1.24,
+            "annotations_parse": 0.01,
+            "annotations": 2.92
+          },
+          "serverTimingMs": 2.92,
+          "status": 200,
+          "totalMs": 18.200000002980232
+        }
+      ],
+      "appDocumentPaintMs": 58.19999999552965,
+      "clickToAckMs": 1.3000000044703484,
+      "clickToDocumentCommitMs": 0.3999999985098839,
+      "clickToFirstPaintAfterCommitMs": 58.19999999552965,
+      "clickToUrlMs": 0.8000000044703484,
+      "error": "",
+      "fetches": [
+        {
+          "criticality": "critical",
+          "endpoint": "read",
+          "phase": "switch",
+          "path": "ocr-service-ports-inventory.md",
+          "serverTiming": "read_etag;dur=0.10, read_parse;dur=0.09, read;dur=0.40",
+          "serverTimingMetrics": {
+            "read_etag": 0.1,
+            "read_parse": 0.09,
+            "read": 0.4
+          },
+          "serverTimingMs": 0.4,
+          "status": 200,
+          "totalMs": 15.5
+        },
+        {
+          "criticality": "background",
+          "endpoint": "bookmarks",
+          "phase": "switch",
+          "path": "ocr-service-ports-inventory.md",
+          "serverTiming": "bookmarks_etag;dur=0.76, bookmarks_sidecar;dur=0.63, bookmarks_parse;dur=0.02, bookmarks;dur=1.97",
+          "serverTimingMetrics": {
+            "bookmarks_etag": 0.76,
+            "bookmarks_sidecar": 0.63,
+            "bookmarks_parse": 0.02,
+            "bookmarks": 1.97
+          },
+          "serverTimingMs": 1.97,
+          "status": 200,
+          "totalMs": 18
+        },
+        {
+          "criticality": "background",
+          "endpoint": "annotations",
+          "phase": "switch",
+          "path": "ocr-service-ports-inventory.md",
+          "serverTiming": "annotations_etag;dur=1.23, annotations_sidecar;dur=1.24, annotations_parse;dur=0.01, annotations;dur=2.92",
+          "serverTimingMetrics": {
+            "annotations_etag": 1.23,
+            "annotations_sidecar": 1.24,
+            "annotations_parse": 0.01,
+            "annotations": 2.92
+          },
+          "serverTimingMs": 2.92,
+          "status": 200,
+          "totalMs": 18.200000002980232
+        }
+      ],
+      "highlightPaintMs": 0.8999999985098839,
+      "index": 1,
+      "markdownRenderMs": 3,
+      "path": "ocr-service-ports-inventory.md",
+      "perfEvents": [
+        {
+          "kind": "markdown_render_ms",
+          "path": "ocr-service-ports-inventory.md",
+          "reason": "render",
+          "resource": "markdown",
+          "value": 3,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 1594.6000000014901,
+          "observedAt": 1594.7999999970198,
+          "phase": "switch",
+          "targetPath": "ocr-service-ports-inventory.md"
+        },
+        {
+          "kind": "click_to_document_paint_ms",
+          "path": "ocr-service-ports-inventory.md",
+          "reason": "read",
+          "resource": "document",
+          "value": 58.19999999552965,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 1611.2999999970198,
+          "observedAt": 1611.2999999970198,
+          "phase": "switch",
+          "targetPath": "ocr-service-ports-inventory.md"
+        },
+        {
+          "kind": "highlight_paint_ms",
+          "path": "ocr-service-ports-inventory.md",
+          "resource": "marks",
+          "value": 0.10000000149011612,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 1627.2000000029802,
+          "observedAt": 1627.2000000029802,
+          "phase": "switch",
+          "targetPath": "ocr-service-ports-inventory.md"
+        },
+        {
+          "kind": "marks_hydration_ms",
+          "path": "ocr-service-ports-inventory.md",
+          "resource": "marks",
+          "value": 15.699999995529652,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 1642.7999999970198,
+          "observedAt": 1642.7999999970198,
+          "phase": "switch",
+          "targetPath": "ocr-service-ports-inventory.md"
+        },
+        {
+          "kind": "highlight_paint_ms",
+          "path": "ocr-service-ports-inventory.md",
+          "resource": "marks",
+          "value": 0.7999999970197678,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 1668.3999999985099,
+          "observedAt": 1668.3999999985099,
+          "phase": "switch",
+          "targetPath": "ocr-service-ports-inventory.md"
+        }
+      ],
+      "rawNextPaintAfterHeaderMs": 58.30000000447035,
+      "readChromeTotalMs": 15.5,
+      "readServerTimingMs": 0.4,
+      "sidecarChromeTotalMs": 36.20000000298023,
+      "sidecarServerTimingMs": 4.89
+    },
+    {
+      "backgroundFetches": [
+        {
+          "criticality": "background",
+          "endpoint": "annotations",
+          "phase": "switch",
+          "path": "paddleocr-lab-ui-pipeline-review-2026-05-14.md",
+          "serverTiming": "annotations_etag;dur=0.68, annotations_sidecar;dur=0.54, annotations;dur=1.73",
+          "serverTimingMetrics": {
+            "annotations_etag": 0.68,
+            "annotations_sidecar": 0.54,
+            "annotations": 1.73
+          },
+          "serverTimingMs": 1.73,
+          "status": 200,
+          "totalMs": 6.700000002980232
+        },
+        {
+          "criticality": "background",
+          "endpoint": "bookmarks",
+          "phase": "switch",
+          "path": "paddleocr-lab-ui-pipeline-review-2026-05-14.md",
+          "serverTiming": "bookmarks_etag;dur=1.41, bookmarks_sidecar;dur=0.53, bookmarks;dur=2.83",
+          "serverTimingMetrics": {
+            "bookmarks_etag": 1.41,
+            "bookmarks_sidecar": 0.53,
+            "bookmarks": 2.83
+          },
+          "serverTimingMs": 2.83,
+          "status": 200,
+          "totalMs": 6.5
+        }
+      ],
+      "appDocumentPaintMs": 54.399999998509884,
+      "clickToAckMs": 1.6000000014901161,
+      "clickToDocumentCommitMs": 0.29999999701976776,
+      "clickToFirstPaintAfterCommitMs": 54.399999998509884,
+      "clickToUrlMs": 0.6999999955296516,
+      "error": "",
+      "fetches": [
+        {
+          "criticality": "background",
+          "endpoint": "annotations",
+          "phase": "switch",
+          "path": "paddleocr-lab-ui-pipeline-review-2026-05-14.md",
+          "serverTiming": "annotations_etag;dur=0.68, annotations_sidecar;dur=0.54, annotations;dur=1.73",
+          "serverTimingMetrics": {
+            "annotations_etag": 0.68,
+            "annotations_sidecar": 0.54,
+            "annotations": 1.73
+          },
+          "serverTimingMs": 1.73,
+          "status": 200,
+          "totalMs": 6.700000002980232
+        },
+        {
+          "criticality": "background",
+          "endpoint": "bookmarks",
+          "phase": "switch",
+          "path": "paddleocr-lab-ui-pipeline-review-2026-05-14.md",
+          "serverTiming": "bookmarks_etag;dur=1.41, bookmarks_sidecar;dur=0.53, bookmarks;dur=2.83",
+          "serverTimingMetrics": {
+            "bookmarks_etag": 1.41,
+            "bookmarks_sidecar": 0.53,
+            "bookmarks": 2.83
+          },
+          "serverTimingMs": 2.83,
+          "status": 200,
+          "totalMs": 6.5
+        }
+      ],
+      "highlightPaintMs": 0.30000000447034836,
+      "index": 2,
+      "markdownRenderMs": 0.20000000298023224,
+      "path": "paddleocr-lab-ui-pipeline-review-2026-05-14.md",
+      "perfEvents": [
+        {
+          "kind": "cache_hit",
+          "path": "paddleocr-lab-ui-pipeline-review-2026-05-14.md",
+          "resource": "document",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 1870.7999999970198,
+          "observedAt": 1870.8999999985099,
+          "phase": "switch",
+          "targetPath": "paddleocr-lab-ui-pipeline-review-2026-05-14.md"
+        },
+        {
+          "cause": "cache",
+          "kind": "prefetch_hit",
+          "path": "paddleocr-lab-ui-pipeline-review-2026-05-14.md",
+          "reason": "reader-pagination",
+          "resource": "document",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 1871.2000000029802,
+          "observedAt": 1871.2000000029802,
+          "phase": "switch",
+          "targetPath": "paddleocr-lab-ui-pipeline-review-2026-05-14.md"
+        },
+        {
+          "kind": "markdown_render_ms",
+          "path": "paddleocr-lab-ui-pipeline-review-2026-05-14.md",
+          "reason": "cache",
+          "resource": "markdown",
+          "value": 0.20000000298023224,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 1891,
+          "observedAt": 1891.1000000014901,
+          "phase": "switch",
+          "targetPath": "paddleocr-lab-ui-pipeline-review-2026-05-14.md"
+        },
+        {
+          "kind": "markdown_render_cache_hit",
+          "path": "paddleocr-lab-ui-pipeline-review-2026-05-14.md",
+          "resource": "markdown",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 1891.6000000014901,
+          "observedAt": 1891.6000000014901,
+          "phase": "switch",
+          "targetPath": "paddleocr-lab-ui-pipeline-review-2026-05-14.md"
+        },
+        {
+          "kind": "click_to_document_paint_ms",
+          "path": "paddleocr-lab-ui-pipeline-review-2026-05-14.md",
+          "reason": "cache",
+          "resource": "document",
+          "value": 54.399999998509884,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 1924.6000000014901,
+          "observedAt": 1924.7000000029802,
+          "phase": "switch",
+          "targetPath": "paddleocr-lab-ui-pipeline-review-2026-05-14.md"
+        },
+        {
+          "kind": "marks_hydration_ms",
+          "path": "paddleocr-lab-ui-pipeline-review-2026-05-14.md",
+          "resource": "marks",
+          "value": 3.7000000029802322,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 1932.2000000029802,
+          "observedAt": 1932.2999999970198,
+          "phase": "switch",
+          "targetPath": "paddleocr-lab-ui-pipeline-review-2026-05-14.md"
+        },
+        {
+          "kind": "highlight_paint_ms",
+          "path": "paddleocr-lab-ui-pipeline-review-2026-05-14.md",
+          "resource": "marks",
+          "value": 0.30000000447034836,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 1935.6000000014901,
+          "observedAt": 1935.6000000014901,
+          "phase": "switch",
+          "targetPath": "paddleocr-lab-ui-pipeline-review-2026-05-14.md"
+        }
+      ],
+      "rawNextPaintAfterHeaderMs": 58.399999998509884,
+      "readChromeTotalMs": null,
+      "readServerTimingMs": null,
+      "sidecarChromeTotalMs": 13.200000002980232,
+      "sidecarServerTimingMs": 4.5600000000000005
+    },
+    {
+      "backgroundFetches": [
+        {
+          "criticality": "background",
+          "endpoint": "annotations",
+          "phase": "switch",
+          "path": "reader-plan.md",
+          "serverTiming": "annotations_etag;dur=0.80, annotations_sidecar;dur=0.42, annotations_parse;dur=0.02, annotations;dur=2.06",
+          "serverTimingMetrics": {
+            "annotations_etag": 0.8,
+            "annotations_sidecar": 0.42,
+            "annotations_parse": 0.02,
+            "annotations": 2.06
+          },
+          "serverTimingMs": 2.06,
+          "status": 200,
+          "totalMs": 33.899999998509884
+        },
+        {
+          "criticality": "background",
+          "endpoint": "bookmarks",
+          "phase": "switch",
+          "path": "reader-plan.md",
+          "serverTiming": "bookmarks_etag;dur=1.54, bookmarks_sidecar;dur=0.86, bookmarks;dur=3.01",
+          "serverTimingMetrics": {
+            "bookmarks_etag": 1.54,
+            "bookmarks_sidecar": 0.86,
+            "bookmarks": 3.01
+          },
+          "serverTimingMs": 3.01,
+          "status": 200,
+          "totalMs": 33.900000005960464
+        }
+      ],
+      "appDocumentPaintMs": 193.69999999552965,
+      "clickToAckMs": 1.7000000029802322,
+      "clickToDocumentCommitMs": 0.30000000447034836,
+      "clickToFirstPaintAfterCommitMs": 193.69999999552965,
+      "clickToUrlMs": 0.8000000044703484,
+      "error": "",
+      "fetches": [
+        {
+          "criticality": "background",
+          "endpoint": "annotations",
+          "phase": "switch",
+          "path": "reader-plan.md",
+          "serverTiming": "annotations_etag;dur=0.80, annotations_sidecar;dur=0.42, annotations_parse;dur=0.02, annotations;dur=2.06",
+          "serverTimingMetrics": {
+            "annotations_etag": 0.8,
+            "annotations_sidecar": 0.42,
+            "annotations_parse": 0.02,
+            "annotations": 2.06
+          },
+          "serverTimingMs": 2.06,
+          "status": 200,
+          "totalMs": 33.899999998509884
+        },
+        {
+          "criticality": "background",
+          "endpoint": "bookmarks",
+          "phase": "switch",
+          "path": "reader-plan.md",
+          "serverTiming": "bookmarks_etag;dur=1.54, bookmarks_sidecar;dur=0.86, bookmarks;dur=3.01",
+          "serverTimingMetrics": {
+            "bookmarks_etag": 1.54,
+            "bookmarks_sidecar": 0.86,
+            "bookmarks": 3.01
+          },
+          "serverTimingMs": 3.01,
+          "status": 200,
+          "totalMs": 33.900000005960464
+        }
+      ],
+      "highlightPaintMs": 0.7000000029802322,
+      "index": 3,
+      "markdownRenderMs": null,
+      "path": "reader-plan.md",
+      "perfEvents": [
+        {
+          "kind": "cache_hit",
+          "path": "reader-plan.md",
+          "resource": "document",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 2184.7000000029802,
+          "observedAt": 2184.89999999851,
+          "phase": "switch",
+          "targetPath": "reader-plan.md"
+        },
+        {
+          "cause": "cache",
+          "kind": "prefetch_hit",
+          "path": "reader-plan.md",
+          "reason": "reader-pagination",
+          "resource": "document",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 2185.10000000149,
+          "observedAt": 2185.2000000029802,
+          "phase": "switch",
+          "targetPath": "reader-plan.md"
+        },
+        {
+          "kind": "markdown_render_ms",
+          "path": "reader-plan.md",
+          "reason": "cache",
+          "resource": "markdown",
+          "value": 0,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 2283,
+          "observedAt": 2283.2000000029802,
+          "phase": "switch",
+          "targetPath": "reader-plan.md"
+        },
+        {
+          "kind": "markdown_render_cache_hit",
+          "path": "reader-plan.md",
+          "resource": "markdown",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 2283.60000000149,
+          "observedAt": 2283.7000000029802,
+          "phase": "switch",
+          "targetPath": "reader-plan.md"
+        },
+        {
+          "kind": "click_to_document_paint_ms",
+          "path": "reader-plan.md",
+          "reason": "cache",
+          "resource": "document",
+          "value": 193.69999999552965,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 2377.7999999970198,
+          "observedAt": 2377.89999999851,
+          "phase": "switch",
+          "targetPath": "reader-plan.md"
+        },
+        {
+          "kind": "highlight_paint_ms",
+          "path": "reader-plan.md",
+          "resource": "marks",
+          "value": 0.10000000149011612,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 2409.10000000149,
+          "observedAt": 2409.2000000029802,
+          "phase": "switch",
+          "targetPath": "reader-plan.md"
+        },
+        {
+          "kind": "marks_hydration_ms",
+          "path": "reader-plan.md",
+          "resource": "marks",
+          "value": 4.5,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 2413.5,
+          "observedAt": 2413.60000000149,
+          "phase": "switch",
+          "targetPath": "reader-plan.md"
+        },
+        {
+          "kind": "highlight_paint_ms",
+          "path": "reader-plan.md",
+          "resource": "marks",
+          "value": 0.6000000014901161,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 2437,
+          "observedAt": 2437.2000000029802,
+          "phase": "switch",
+          "targetPath": "reader-plan.md"
+        }
+      ],
+      "rawNextPaintAfterHeaderMs": 226.39999999850988,
+      "readChromeTotalMs": null,
+      "readServerTimingMs": null,
+      "sidecarChromeTotalMs": 67.80000000447035,
+      "sidecarServerTimingMs": 5.07
+    },
+    {
+      "backgroundFetches": [],
+      "appDocumentPaintMs": 49.70000000298023,
+      "clickToAckMs": 1.5999999940395355,
+      "clickToDocumentCommitMs": 0.29999999701976776,
+      "clickToFirstPaintAfterCommitMs": 49.70000000298023,
+      "clickToUrlMs": 0.6999999955296516,
+      "error": "",
+      "fetches": [
+        {
+          "criticality": "critical",
+          "endpoint": "read",
+          "phase": "switch",
+          "path": "README.md",
+          "serverTiming": "read_etag;dur=0.09, read;dur=0.29",
+          "serverTimingMetrics": {
+            "read_etag": 0.09,
+            "read": 0.29
+          },
+          "serverTimingMs": 0.29,
+          "status": 304,
+          "totalMs": 35.899999998509884
+        }
+      ],
+      "highlightPaintMs": 1.5,
+      "index": 4,
+      "markdownRenderMs": 0.10000000149011612,
+      "path": "README.md",
+      "perfEvents": [
+        {
+          "kind": "cache_hit",
+          "path": "README.md",
+          "resource": "document",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 2669.39999999851,
+          "observedAt": 2669.5,
+          "phase": "switch",
+          "targetPath": "README.md"
+        },
+        {
+          "kind": "markdown_render_ms",
+          "path": "README.md",
+          "reason": "cache",
+          "resource": "markdown",
+          "value": 0.10000000149011612,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 2686.5,
+          "observedAt": 2686.60000000149,
+          "phase": "switch",
+          "targetPath": "README.md"
+        },
+        {
+          "kind": "markdown_render_cache_hit",
+          "path": "README.md",
+          "resource": "markdown",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 2687.10000000149,
+          "observedAt": 2687.2000000029802,
+          "phase": "switch",
+          "targetPath": "README.md"
+        },
+        {
+          "kind": "swr_not_modified",
+          "path": "README.md",
+          "resource": "document",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 2705.7999999970198,
+          "observedAt": 2705.89999999851,
+          "phase": "switch",
+          "targetPath": "README.md"
+        },
+        {
+          "kind": "click_to_document_paint_ms",
+          "path": "README.md",
+          "reason": "cache",
+          "resource": "document",
+          "value": 49.70000000298023,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 2718.5,
+          "observedAt": 2718.7000000029802,
+          "phase": "switch",
+          "targetPath": "README.md"
+        },
+        {
+          "kind": "cache_hit",
+          "path": "README.md",
+          "resource": "annotations",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 2722.39999999851,
+          "observedAt": 2722.5,
+          "phase": "switch",
+          "targetPath": "README.md"
+        },
+        {
+          "kind": "cache_hit",
+          "path": "README.md",
+          "resource": "bookmarks",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 2722.7000000029802,
+          "observedAt": 2722.7000000029802,
+          "phase": "switch",
+          "targetPath": "README.md"
+        },
+        {
+          "kind": "highlight_paint_ms",
+          "path": "README.md",
+          "resource": "marks",
+          "value": 0,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 2723,
+          "observedAt": 2723.2000000029802,
+          "phase": "switch",
+          "targetPath": "README.md"
+        },
+        {
+          "kind": "highlight_paint_ms",
+          "path": "README.md",
+          "resource": "marks",
+          "value": 1.5,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 2753.39999999851,
+          "observedAt": 2753.5,
+          "phase": "switch",
+          "targetPath": "README.md"
+        }
+      ],
+      "rawNextPaintAfterHeaderMs": 54.69999999552965,
+      "readChromeTotalMs": 35.899999998509884,
+      "readServerTimingMs": 0.29,
+      "sidecarChromeTotalMs": null,
+      "sidecarServerTimingMs": null
+    },
+    {
+      "backgroundFetches": [],
+      "appDocumentPaintMs": 52.29999999701977,
+      "clickToAckMs": 1.1999999955296516,
+      "clickToDocumentCommitMs": 0.19999999552965164,
+      "clickToFirstPaintAfterCommitMs": 52.29999999701977,
+      "clickToUrlMs": 0.6999999955296516,
+      "error": "",
+      "fetches": [
+        {
+          "criticality": "critical",
+          "endpoint": "read",
+          "phase": "switch",
+          "path": "00_paddleocr-lab-blueprint/flow-visualization/index.html",
+          "serverTiming": "read_etag;dur=0.11, read_parse;dur=0.12, read;dur=0.42",
+          "serverTimingMetrics": {
+            "read_etag": 0.11,
+            "read_parse": 0.12,
+            "read": 0.42
+          },
+          "serverTimingMs": 0.42,
+          "status": 200,
+          "totalMs": 19.80000000447035
+        }
+      ],
+      "highlightPaintMs": null,
+      "index": 5,
+      "markdownRenderMs": null,
+      "path": "00_paddleocr-lab-blueprint/flow-visualization/index.html",
+      "perfEvents": [
+        {
+          "kind": "click_to_document_paint_ms",
+          "path": "00_paddleocr-lab-blueprint/flow-visualization/index.html",
+          "reason": "read",
+          "resource": "document",
+          "value": 52.29999999701977,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 3038,
+          "observedAt": 3038.10000000149,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/flow-visualization/index.html"
+        }
+      ],
+      "rawNextPaintAfterHeaderMs": 20.899999998509884,
+      "readChromeTotalMs": 19.80000000447035,
+      "readServerTimingMs": 0.42,
+      "sidecarChromeTotalMs": null,
+      "sidecarServerTimingMs": null
+    },
+    {
+      "backgroundFetches": [
+        {
+          "criticality": "background",
+          "endpoint": "annotations",
+          "phase": "switch",
+          "path": "00_paddleocr-lab-blueprint/01-product-flow.md",
+          "serverTiming": "annotations_etag;dur=0.64, annotations_sidecar;dur=0.81, annotations;dur=2.01",
+          "serverTimingMetrics": {
+            "annotations_etag": 0.64,
+            "annotations_sidecar": 0.81,
+            "annotations": 2.01
+          },
+          "serverTimingMs": 2.01,
+          "status": 200,
+          "totalMs": 40.399999998509884
+        },
+        {
+          "criticality": "background",
+          "endpoint": "bookmarks",
+          "phase": "switch",
+          "path": "00_paddleocr-lab-blueprint/01-product-flow.md",
+          "serverTiming": "bookmarks_etag;dur=2.29, bookmarks_sidecar;dur=0.13, bookmarks;dur=2.89",
+          "serverTimingMetrics": {
+            "bookmarks_etag": 2.29,
+            "bookmarks_sidecar": 0.13,
+            "bookmarks": 2.89
+          },
+          "serverTimingMs": 2.89,
+          "status": 200,
+          "totalMs": 40.29999999701977
+        }
+      ],
+      "appDocumentPaintMs": 202.70000000298023,
+      "clickToAckMs": 1.7000000029802322,
+      "clickToDocumentCommitMs": 0.4000000059604645,
+      "clickToFirstPaintAfterCommitMs": 202.70000000298023,
+      "clickToUrlMs": 0.9000000059604645,
+      "error": "",
+      "fetches": [
+        {
+          "criticality": "background",
+          "endpoint": "annotations",
+          "phase": "switch",
+          "path": "00_paddleocr-lab-blueprint/01-product-flow.md",
+          "serverTiming": "annotations_etag;dur=0.64, annotations_sidecar;dur=0.81, annotations;dur=2.01",
+          "serverTimingMetrics": {
+            "annotations_etag": 0.64,
+            "annotations_sidecar": 0.81,
+            "annotations": 2.01
+          },
+          "serverTimingMs": 2.01,
+          "status": 200,
+          "totalMs": 40.399999998509884
+        },
+        {
+          "criticality": "background",
+          "endpoint": "bookmarks",
+          "phase": "switch",
+          "path": "00_paddleocr-lab-blueprint/01-product-flow.md",
+          "serverTiming": "bookmarks_etag;dur=2.29, bookmarks_sidecar;dur=0.13, bookmarks;dur=2.89",
+          "serverTimingMetrics": {
+            "bookmarks_etag": 2.29,
+            "bookmarks_sidecar": 0.13,
+            "bookmarks": 2.89
+          },
+          "serverTimingMs": 2.89,
+          "status": 200,
+          "totalMs": 40.29999999701977
+        }
+      ],
+      "highlightPaintMs": null,
+      "index": 6,
+      "markdownRenderMs": 0.10000000149011612,
+      "path": "00_paddleocr-lab-blueprint/01-product-flow.md",
+      "perfEvents": [
+        {
+          "kind": "cache_hit",
+          "path": "00_paddleocr-lab-blueprint/01-product-flow.md",
+          "resource": "document",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 3265.7000000029802,
+          "observedAt": 3265.7999999970198,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/01-product-flow.md"
+        },
+        {
+          "cause": "cache",
+          "kind": "prefetch_hit",
+          "path": "00_paddleocr-lab-blueprint/01-product-flow.md",
+          "reason": "reader-pagination",
+          "resource": "document",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 3266.10000000149,
+          "observedAt": 3266.10000000149,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/01-product-flow.md"
+        },
+        {
+          "kind": "markdown_render_ms",
+          "path": "00_paddleocr-lab-blueprint/01-product-flow.md",
+          "reason": "cache",
+          "resource": "markdown",
+          "value": 0.10000000149011612,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 3367.7999999970198,
+          "observedAt": 3367.7999999970198,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/01-product-flow.md"
+        },
+        {
+          "kind": "markdown_render_cache_hit",
+          "path": "00_paddleocr-lab-blueprint/01-product-flow.md",
+          "resource": "markdown",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 3368.39999999851,
+          "observedAt": 3368.5,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/01-product-flow.md"
+        },
+        {
+          "kind": "click_to_document_paint_ms",
+          "path": "00_paddleocr-lab-blueprint/01-product-flow.md",
+          "reason": "cache",
+          "resource": "document",
+          "value": 202.70000000298023,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 3467.7000000029802,
+          "observedAt": 3467.7000000029802,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/01-product-flow.md"
+        },
+        {
+          "kind": "highlight_paint_ms",
+          "path": "00_paddleocr-lab-blueprint/01-product-flow.md",
+          "resource": "marks",
+          "value": 0,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 3505.2000000029802,
+          "observedAt": 3505.39999999851,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/01-product-flow.md"
+        },
+        {
+          "kind": "marks_hydration_ms",
+          "path": "00_paddleocr-lab-blueprint/01-product-flow.md",
+          "resource": "marks",
+          "value": 20.19999999552965,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 3525.39999999851,
+          "observedAt": 3525.39999999851,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/01-product-flow.md"
+        }
+      ],
+      "rawNextPaintAfterHeaderMs": 241.5,
+      "readChromeTotalMs": null,
+      "readServerTimingMs": null,
+      "sidecarChromeTotalMs": 80.69999999552965,
+      "sidecarServerTimingMs": 4.9
+    },
+    {
+      "backgroundFetches": [
+        {
+          "criticality": "background",
+          "endpoint": "bookmarks",
+          "phase": "switch",
+          "path": "00_paddleocr-lab-blueprint/02-tabs-and-columns.md",
+          "serverTiming": "bookmarks_etag;dur=0.91, bookmarks_sidecar;dur=0.68, bookmarks;dur=2.09",
+          "serverTimingMetrics": {
+            "bookmarks_etag": 0.91,
+            "bookmarks_sidecar": 0.68,
+            "bookmarks": 2.09
+          },
+          "serverTimingMs": 2.09,
+          "status": 200,
+          "totalMs": 17.900000005960464
+        },
+        {
+          "criticality": "background",
+          "endpoint": "annotations",
+          "phase": "switch",
+          "path": "00_paddleocr-lab-blueprint/02-tabs-and-columns.md",
+          "serverTiming": "annotations_etag;dur=1.04, annotations_sidecar;dur=0.34, annotations;dur=2.28",
+          "serverTimingMetrics": {
+            "annotations_etag": 1.04,
+            "annotations_sidecar": 0.34,
+            "annotations": 2.28
+          },
+          "serverTimingMs": 2.28,
+          "status": 200,
+          "totalMs": 18.19999999552965
+        }
+      ],
+      "appDocumentPaintMs": 35.79999999701977,
+      "clickToAckMs": 1.6000000014901161,
+      "clickToDocumentCommitMs": 0.30000000447034836,
+      "clickToFirstPaintAfterCommitMs": 35.79999999701977,
+      "clickToUrlMs": 0.7000000029802322,
+      "error": "",
+      "fetches": [
+        {
+          "criticality": "background",
+          "endpoint": "bookmarks",
+          "phase": "switch",
+          "path": "00_paddleocr-lab-blueprint/02-tabs-and-columns.md",
+          "serverTiming": "bookmarks_etag;dur=0.91, bookmarks_sidecar;dur=0.68, bookmarks;dur=2.09",
+          "serverTimingMetrics": {
+            "bookmarks_etag": 0.91,
+            "bookmarks_sidecar": 0.68,
+            "bookmarks": 2.09
+          },
+          "serverTimingMs": 2.09,
+          "status": 200,
+          "totalMs": 17.900000005960464
+        },
+        {
+          "criticality": "background",
+          "endpoint": "annotations",
+          "phase": "switch",
+          "path": "00_paddleocr-lab-blueprint/02-tabs-and-columns.md",
+          "serverTiming": "annotations_etag;dur=1.04, annotations_sidecar;dur=0.34, annotations;dur=2.28",
+          "serverTimingMetrics": {
+            "annotations_etag": 1.04,
+            "annotations_sidecar": 0.34,
+            "annotations": 2.28
+          },
+          "serverTimingMs": 2.28,
+          "status": 200,
+          "totalMs": 18.19999999552965
+        }
+      ],
+      "highlightPaintMs": 0.09999999403953552,
+      "index": 7,
+      "markdownRenderMs": null,
+      "path": "00_paddleocr-lab-blueprint/02-tabs-and-columns.md",
+      "perfEvents": [
+        {
+          "kind": "cache_hit",
+          "path": "00_paddleocr-lab-blueprint/02-tabs-and-columns.md",
+          "resource": "document",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 3769.7000000029802,
+          "observedAt": 3769.7999999970198,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/02-tabs-and-columns.md"
+        },
+        {
+          "cause": "cache",
+          "kind": "prefetch_hit",
+          "path": "00_paddleocr-lab-blueprint/02-tabs-and-columns.md",
+          "reason": "reader-pagination",
+          "resource": "document",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 3770.10000000149,
+          "observedAt": 3770.2000000029802,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/02-tabs-and-columns.md"
+        },
+        {
+          "kind": "markdown_render_ms",
+          "path": "00_paddleocr-lab-blueprint/02-tabs-and-columns.md",
+          "reason": "cache",
+          "resource": "markdown",
+          "value": 0,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 3787.2000000029802,
+          "observedAt": 3787.2999999970198,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/02-tabs-and-columns.md"
+        },
+        {
+          "kind": "markdown_render_cache_hit",
+          "path": "00_paddleocr-lab-blueprint/02-tabs-and-columns.md",
+          "resource": "markdown",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 3787.7000000029802,
+          "observedAt": 3787.7999999970198,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/02-tabs-and-columns.md"
+        },
+        {
+          "kind": "click_to_document_paint_ms",
+          "path": "00_paddleocr-lab-blueprint/02-tabs-and-columns.md",
+          "reason": "cache",
+          "resource": "document",
+          "value": 35.79999999701977,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 3804.7999999970198,
+          "observedAt": 3804.89999999851,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/02-tabs-and-columns.md"
+        },
+        {
+          "kind": "marks_hydration_ms",
+          "path": "00_paddleocr-lab-blueprint/02-tabs-and-columns.md",
+          "resource": "marks",
+          "value": 7.299999997019768,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 3828.5,
+          "observedAt": 3828.60000000149,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/02-tabs-and-columns.md"
+        },
+        {
+          "kind": "highlight_paint_ms",
+          "path": "00_paddleocr-lab-blueprint/02-tabs-and-columns.md",
+          "resource": "marks",
+          "value": 0.09999999403953552,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 3835.7999999970198,
+          "observedAt": 3835.89999999851,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/02-tabs-and-columns.md"
+        }
+      ],
+      "rawNextPaintAfterHeaderMs": 52.80000000447035,
+      "readChromeTotalMs": null,
+      "readServerTimingMs": null,
+      "sidecarChromeTotalMs": 36.100000001490116,
+      "sidecarServerTimingMs": 4.369999999999999
+    },
+    {
+      "backgroundFetches": [
+        {
+          "criticality": "background",
+          "endpoint": "annotations",
+          "phase": "switch",
+          "path": "00_paddleocr-lab-blueprint/03-tab-relationships.md",
+          "serverTiming": "annotations_etag;dur=0.73, annotations_sidecar;dur=0.65, annotations;dur=1.86",
+          "serverTimingMetrics": {
+            "annotations_etag": 0.73,
+            "annotations_sidecar": 0.65,
+            "annotations": 1.86
+          },
+          "serverTimingMs": 1.86,
+          "status": 200,
+          "totalMs": 20.80000000447035
+        },
+        {
+          "criticality": "background",
+          "endpoint": "bookmarks",
+          "phase": "switch",
+          "path": "00_paddleocr-lab-blueprint/03-tab-relationships.md",
+          "serverTiming": "bookmarks_etag;dur=1.20, bookmarks_sidecar;dur=0.87, bookmarks;dur=2.89",
+          "serverTimingMetrics": {
+            "bookmarks_etag": 1.2,
+            "bookmarks_sidecar": 0.87,
+            "bookmarks": 2.89
+          },
+          "serverTimingMs": 2.89,
+          "status": 200,
+          "totalMs": 20.69999999552965
+        }
+      ],
+      "appDocumentPaintMs": 39.100000001490116,
+      "clickToAckMs": 1.9000000059604645,
+      "clickToDocumentCommitMs": 0.4000000059604645,
+      "clickToFirstPaintAfterCommitMs": 39.100000001490116,
+      "clickToUrlMs": 1,
+      "error": "",
+      "fetches": [
+        {
+          "criticality": "background",
+          "endpoint": "annotations",
+          "phase": "switch",
+          "path": "00_paddleocr-lab-blueprint/03-tab-relationships.md",
+          "serverTiming": "annotations_etag;dur=0.73, annotations_sidecar;dur=0.65, annotations;dur=1.86",
+          "serverTimingMetrics": {
+            "annotations_etag": 0.73,
+            "annotations_sidecar": 0.65,
+            "annotations": 1.86
+          },
+          "serverTimingMs": 1.86,
+          "status": 200,
+          "totalMs": 20.80000000447035
+        },
+        {
+          "criticality": "background",
+          "endpoint": "bookmarks",
+          "phase": "switch",
+          "path": "00_paddleocr-lab-blueprint/03-tab-relationships.md",
+          "serverTiming": "bookmarks_etag;dur=1.20, bookmarks_sidecar;dur=0.87, bookmarks;dur=2.89",
+          "serverTimingMetrics": {
+            "bookmarks_etag": 1.2,
+            "bookmarks_sidecar": 0.87,
+            "bookmarks": 2.89
+          },
+          "serverTimingMs": 2.89,
+          "status": 200,
+          "totalMs": 20.69999999552965
+        }
+      ],
+      "highlightPaintMs": null,
+      "index": 8,
+      "markdownRenderMs": 0.10000000149011612,
+      "path": "00_paddleocr-lab-blueprint/03-tab-relationships.md",
+      "perfEvents": [
+        {
+          "kind": "cache_hit",
+          "path": "00_paddleocr-lab-blueprint/03-tab-relationships.md",
+          "resource": "document",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 4076.2999999970198,
+          "observedAt": 4076.39999999851,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/03-tab-relationships.md"
+        },
+        {
+          "cause": "cache",
+          "kind": "prefetch_hit",
+          "path": "00_paddleocr-lab-blueprint/03-tab-relationships.md",
+          "reason": "reader-pagination",
+          "resource": "document",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 4076.7000000029802,
+          "observedAt": 4076.7999999970198,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/03-tab-relationships.md"
+        },
+        {
+          "kind": "markdown_render_ms",
+          "path": "00_paddleocr-lab-blueprint/03-tab-relationships.md",
+          "reason": "cache",
+          "resource": "markdown",
+          "value": 0.10000000149011612,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 4095.5,
+          "observedAt": 4095.60000000149,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/03-tab-relationships.md"
+        },
+        {
+          "kind": "markdown_render_cache_hit",
+          "path": "00_paddleocr-lab-blueprint/03-tab-relationships.md",
+          "resource": "markdown",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 4096,
+          "observedAt": 4096.10000000149,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/03-tab-relationships.md"
+        },
+        {
+          "kind": "click_to_document_paint_ms",
+          "path": "00_paddleocr-lab-blueprint/03-tab-relationships.md",
+          "reason": "cache",
+          "resource": "document",
+          "value": 39.100000001490116,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 4114.60000000149,
+          "observedAt": 4114.70000000298,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/03-tab-relationships.md"
+        },
+        {
+          "kind": "highlight_paint_ms",
+          "path": "00_paddleocr-lab-blueprint/03-tab-relationships.md",
+          "resource": "marks",
+          "value": 0,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 4133.29999999702,
+          "observedAt": 4133.39999999851,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/03-tab-relationships.md"
+        },
+        {
+          "kind": "marks_hydration_ms",
+          "path": "00_paddleocr-lab-blueprint/03-tab-relationships.md",
+          "resource": "marks",
+          "value": 8.599999994039536,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 4141.79999999702,
+          "observedAt": 4141.89999999851,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/03-tab-relationships.md"
+        }
+      ],
+      "rawNextPaintAfterHeaderMs": 59,
+      "readChromeTotalMs": null,
+      "readServerTimingMs": null,
+      "sidecarChromeTotalMs": 41.5,
+      "sidecarServerTimingMs": 4.75
+    },
+    {
+      "backgroundFetches": [
+        {
+          "criticality": "background",
+          "endpoint": "bookmarks",
+          "phase": "switch",
+          "path": "00_paddleocr-lab-blueprint/04-extraction-accuracy.md",
+          "serverTiming": "bookmarks_etag;dur=1.21, bookmarks_sidecar;dur=0.54, bookmarks;dur=2.19",
+          "serverTimingMetrics": {
+            "bookmarks_etag": 1.21,
+            "bookmarks_sidecar": 0.54,
+            "bookmarks": 2.19
+          },
+          "serverTimingMs": 2.19,
+          "status": 200,
+          "totalMs": 32.19999999552965
+        },
+        {
+          "criticality": "background",
+          "endpoint": "annotations",
+          "phase": "switch",
+          "path": "00_paddleocr-lab-blueprint/04-extraction-accuracy.md",
+          "serverTiming": "annotations_etag;dur=1.12, annotations_sidecar;dur=0.66, annotations;dur=2.35",
+          "serverTimingMetrics": {
+            "annotations_etag": 1.12,
+            "annotations_sidecar": 0.66,
+            "annotations": 2.35
+          },
+          "serverTimingMs": 2.35,
+          "status": 200,
+          "totalMs": 32.600000001490116
+        }
+      ],
+      "appDocumentPaintMs": 198.59999999403954,
+      "clickToAckMs": 1.7999999970197678,
+      "clickToDocumentCommitMs": 0.29999999701976776,
+      "clickToFirstPaintAfterCommitMs": 198.59999999403954,
+      "clickToUrlMs": 0.6999999955296516,
+      "error": "",
+      "fetches": [
+        {
+          "criticality": "background",
+          "endpoint": "bookmarks",
+          "phase": "switch",
+          "path": "00_paddleocr-lab-blueprint/04-extraction-accuracy.md",
+          "serverTiming": "bookmarks_etag;dur=1.21, bookmarks_sidecar;dur=0.54, bookmarks;dur=2.19",
+          "serverTimingMetrics": {
+            "bookmarks_etag": 1.21,
+            "bookmarks_sidecar": 0.54,
+            "bookmarks": 2.19
+          },
+          "serverTimingMs": 2.19,
+          "status": 200,
+          "totalMs": 32.19999999552965
+        },
+        {
+          "criticality": "background",
+          "endpoint": "annotations",
+          "phase": "switch",
+          "path": "00_paddleocr-lab-blueprint/04-extraction-accuracy.md",
+          "serverTiming": "annotations_etag;dur=1.12, annotations_sidecar;dur=0.66, annotations;dur=2.35",
+          "serverTimingMetrics": {
+            "annotations_etag": 1.12,
+            "annotations_sidecar": 0.66,
+            "annotations": 2.35
+          },
+          "serverTimingMs": 2.35,
+          "status": 200,
+          "totalMs": 32.600000001490116
+        }
+      ],
+      "highlightPaintMs": 0.10000000149011612,
+      "index": 9,
+      "markdownRenderMs": 0.10000000149011612,
+      "path": "00_paddleocr-lab-blueprint/04-extraction-accuracy.md",
+      "perfEvents": [
+        {
+          "kind": "cache_hit",
+          "path": "00_paddleocr-lab-blueprint/04-extraction-accuracy.md",
+          "resource": "document",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 4388.39999999851,
+          "observedAt": 4388.5,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/04-extraction-accuracy.md"
+        },
+        {
+          "cause": "cache",
+          "kind": "prefetch_hit",
+          "path": "00_paddleocr-lab-blueprint/04-extraction-accuracy.md",
+          "reason": "reader-pagination",
+          "resource": "document",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 4388.89999999851,
+          "observedAt": 4389,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/04-extraction-accuracy.md"
+        },
+        {
+          "kind": "markdown_render_ms",
+          "path": "00_paddleocr-lab-blueprint/04-extraction-accuracy.md",
+          "reason": "cache",
+          "resource": "markdown",
+          "value": 0.10000000149011612,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 4485.89999999851,
+          "observedAt": 4486.10000000149,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/04-extraction-accuracy.md"
+        },
+        {
+          "kind": "markdown_render_cache_hit",
+          "path": "00_paddleocr-lab-blueprint/04-extraction-accuracy.md",
+          "resource": "markdown",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 4486.60000000149,
+          "observedAt": 4486.79999999702,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/04-extraction-accuracy.md"
+        },
+        {
+          "kind": "click_to_document_paint_ms",
+          "path": "00_paddleocr-lab-blueprint/04-extraction-accuracy.md",
+          "reason": "cache",
+          "resource": "document",
+          "value": 198.59999999403954,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 4586.29999999702,
+          "observedAt": 4586.5,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/04-extraction-accuracy.md"
+        },
+        {
+          "kind": "highlight_paint_ms",
+          "path": "00_paddleocr-lab-blueprint/04-extraction-accuracy.md",
+          "resource": "marks",
+          "value": 0.10000000149011612,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 4615.10000000149,
+          "observedAt": 4615.20000000298,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/04-extraction-accuracy.md"
+        },
+        {
+          "kind": "marks_hydration_ms",
+          "path": "00_paddleocr-lab-blueprint/04-extraction-accuracy.md",
+          "resource": "marks",
+          "value": 12.299999997019768,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 4627.29999999702,
+          "observedAt": 4627.60000000149,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/04-extraction-accuracy.md"
+        }
+      ],
+      "rawNextPaintAfterHeaderMs": 228.79999999701977,
+      "readChromeTotalMs": null,
+      "readServerTimingMs": null,
+      "sidecarChromeTotalMs": 64.79999999701977,
+      "sidecarServerTimingMs": 4.54
+    },
+    {
+      "backgroundFetches": [
+        {
+          "criticality": "background",
+          "endpoint": "annotations",
+          "phase": "switch",
+          "path": "00_paddleocr-lab-blueprint/05-local-parse-vs-ai-extraction.md",
+          "serverTiming": "annotations_etag;dur=1.20, annotations_sidecar;dur=0.63, annotations;dur=2.20",
+          "serverTimingMetrics": {
+            "annotations_etag": 1.2,
+            "annotations_sidecar": 0.63,
+            "annotations": 2.2
+          },
+          "serverTimingMs": 2.2,
+          "status": 200,
+          "totalMs": 9.799999997019768
+        },
+        {
+          "criticality": "background",
+          "endpoint": "bookmarks",
+          "phase": "switch",
+          "path": "00_paddleocr-lab-blueprint/05-local-parse-vs-ai-extraction.md",
+          "serverTiming": "bookmarks_etag;dur=0.70, bookmarks_sidecar;dur=0.93, bookmarks;dur=2.61",
+          "serverTimingMetrics": {
+            "bookmarks_etag": 0.7,
+            "bookmarks_sidecar": 0.93,
+            "bookmarks": 2.61
+          },
+          "serverTimingMs": 2.61,
+          "status": 200,
+          "totalMs": 9.700000002980232
+        }
+      ],
+      "appDocumentPaintMs": 52.80000000447035,
+      "clickToAckMs": 1.7000000029802322,
+      "clickToDocumentCommitMs": 0.30000000447034836,
+      "clickToFirstPaintAfterCommitMs": 52.80000000447035,
+      "clickToUrlMs": 0.8000000044703484,
+      "error": "",
+      "fetches": [
+        {
+          "criticality": "background",
+          "endpoint": "annotations",
+          "phase": "switch",
+          "path": "00_paddleocr-lab-blueprint/05-local-parse-vs-ai-extraction.md",
+          "serverTiming": "annotations_etag;dur=1.20, annotations_sidecar;dur=0.63, annotations;dur=2.20",
+          "serverTimingMetrics": {
+            "annotations_etag": 1.2,
+            "annotations_sidecar": 0.63,
+            "annotations": 2.2
+          },
+          "serverTimingMs": 2.2,
+          "status": 200,
+          "totalMs": 9.799999997019768
+        },
+        {
+          "criticality": "background",
+          "endpoint": "bookmarks",
+          "phase": "switch",
+          "path": "00_paddleocr-lab-blueprint/05-local-parse-vs-ai-extraction.md",
+          "serverTiming": "bookmarks_etag;dur=0.70, bookmarks_sidecar;dur=0.93, bookmarks;dur=2.61",
+          "serverTimingMetrics": {
+            "bookmarks_etag": 0.7,
+            "bookmarks_sidecar": 0.93,
+            "bookmarks": 2.61
+          },
+          "serverTimingMs": 2.61,
+          "status": 200,
+          "totalMs": 9.700000002980232
+        }
+      ],
+      "highlightPaintMs": null,
+      "index": 10,
+      "markdownRenderMs": null,
+      "path": "00_paddleocr-lab-blueprint/05-local-parse-vs-ai-extraction.md",
+      "perfEvents": [
+        {
+          "kind": "cache_hit",
+          "path": "00_paddleocr-lab-blueprint/05-local-parse-vs-ai-extraction.md",
+          "resource": "document",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 4871.10000000149,
+          "observedAt": 4871.20000000298,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/05-local-parse-vs-ai-extraction.md"
+        },
+        {
+          "cause": "cache",
+          "kind": "prefetch_hit",
+          "path": "00_paddleocr-lab-blueprint/05-local-parse-vs-ai-extraction.md",
+          "reason": "reader-pagination",
+          "resource": "document",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 4871.5,
+          "observedAt": 4871.60000000149,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/05-local-parse-vs-ai-extraction.md"
+        },
+        {
+          "kind": "markdown_render_ms",
+          "path": "00_paddleocr-lab-blueprint/05-local-parse-vs-ai-extraction.md",
+          "reason": "cache",
+          "resource": "markdown",
+          "value": 0,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 4889.70000000298,
+          "observedAt": 4889.79999999702,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/05-local-parse-vs-ai-extraction.md"
+        },
+        {
+          "kind": "markdown_render_cache_hit",
+          "path": "00_paddleocr-lab-blueprint/05-local-parse-vs-ai-extraction.md",
+          "resource": "markdown",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 4890.20000000298,
+          "observedAt": 4890.29999999702,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/05-local-parse-vs-ai-extraction.md"
+        },
+        {
+          "kind": "click_to_document_paint_ms",
+          "path": "00_paddleocr-lab-blueprint/05-local-parse-vs-ai-extraction.md",
+          "reason": "cache",
+          "resource": "document",
+          "value": 52.80000000447035,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 4923.20000000298,
+          "observedAt": 4923.39999999851,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/05-local-parse-vs-ai-extraction.md"
+        },
+        {
+          "kind": "highlight_paint_ms",
+          "path": "00_paddleocr-lab-blueprint/05-local-parse-vs-ai-extraction.md",
+          "resource": "marks",
+          "value": 0,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 4928.79999999702,
+          "observedAt": 4928.89999999851,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/05-local-parse-vs-ai-extraction.md"
+        },
+        {
+          "kind": "marks_hydration_ms",
+          "path": "00_paddleocr-lab-blueprint/05-local-parse-vs-ai-extraction.md",
+          "resource": "marks",
+          "value": 5.5999999940395355,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 4934.29999999702,
+          "observedAt": 4934.39999999851,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/05-local-parse-vs-ai-extraction.md"
+        }
+      ],
+      "rawNextPaintAfterHeaderMs": 58.80000000447035,
+      "readChromeTotalMs": null,
+      "readServerTimingMs": null,
+      "sidecarChromeTotalMs": 19.5,
+      "sidecarServerTimingMs": 4.8100000000000005
+    },
+    {
+      "backgroundFetches": [
+        {
+          "criticality": "background",
+          "endpoint": "bookmarks",
+          "phase": "switch",
+          "path": "00_paddleocr-lab-blueprint/06-parsed-data-utilization.md",
+          "serverTiming": "bookmarks_etag;dur=1.41, bookmarks_sidecar;dur=0.49, bookmarks;dur=2.36",
+          "serverTimingMetrics": {
+            "bookmarks_etag": 1.41,
+            "bookmarks_sidecar": 0.49,
+            "bookmarks": 2.36
+          },
+          "serverTimingMs": 2.36,
+          "status": 200,
+          "totalMs": 24.700000002980232
+        },
+        {
+          "criticality": "background",
+          "endpoint": "annotations",
+          "phase": "switch",
+          "path": "00_paddleocr-lab-blueprint/06-parsed-data-utilization.md",
+          "serverTiming": "annotations_etag;dur=0.98, annotations_sidecar;dur=0.56, annotations;dur=2.32",
+          "serverTimingMetrics": {
+            "annotations_etag": 0.98,
+            "annotations_sidecar": 0.56,
+            "annotations": 2.32
+          },
+          "serverTimingMs": 2.32,
+          "status": 200,
+          "totalMs": 25.100000001490116
+        }
+      ],
+      "appDocumentPaintMs": 40,
+      "clickToAckMs": 1.6999999955296516,
+      "clickToDocumentCommitMs": 0.19999999552965164,
+      "clickToFirstPaintAfterCommitMs": 40,
+      "clickToUrlMs": 0.5999999940395355,
+      "error": "",
+      "fetches": [
+        {
+          "criticality": "background",
+          "endpoint": "bookmarks",
+          "phase": "switch",
+          "path": "00_paddleocr-lab-blueprint/06-parsed-data-utilization.md",
+          "serverTiming": "bookmarks_etag;dur=1.41, bookmarks_sidecar;dur=0.49, bookmarks;dur=2.36",
+          "serverTimingMetrics": {
+            "bookmarks_etag": 1.41,
+            "bookmarks_sidecar": 0.49,
+            "bookmarks": 2.36
+          },
+          "serverTimingMs": 2.36,
+          "status": 200,
+          "totalMs": 24.700000002980232
+        },
+        {
+          "criticality": "background",
+          "endpoint": "annotations",
+          "phase": "switch",
+          "path": "00_paddleocr-lab-blueprint/06-parsed-data-utilization.md",
+          "serverTiming": "annotations_etag;dur=0.98, annotations_sidecar;dur=0.56, annotations;dur=2.32",
+          "serverTimingMetrics": {
+            "annotations_etag": 0.98,
+            "annotations_sidecar": 0.56,
+            "annotations": 2.32
+          },
+          "serverTimingMs": 2.32,
+          "status": 200,
+          "totalMs": 25.100000001490116
+        }
+      ],
+      "highlightPaintMs": null,
+      "index": 11,
+      "markdownRenderMs": null,
+      "path": "00_paddleocr-lab-blueprint/06-parsed-data-utilization.md",
+      "perfEvents": [
+        {
+          "kind": "cache_hit",
+          "path": "00_paddleocr-lab-blueprint/06-parsed-data-utilization.md",
+          "resource": "document",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 5183.39999999851,
+          "observedAt": 5183.60000000149,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/06-parsed-data-utilization.md"
+        },
+        {
+          "cause": "cache",
+          "kind": "prefetch_hit",
+          "path": "00_paddleocr-lab-blueprint/06-parsed-data-utilization.md",
+          "reason": "reader-pagination",
+          "resource": "document",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 5183.79999999702,
+          "observedAt": 5184,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/06-parsed-data-utilization.md"
+        },
+        {
+          "kind": "markdown_render_ms",
+          "path": "00_paddleocr-lab-blueprint/06-parsed-data-utilization.md",
+          "reason": "cache",
+          "resource": "markdown",
+          "value": 0,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 5202.79999999702,
+          "observedAt": 5202.89999999851,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/06-parsed-data-utilization.md"
+        },
+        {
+          "kind": "markdown_render_cache_hit",
+          "path": "00_paddleocr-lab-blueprint/06-parsed-data-utilization.md",
+          "resource": "markdown",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 5203.29999999702,
+          "observedAt": 5203.5,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/06-parsed-data-utilization.md"
+        },
+        {
+          "kind": "click_to_document_paint_ms",
+          "path": "00_paddleocr-lab-blueprint/06-parsed-data-utilization.md",
+          "reason": "cache",
+          "resource": "document",
+          "value": 40,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 5222.79999999702,
+          "observedAt": 5223.10000000149,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/06-parsed-data-utilization.md"
+        },
+        {
+          "kind": "highlight_paint_ms",
+          "path": "00_paddleocr-lab-blueprint/06-parsed-data-utilization.md",
+          "resource": "marks",
+          "value": 0,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 5244.89999999851,
+          "observedAt": 5245,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/06-parsed-data-utilization.md"
+        },
+        {
+          "kind": "marks_hydration_ms",
+          "path": "00_paddleocr-lab-blueprint/06-parsed-data-utilization.md",
+          "resource": "marks",
+          "value": 8.600000001490116,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 5253.39999999851,
+          "observedAt": 5253.70000000298,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/06-parsed-data-utilization.md"
+        }
+      ],
+      "rawNextPaintAfterHeaderMs": 63.29999999701977,
+      "readChromeTotalMs": null,
+      "readServerTimingMs": null,
+      "sidecarChromeTotalMs": 49.80000000447035,
+      "sidecarServerTimingMs": 4.68
+    },
+    {
+      "backgroundFetches": [
+        {
+          "criticality": "background",
+          "endpoint": "annotations",
+          "phase": "switch",
+          "path": "00_paddleocr-lab-blueprint/07-layout-vs-chunks.md",
+          "serverTiming": "annotations_etag;dur=1.25, annotations_sidecar;dur=0.54, annotations;dur=2.44",
+          "serverTimingMetrics": {
+            "annotations_etag": 1.25,
+            "annotations_sidecar": 0.54,
+            "annotations": 2.44
+          },
+          "serverTimingMs": 2.44,
+          "status": 200,
+          "totalMs": 31.799999997019768
+        },
+        {
+          "criticality": "background",
+          "endpoint": "bookmarks",
+          "phase": "switch",
+          "path": "00_paddleocr-lab-blueprint/07-layout-vs-chunks.md",
+          "serverTiming": "bookmarks_etag;dur=0.92, bookmarks_sidecar;dur=0.68, bookmarks;dur=2.41",
+          "serverTimingMetrics": {
+            "bookmarks_etag": 0.92,
+            "bookmarks_sidecar": 0.68,
+            "bookmarks": 2.41
+          },
+          "serverTimingMs": 2.41,
+          "status": 200,
+          "totalMs": 31.5
+        }
+      ],
+      "appDocumentPaintMs": 195,
+      "clickToAckMs": 1.8999999985098839,
+      "clickToDocumentCommitMs": 0.29999999701976776,
+      "clickToFirstPaintAfterCommitMs": 195,
+      "clickToUrlMs": 0.7999999970197678,
+      "error": "",
+      "fetches": [
+        {
+          "criticality": "background",
+          "endpoint": "annotations",
+          "phase": "switch",
+          "path": "00_paddleocr-lab-blueprint/07-layout-vs-chunks.md",
+          "serverTiming": "annotations_etag;dur=1.25, annotations_sidecar;dur=0.54, annotations;dur=2.44",
+          "serverTimingMetrics": {
+            "annotations_etag": 1.25,
+            "annotations_sidecar": 0.54,
+            "annotations": 2.44
+          },
+          "serverTimingMs": 2.44,
+          "status": 200,
+          "totalMs": 31.799999997019768
+        },
+        {
+          "criticality": "background",
+          "endpoint": "bookmarks",
+          "phase": "switch",
+          "path": "00_paddleocr-lab-blueprint/07-layout-vs-chunks.md",
+          "serverTiming": "bookmarks_etag;dur=0.92, bookmarks_sidecar;dur=0.68, bookmarks;dur=2.41",
+          "serverTimingMetrics": {
+            "bookmarks_etag": 0.92,
+            "bookmarks_sidecar": 0.68,
+            "bookmarks": 2.41
+          },
+          "serverTimingMs": 2.41,
+          "status": 200,
+          "totalMs": 31.5
+        }
+      ],
+      "highlightPaintMs": null,
+      "index": 12,
+      "markdownRenderMs": null,
+      "path": "00_paddleocr-lab-blueprint/07-layout-vs-chunks.md",
+      "perfEvents": [
+        {
+          "kind": "cache_hit",
+          "path": "00_paddleocr-lab-blueprint/07-layout-vs-chunks.md",
+          "resource": "document",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 5500.89999999851,
+          "observedAt": 5501.20000000298,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/07-layout-vs-chunks.md"
+        },
+        {
+          "cause": "cache",
+          "kind": "prefetch_hit",
+          "path": "00_paddleocr-lab-blueprint/07-layout-vs-chunks.md",
+          "reason": "reader-pagination",
+          "resource": "document",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 5501.39999999851,
+          "observedAt": 5501.60000000149,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/07-layout-vs-chunks.md"
+        },
+        {
+          "kind": "markdown_render_ms",
+          "path": "00_paddleocr-lab-blueprint/07-layout-vs-chunks.md",
+          "reason": "cache",
+          "resource": "markdown",
+          "value": 0,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 5597.20000000298,
+          "observedAt": 5597.39999999851,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/07-layout-vs-chunks.md"
+        },
+        {
+          "kind": "markdown_render_cache_hit",
+          "path": "00_paddleocr-lab-blueprint/07-layout-vs-chunks.md",
+          "resource": "markdown",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 5597.89999999851,
+          "observedAt": 5598,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/07-layout-vs-chunks.md"
+        },
+        {
+          "kind": "click_to_document_paint_ms",
+          "path": "00_paddleocr-lab-blueprint/07-layout-vs-chunks.md",
+          "reason": "cache",
+          "resource": "document",
+          "value": 195,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 5695.20000000298,
+          "observedAt": 5695.29999999702,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/07-layout-vs-chunks.md"
+        },
+        {
+          "kind": "highlight_paint_ms",
+          "path": "00_paddleocr-lab-blueprint/07-layout-vs-chunks.md",
+          "resource": "marks",
+          "value": 0,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 5723.39999999851,
+          "observedAt": 5723.89999999851,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/07-layout-vs-chunks.md"
+        },
+        {
+          "kind": "marks_hydration_ms",
+          "path": "00_paddleocr-lab-blueprint/07-layout-vs-chunks.md",
+          "resource": "marks",
+          "value": 9.900000005960464,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 5733.20000000298,
+          "observedAt": 5733.39999999851,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/07-layout-vs-chunks.md"
+        }
+      ],
+      "rawNextPaintAfterHeaderMs": 224.89999999850988,
+      "readChromeTotalMs": null,
+      "readServerTimingMs": null,
+      "sidecarChromeTotalMs": 63.29999999701977,
+      "sidecarServerTimingMs": 4.85
+    },
+    {
+      "backgroundFetches": [
+        {
+          "criticality": "background",
+          "endpoint": "annotations",
+          "phase": "switch",
+          "path": "00_paddleocr-lab-blueprint/08-production-blueprint.md",
+          "serverTiming": "annotations_etag;dur=0.89, annotations_sidecar;dur=1.11, annotations;dur=2.49",
+          "serverTimingMetrics": {
+            "annotations_etag": 0.89,
+            "annotations_sidecar": 1.11,
+            "annotations": 2.49
+          },
+          "serverTimingMs": 2.49,
+          "status": 200,
+          "totalMs": 21.5
+        },
+        {
+          "criticality": "background",
+          "endpoint": "bookmarks",
+          "phase": "switch",
+          "path": "00_paddleocr-lab-blueprint/08-production-blueprint.md",
+          "serverTiming": "bookmarks_etag;dur=1.59, bookmarks_sidecar;dur=0.87, bookmarks;dur=3.01",
+          "serverTimingMetrics": {
+            "bookmarks_etag": 1.59,
+            "bookmarks_sidecar": 0.87,
+            "bookmarks": 3.01
+          },
+          "serverTimingMs": 3.01,
+          "status": 200,
+          "totalMs": 21.5
+        }
+      ],
+      "appDocumentPaintMs": 39.100000001490116,
+      "clickToAckMs": 1.7000000029802322,
+      "clickToDocumentCommitMs": 0.20000000298023224,
+      "clickToFirstPaintAfterCommitMs": 39.100000001490116,
+      "clickToUrlMs": 0.7000000029802322,
+      "error": "",
+      "fetches": [
+        {
+          "criticality": "background",
+          "endpoint": "annotations",
+          "phase": "switch",
+          "path": "00_paddleocr-lab-blueprint/08-production-blueprint.md",
+          "serverTiming": "annotations_etag;dur=0.89, annotations_sidecar;dur=1.11, annotations;dur=2.49",
+          "serverTimingMetrics": {
+            "annotations_etag": 0.89,
+            "annotations_sidecar": 1.11,
+            "annotations": 2.49
+          },
+          "serverTimingMs": 2.49,
+          "status": 200,
+          "totalMs": 21.5
+        },
+        {
+          "criticality": "background",
+          "endpoint": "bookmarks",
+          "phase": "switch",
+          "path": "00_paddleocr-lab-blueprint/08-production-blueprint.md",
+          "serverTiming": "bookmarks_etag;dur=1.59, bookmarks_sidecar;dur=0.87, bookmarks;dur=3.01",
+          "serverTimingMetrics": {
+            "bookmarks_etag": 1.59,
+            "bookmarks_sidecar": 0.87,
+            "bookmarks": 3.01
+          },
+          "serverTimingMs": 3.01,
+          "status": 200,
+          "totalMs": 21.5
+        }
+      ],
+      "highlightPaintMs": 0.20000000298023224,
+      "index": 13,
+      "markdownRenderMs": null,
+      "path": "00_paddleocr-lab-blueprint/08-production-blueprint.md",
+      "perfEvents": [
+        {
+          "kind": "cache_hit",
+          "path": "00_paddleocr-lab-blueprint/08-production-blueprint.md",
+          "resource": "document",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 5980.60000000149,
+          "observedAt": 5980.79999999702,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/08-production-blueprint.md"
+        },
+        {
+          "cause": "cache",
+          "kind": "prefetch_hit",
+          "path": "00_paddleocr-lab-blueprint/08-production-blueprint.md",
+          "reason": "reader-pagination",
+          "resource": "document",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 5981,
+          "observedAt": 5981.20000000298,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/08-production-blueprint.md"
+        },
+        {
+          "kind": "markdown_render_ms",
+          "path": "00_paddleocr-lab-blueprint/08-production-blueprint.md",
+          "reason": "cache",
+          "resource": "markdown",
+          "value": 0,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 5998.89999999851,
+          "observedAt": 5999.10000000149,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/08-production-blueprint.md"
+        },
+        {
+          "kind": "markdown_render_cache_hit",
+          "path": "00_paddleocr-lab-blueprint/08-production-blueprint.md",
+          "resource": "markdown",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 5999.5,
+          "observedAt": 5999.70000000298,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/08-production-blueprint.md"
+        },
+        {
+          "kind": "click_to_document_paint_ms",
+          "path": "00_paddleocr-lab-blueprint/08-production-blueprint.md",
+          "reason": "cache",
+          "resource": "document",
+          "value": 39.100000001490116,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 6019.10000000149,
+          "observedAt": 6019.20000000298,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/08-production-blueprint.md"
+        },
+        {
+          "kind": "highlight_paint_ms",
+          "path": "00_paddleocr-lab-blueprint/08-production-blueprint.md",
+          "resource": "marks",
+          "value": 0.20000000298023224,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 6037.70000000298,
+          "observedAt": 6037.79999999702,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/08-production-blueprint.md"
+        },
+        {
+          "kind": "marks_hydration_ms",
+          "path": "00_paddleocr-lab-blueprint/08-production-blueprint.md",
+          "resource": "marks",
+          "value": 9.700000002980232,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 6047.20000000298,
+          "observedAt": 6047.29999999702,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/08-production-blueprint.md"
+        }
+      ],
+      "rawNextPaintAfterHeaderMs": 59.100000001490116,
+      "readChromeTotalMs": null,
+      "readServerTimingMs": null,
+      "sidecarChromeTotalMs": 43,
+      "sidecarServerTimingMs": 5.5
+    },
+    {
+      "backgroundFetches": [
+        {
+          "criticality": "background",
+          "endpoint": "bookmarks",
+          "phase": "switch",
+          "path": "00_paddleocr-lab-blueprint/README.md",
+          "serverTiming": "bookmarks_etag;dur=1.03, bookmarks_sidecar;dur=0.49, bookmarks;dur=2.00",
+          "serverTimingMetrics": {
+            "bookmarks_etag": 1.03,
+            "bookmarks_sidecar": 0.49,
+            "bookmarks": 2
+          },
+          "serverTimingMs": 2,
+          "status": 200,
+          "totalMs": 21.799999997019768
+        },
+        {
+          "criticality": "background",
+          "endpoint": "annotations",
+          "phase": "switch",
+          "path": "00_paddleocr-lab-blueprint/README.md",
+          "serverTiming": "annotations_etag;dur=1.25, annotations_sidecar;dur=1.13, annotations;dur=3.06",
+          "serverTimingMetrics": {
+            "annotations_etag": 1.25,
+            "annotations_sidecar": 1.13,
+            "annotations": 3.06
+          },
+          "serverTimingMs": 3.06,
+          "status": 200,
+          "totalMs": 22.399999998509884
+        }
+      ],
+      "appDocumentPaintMs": 37.100000001490116,
+      "clickToAckMs": 1.8000000044703484,
+      "clickToDocumentCommitMs": 0.30000000447034836,
+      "clickToFirstPaintAfterCommitMs": 37.100000001490116,
+      "clickToUrlMs": 0.8000000044703484,
+      "error": "",
+      "fetches": [
+        {
+          "criticality": "background",
+          "endpoint": "bookmarks",
+          "phase": "switch",
+          "path": "00_paddleocr-lab-blueprint/README.md",
+          "serverTiming": "bookmarks_etag;dur=1.03, bookmarks_sidecar;dur=0.49, bookmarks;dur=2.00",
+          "serverTimingMetrics": {
+            "bookmarks_etag": 1.03,
+            "bookmarks_sidecar": 0.49,
+            "bookmarks": 2
+          },
+          "serverTimingMs": 2,
+          "status": 200,
+          "totalMs": 21.799999997019768
+        },
+        {
+          "criticality": "background",
+          "endpoint": "annotations",
+          "phase": "switch",
+          "path": "00_paddleocr-lab-blueprint/README.md",
+          "serverTiming": "annotations_etag;dur=1.25, annotations_sidecar;dur=1.13, annotations;dur=3.06",
+          "serverTimingMetrics": {
+            "annotations_etag": 1.25,
+            "annotations_sidecar": 1.13,
+            "annotations": 3.06
+          },
+          "serverTimingMs": 3.06,
+          "status": 200,
+          "totalMs": 22.399999998509884
+        }
+      ],
+      "highlightPaintMs": null,
+      "index": 14,
+      "markdownRenderMs": 0.20000000298023224,
+      "path": "00_paddleocr-lab-blueprint/README.md",
+      "perfEvents": [
+        {
+          "kind": "cache_hit",
+          "path": "00_paddleocr-lab-blueprint/README.md",
+          "resource": "document",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 6294.20000000298,
+          "observedAt": 6294.29999999702,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/README.md"
+        },
+        {
+          "cause": "cache",
+          "kind": "prefetch_hit",
+          "path": "00_paddleocr-lab-blueprint/README.md",
+          "reason": "reader-pagination",
+          "resource": "document",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 6294.60000000149,
+          "observedAt": 6294.70000000298,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/README.md"
+        },
+        {
+          "kind": "markdown_render_ms",
+          "path": "00_paddleocr-lab-blueprint/README.md",
+          "reason": "cache",
+          "resource": "markdown",
+          "value": 0.20000000298023224,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 6312.60000000149,
+          "observedAt": 6312.70000000298,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/README.md"
+        },
+        {
+          "kind": "markdown_render_cache_hit",
+          "path": "00_paddleocr-lab-blueprint/README.md",
+          "resource": "markdown",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 6313.20000000298,
+          "observedAt": 6313.39999999851,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/README.md"
+        },
+        {
+          "kind": "click_to_document_paint_ms",
+          "path": "00_paddleocr-lab-blueprint/README.md",
+          "reason": "cache",
+          "resource": "document",
+          "value": 37.100000001490116,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 6330.5,
+          "observedAt": 6330.70000000298,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/README.md"
+        },
+        {
+          "kind": "highlight_paint_ms",
+          "path": "00_paddleocr-lab-blueprint/README.md",
+          "resource": "marks",
+          "value": 0,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 6347.39999999851,
+          "observedAt": 6347.5,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/README.md"
+        },
+        {
+          "kind": "marks_hydration_ms",
+          "path": "00_paddleocr-lab-blueprint/README.md",
+          "resource": "marks",
+          "value": 7.300000004470348,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 6354.60000000149,
+          "observedAt": 6354.79999999702,
+          "phase": "switch",
+          "targetPath": "00_paddleocr-lab-blueprint/README.md"
+        }
+      ],
+      "rawNextPaintAfterHeaderMs": 56.900000005960464,
+      "readChromeTotalMs": null,
+      "readServerTimingMs": null,
+      "sidecarChromeTotalMs": 44.19999999552965,
+      "sidecarServerTimingMs": 5.0600000000000005
+    }
+  ],
+  "sampleSize": 14,
+  "targetCount": 96,
+  "summary": {
+    "annotationsServerTiming": {
+      "count": 13,
+      "avg": 2.3,
+      "min": 1.7,
+      "p50": 2.3,
+      "p95": 3.1,
+      "max": 3.1
+    },
+    "bookmarksServerTiming": {
+      "count": 13,
+      "avg": 2.5,
+      "min": 2,
+      "p50": 2.6,
+      "p95": 3,
+      "max": 3
+    },
+    "criticalPath": {
+      "clickToAck": {
+        "count": 14,
+        "avg": 1.7,
+        "min": 1.2,
+        "p50": 1.7,
+        "p95": 1.9,
+        "max": 1.9
+      },
+      "clickToDocumentCommit": {
+        "count": 14,
+        "avg": 0.3,
+        "min": 0.2,
+        "p50": 0.3,
+        "p95": 0.4,
+        "max": 0.4
+      },
+      "clickToFirstPaintAfterCommit": {
+        "count": 14,
+        "avg": 89.2,
+        "min": 35.8,
+        "p50": 52.3,
+        "p95": 202.7,
+        "max": 202.7
+      },
+      "clickToUrl": {
+        "count": 14,
+        "avg": 0.8,
+        "min": 0.6,
+        "p50": 0.7,
+        "p95": 1,
+        "max": 1
+      }
+    },
+    "highlightPaint": {
+      "count": 7,
+      "avg": 0.5,
+      "min": 0.1,
+      "p50": 0.3,
+      "p95": 1.5,
+      "max": 1.5
+    },
+    "markdownRender": {
+      "count": 7,
+      "avg": 0.5,
+      "min": 0.1,
+      "p50": 0.1,
+      "p95": 3,
+      "max": 3
+    },
+    "readServerTiming": {
+      "count": 15,
+      "avg": 0.5,
+      "min": 0.3,
+      "p50": 0.4,
+      "p95": 1.8,
+      "max": 1.8
+    },
+    "sessionsChromeTotal": {
+      "count": 0,
+      "avg": null,
+      "min": null,
+      "p50": null,
+      "p95": null,
+      "max": null
+    }
+  }
+}

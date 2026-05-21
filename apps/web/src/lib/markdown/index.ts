@@ -2,7 +2,7 @@ import DOMPurify from "dompurify";
 import MarkdownIt from "markdown-it";
 import type Token from "markdown-it/lib/token.mjs";
 
-import { assetUrl, type AssetSummary, type DocumentSummary, type Heading } from "@/lib/api";
+import type { AssetSummary, DocumentSummary, Heading } from "@/lib/api";
 
 type LinkClose = string;
 
@@ -40,6 +40,7 @@ const FENCE_LINE_RE = /^\s*(```|~~~)/;
 const MARKDOWN_TITLE_SUFFIX_RE = /^(.*?)(\s+(?:"[^"]*"|'[^']*'))$/;
 const REFERENCE_DEFINITION_RE = /^(\s{0,3}\[[^\]\n]+\]:\s*)(\S.*)$/;
 const TASK_LIST_MARKER_RE = /^\[([ xX])\](?:\s+|$)/;
+const API_BASE = (import.meta as unknown as { env?: { VITE_API_BASE_URL?: string } }).env?.VITE_API_BASE_URL || "";
 
 function escapeHtml(value: string) {
   return value
@@ -93,6 +94,15 @@ function codeBlockHtml(content: string, language = "") {
 function taskListCheckboxHtml(checked: boolean) {
   const label = checked ? "Checked task" : "Unchecked task";
   return `<input class="markdown-task-list-checkbox" type="checkbox" disabled${checked ? " checked" : ""} aria-label="${label}" title="${label}">`;
+}
+
+function withVault(path: string, vaultId: string) {
+  const separator = path.includes("?") ? "&" : "?";
+  return `${path}${separator}vault_id=${encodeURIComponent(vaultId)}`;
+}
+
+function markdownAssetUrl(vaultId: string, path: string) {
+  return `${API_BASE}${withVault(`/api/assets?path=${encodeURIComponent(path)}`, vaultId)}`;
 }
 
 function taskListMeta(token: Token) {
@@ -417,7 +427,7 @@ function linkOpenFor(rawHref: string, context?: MarkdownRenderContext) {
     return {
       close: "</a>",
       open: `<a class="markdown-link markdown-image-text-link" href="#" data-image-src="${escapeAttribute(
-        assetUrl(context.vaultId, assetPath),
+        markdownAssetUrl(context.vaultId, assetPath),
       )}" data-image-path="${escapeAttribute(assetPath)}">`,
     };
   }
@@ -436,7 +446,7 @@ function imageHtmlFor(rawSrc: string, altText: string, context?: MarkdownRenderC
     const target = parseObsidianTarget(rawSrc.slice(OBSIDIAN_EMBED_SCHEME.length));
     const assetPath = resolveAssetPath(target.path, context);
     if (assetPath && context) {
-      return renderImageButton(assetUrl(context.vaultId, assetPath), altHtml, assetPath);
+      return renderImageButton(markdownAssetUrl(context.vaultId, assetPath), altHtml, assetPath);
     }
     const documentPath = target.path ? resolveDocumentPath(target.path, context) : context?.currentPath || null;
     if (documentPath) {
@@ -453,7 +463,7 @@ function imageHtmlFor(rawSrc: string, altText: string, context?: MarkdownRenderC
   const target = splitHrefTarget(rawSrc);
   const assetPath = resolveAssetPath(target.path, context);
   if (assetPath && context) {
-    return renderImageButton(assetUrl(context.vaultId, assetPath), altHtml, assetPath);
+    return renderImageButton(markdownAssetUrl(context.vaultId, assetPath), altHtml, assetPath);
   }
   if (IMAGE_EXTENSION_RE.test(target.path)) {
     const unresolved = renderUnresolvedReferenceOpen(rawSrc, "missing image");
@@ -634,7 +644,11 @@ function preprocessMarkdownLinks(content: string, obsidian: boolean) {
 }
 
 function sanitizeHtml(html: string) {
-  return DOMPurify.sanitize(html, {
+  const sanitizer = (DOMPurify as unknown as { sanitize?: (dirty: string, config?: Record<string, unknown>) => string }).sanitize;
+  if (typeof sanitizer !== "function") {
+    return html;
+  }
+  return sanitizer(html, {
     ADD_ATTR: [
       "aria-label",
       "aria-hidden",
