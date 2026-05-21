@@ -18,6 +18,7 @@ const MARKS_CACHE_LIMIT = 100;
 const MEMORY_CACHE_LIMIT = 30;
 const MAX_CONCURRENT_DOCUMENT_PREFETCHES = 2;
 const MAX_DOCUMENT_PREFETCH_QUEUE = 40;
+const REVALIDATION_FRESHNESS_COOLDOWN_MS = 1500;
 
 type ResourceKind = "document" | "annotations" | "bookmarks" | "memory";
 export type DocumentPrefetchPriority = "intent" | "visible" | "background";
@@ -55,12 +56,14 @@ type ResourceFetchResult<T> =
   | { status: "not_modified"; etag: string | null };
 
 type PrefetchDocumentOptions = LoadOptions & {
+  onLoaded?: (document: ReadResult) => void;
   priority?: DocumentPrefetchPriority;
   reason?: string;
 };
 
 type PrefetchJob = {
   cacheKey: string;
+  onLoaded?: (document: ReadResult) => void;
   path: string;
   priority: DocumentPrefetchPriority;
   reason: string;
@@ -84,6 +87,7 @@ export type ReaderResourceCache = {
   loadDocument: (vaultId: string, path: string, options?: LoadOptions) => Promise<ReadResult>;
   loadMarks: (vaultId: string, path: string, options?: LoadOptions) => Promise<MarksLoadOutcome>;
   loadMemory: (vaultId: string, path: string, options?: LoadOptions) => Promise<AIMemoryReadResult | null>;
+  peekDocument: (vaultId: string, path: string) => ReadResult | undefined;
   prefetchDocument: (vaultId: string, path: string, options?: PrefetchDocumentOptions) => void;
   revalidateDocument: (vaultId: string, path: string) => Promise<ReadResult | null>;
   revalidateMarks: (vaultId: string, path: string) => Promise<MarksLoadOutcome | null>;
@@ -178,6 +182,7 @@ function createReaderResourceCache(): ReaderResourceCache {
   const bookmarkInFlight = new Map<string, InFlightEntry<Bookmark[]>>();
   const memoryInFlight = new Map<string, InFlightEntry<AIMemoryReadResult>>();
   const revalidationInFlight = new Map<string, Promise<unknown>>();
+  const resourceFreshnessAt = new Map<string, number>();
   let requestId = 0;
   let prefetchSequence = 0;
   let documentPrefetchPaused = false;
@@ -217,6 +222,22 @@ function createReaderResourceCache(): ReaderResourceCache {
     memoryInFlight.has(key);
 
   const hasReferrers = (key: string) => Boolean(referrersByKey.get(key)?.size);
+
+  const revalidationKeyFor = (kind: ResourceKind, key: string) => `${kind}\u0000${key}`;
+
+  const usesFreshnessCooldown = (kind: ResourceKind) =>
+    kind === "document" || kind === "annotations" || kind === "bookmarks";
+
+  const markResourceFresh = (kind: ResourceKind, key: string) => {
+    if (!usesFreshnessCooldown(kind)) return;
+    resourceFreshnessAt.set(revalidationKeyFor(kind, key), performance.now());
+  };
+
+  const isWithinFreshnessCooldown = (kind: ResourceKind, key: string) => {
+    if (!usesFreshnessCooldown(kind)) return false;
+    const refreshedAt = resourceFreshnessAt.get(revalidationKeyFor(kind, key));
+    return refreshedAt !== undefined && performance.now() - refreshedAt < REVALIDATION_FRESHNESS_COOLDOWN_MS;
+  };
 
   const emitDocumentPrefetchEvent = (
     job: Pick<PrefetchJob, "path" | "reason" | "vaultId">,
@@ -362,6 +383,7 @@ function createReaderResourceCache(): ReaderResourceCache {
           }
           touchCacheEntry(cache, key, value);
           if (result.etag) etagsByKind[kind].set(key, result.etag);
+          markResourceFresh(kind, key);
           emitReaderPerf({
             kind: "swr_not_modified",
             path,
@@ -377,6 +399,7 @@ function createReaderResourceCache(): ReaderResourceCache {
         } else {
           etagsByKind[kind].delete(key);
         }
+        markResourceFresh(kind, key);
         trimAllCaches();
         return value;
       })
@@ -398,8 +421,9 @@ function createReaderResourceCache(): ReaderResourceCache {
     const key = readerResourceKey(vaultId, path);
     const cached = cache.get(key);
     if (cached === undefined) return Promise.resolve(null);
+    if (isWithinFreshnessCooldown(kind, key)) return Promise.resolve(null);
 
-    const revalidationKey = `${kind}\u0000${key}`;
+    const revalidationKey = revalidationKeyFor(kind, key);
     const existing = revalidationInFlight.get(revalidationKey);
     if (existing) return existing.then(() => null);
 
@@ -410,6 +434,7 @@ function createReaderResourceCache(): ReaderResourceCache {
         if (result.status === "not_modified") {
           touchCacheEntry(cache, key, cached);
           if (result.etag) etagsByKind[kind].set(key, result.etag);
+          markResourceFresh(kind, key);
           emitReaderPerf({
             kind: "swr_not_modified",
             path,
@@ -424,6 +449,7 @@ function createReaderResourceCache(): ReaderResourceCache {
         } else {
           etagsByKind[kind].delete(key);
         }
+        markResourceFresh(kind, key);
         trimAllCaches();
         emitReaderPerf({
           kind: "swr_revalidated",
@@ -494,7 +520,8 @@ function createReaderResourceCache(): ReaderResourceCache {
           referrer: job.referrer,
         },
       )
-        .then(() => {
+        .then((document) => {
+          job.onLoaded?.(document);
           if (!consumedDocumentPrefetches.delete(job.cacheKey)) {
             completedDocumentPrefetches.set(job.cacheKey, job.reason);
           }
@@ -524,6 +551,9 @@ function createReaderResourceCache(): ReaderResourceCache {
     bookmarks.clear();
     annotationEtags.clear();
     bookmarkEtags.clear();
+    [...resourceFreshnessAt.keys()].forEach((key) => {
+      if (key.startsWith("annotations\u0000") || key.startsWith("bookmarks\u0000")) resourceFreshnessAt.delete(key);
+    });
   };
 
   return {
@@ -553,6 +583,7 @@ function createReaderResourceCache(): ReaderResourceCache {
       referrersByKey.clear();
       scopeEntries.clear();
       revalidationInFlight.clear();
+      resourceFreshnessAt.clear();
       queuedDocumentPrefetches.clear();
       activeDocumentPrefetches.clear();
       completedDocumentPrefetches.clear();
@@ -630,6 +661,7 @@ function createReaderResourceCache(): ReaderResourceCache {
         bookmarkEtags.clear();
         memoryEtags.clear();
         revalidationInFlight.clear();
+        resourceFreshnessAt.clear();
         queuedDocumentPrefetches.clear();
         [...activeDocumentPrefetches.values()].forEach((job) => cancelDocumentPrefetchJob(job, "invalidation"));
         completedDocumentPrefetches.clear();
@@ -651,12 +683,17 @@ function createReaderResourceCache(): ReaderResourceCache {
           annotationEtags.delete(key);
           bookmarkEtags.delete(key);
           memoryEtags.delete(key);
+          resourceFreshnessAt.delete(revalidationKeyFor("document", key));
+          resourceFreshnessAt.delete(revalidationKeyFor("annotations", key));
+          resourceFreshnessAt.delete(revalidationKeyFor("bookmarks", key));
         } else if (sidecar.kind === "annotations") {
           annotations.delete(key);
           annotationEtags.delete(key);
+          resourceFreshnessAt.delete(revalidationKeyFor("annotations", key));
         } else if (sidecar.kind === "bookmarks") {
           bookmarks.delete(key);
           bookmarkEtags.delete(key);
+          resourceFreshnessAt.delete(revalidationKeyFor("bookmarks", key));
         } else {
           memories.delete(key);
           memoryEtags.delete(key);
@@ -710,13 +747,32 @@ function createReaderResourceCache(): ReaderResourceCache {
           getAiMemoryConditional(vaultId, path, { signal, etag }).then((result) => resourceFetchResult(result, (data) => data)),
         options,
       ),
+    peekDocument: (vaultId, path) => documents.get(readerResourceKey(vaultId, path)),
     prefetchDocument: (vaultId, path, options) => {
       if (documentPrefetchPaused) return;
       const cacheKey = readerResourceKey(vaultId, path);
-      if (documents.has(cacheKey) || documentInFlight.has(cacheKey) || activeDocumentPrefetches.has(cacheKey)) return;
-
       const priority = options?.priority || "visible";
       const reason = options?.reason || priority;
+      const cachedDocument = documents.get(cacheKey);
+      if (cachedDocument) {
+        if (priority === "intent") {
+          completedDocumentPrefetches.set(cacheKey, reason);
+          options?.onLoaded?.(cachedDocument);
+          void revalidateResource(
+            "document",
+            vaultId,
+            path,
+            documents,
+            (signal, etag) =>
+              readDocumentConditional(vaultId, path, { signal, etag }).then((result) =>
+                resourceFetchResult(result, (data) => data),
+              ),
+          ).catch(() => undefined);
+        }
+        return;
+      }
+      if (documentInFlight.has(cacheKey) || activeDocumentPrefetches.has(cacheKey)) return;
+
       const previousJob = queuedDocumentPrefetches.get(cacheKey);
       if (previousJob) {
         if (prefetchPriorityWeight(priority) > prefetchPriorityWeight(previousJob.priority)) {
@@ -724,6 +780,7 @@ function createReaderResourceCache(): ReaderResourceCache {
             ...previousJob,
             priority,
             reason,
+            onLoaded: options?.onLoaded || previousJob.onLoaded,
             referrer: options?.referrer || `document-prefetch:${reason}:${path}`,
           });
         }
@@ -738,6 +795,7 @@ function createReaderResourceCache(): ReaderResourceCache {
         reason,
         referrer: options?.referrer || `document-prefetch:${reason}:${path}`,
         sequence: prefetchSequence,
+        onLoaded: options?.onLoaded,
         vaultId,
       });
       trimDocumentPrefetchQueue();
@@ -864,6 +922,7 @@ function createReaderResourceCache(): ReaderResourceCache {
       const key = readerResourceKey(vaultId, path);
       touchCacheEntry(documents, key, document);
       documentEtags.delete(key);
+      markResourceFresh("document", key);
       trimAllCaches();
     },
     setMarks: (vaultId, path, entry) => {
@@ -871,10 +930,12 @@ function createReaderResourceCache(): ReaderResourceCache {
       if (entry.annotations) {
         touchCacheEntry(annotations, key, entry.annotations);
         annotationEtags.delete(key);
+        markResourceFresh("annotations", key);
       }
       if (entry.bookmarks) {
         touchCacheEntry(bookmarks, key, entry.bookmarks);
         bookmarkEtags.delete(key);
+        markResourceFresh("bookmarks", key);
       }
       trimAllCaches();
     },

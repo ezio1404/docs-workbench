@@ -1,25 +1,24 @@
 from __future__ import annotations
 
 import json
+import time
+from collections.abc import MutableSequence
 from datetime import UTC, datetime
-from hashlib import sha256
 from pathlib import Path
 from uuid import uuid4
 
 from .file_parsers import TEXT_DOC_EXTENSIONS
 from .models import Annotation, AnnotationCreateRequest, AnnotationListResult, AnnotationUpdateRequest
+from .reader_doc_sha import doc_sha, record_timing
 from .vault import AIREAD_DIR, Vault, VaultError
 
 
 ANNOTATION_SCHEMA = "airead.annotations.v1"
+TimingEntries = MutableSequence[tuple[str, float]]
 
 
 def utc_timestamp() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
-
-
-def doc_sha(path: Path) -> str:
-    return sha256(path.read_bytes()).hexdigest()
 
 
 def annotation_document_path(vault: Vault, rel_path: str) -> Path:
@@ -47,27 +46,35 @@ def annotations_path_for(vault: Vault, rel_path: str) -> Path:
     return target
 
 
-def empty_annotation_data(vault: Vault, rel_path: str) -> dict:
+def empty_annotation_data(vault: Vault, rel_path: str, timings: TimingEntries | None = None) -> dict:
     source = annotation_document_path(vault, rel_path)
     source_rel = source.relative_to(vault.root).as_posix()
     return {
         "annotation_schema": ANNOTATION_SCHEMA,
         "doc": source_rel,
-        "doc_sha": doc_sha(source),
+        "doc_sha": doc_sha(source, timings),
         "annotations": [],
     }
 
 
-def read_annotation_data(vault: Vault, rel_path: str) -> dict:
+def read_annotation_data(vault: Vault, rel_path: str, timings: TimingEntries | None = None) -> dict:
+    sidecar_started_at = time.perf_counter()
     path = annotations_path_for(vault, rel_path)
     if not path.exists():
-        return empty_annotation_data(vault, rel_path)
+        record_timing(timings, "sidecar", sidecar_started_at)
+        return empty_annotation_data(vault, rel_path, timings)
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
-        raise VaultError(f"Invalid annotation file: {rel_path}") from exc
+        raw = path.read_text(encoding="utf-8")
     except OSError as exc:
         raise VaultError(f"Annotation file is not readable: {rel_path}") from exc
+    record_timing(timings, "sidecar", sidecar_started_at)
+
+    parse_started_at = time.perf_counter()
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise VaultError(f"Invalid annotation file: {rel_path}") from exc
+    record_timing(timings, "parse", parse_started_at)
 
     if not isinstance(data, dict):
         raise VaultError(f"Invalid annotation file: {rel_path}")
@@ -112,8 +119,8 @@ def validate_offsets(request: AnnotationCreateRequest) -> None:
         raise VaultError("Annotation comment is required")
 
 
-def read_annotations(vault: Vault, rel_path: str) -> AnnotationListResult:
-    return annotation_result(read_annotation_data(vault, rel_path))
+def read_annotations(vault: Vault, rel_path: str, timings: TimingEntries | None = None) -> AnnotationListResult:
+    return annotation_result(read_annotation_data(vault, rel_path, timings))
 
 
 def create_annotation(vault: Vault, request: AnnotationCreateRequest) -> AnnotationListResult:

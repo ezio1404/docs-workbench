@@ -1,0 +1,1043 @@
+{
+  "appUrl": "http://127.0.0.1:5173/reader",
+  "availableCount": 96,
+  "consoleErrors": [],
+  "delayMs": 200,
+  "finalUrl": "http://127.0.0.1:5173/reader?d=README.md&h=ai-docs-reader",
+  "fixture": "/home/ejanton/personal/projects/finance-suite/ai_docs",
+  "generatedAt": "2026-05-21T13:18:33.303Z",
+  "hookOrderErrors": [],
+  "noPrefetch": false,
+  "requests": [
+    {
+      "chromeTotalMs": 22.3,
+      "criticality": "background",
+      "encodedSize": 18314,
+      "endpoint": "fingerprint",
+      "errorText": "",
+      "loadingFinished": 36748.221608,
+      "path": "",
+      "requestId": "98677.490",
+      "requestStart": 36748.199337,
+      "responseReceived": 36748.298274,
+      "serverTiming": "fingerprint;dur=18.37",
+      "serverTimingMetrics": {
+        "fingerprint": 18.37
+      },
+      "serverTimingMs": 18.37,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/fingerprint?vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 7,
+      "criticality": "critical",
+      "encodedSize": 11637,
+      "endpoint": "read",
+      "errorText": "",
+      "loadingFinished": 36748.377403,
+      "path": "README.md",
+      "requestId": "98677.493",
+      "requestStart": 36748.370439,
+      "responseReceived": 36748.388131,
+      "serverTiming": "read_etag;dur=0.66, read_parse;dur=0.19, read;dur=2.16",
+      "serverTimingMetrics": {
+        "read_etag": 0.66,
+        "read_parse": 0.19,
+        "read": 2.16
+      },
+      "serverTimingMs": 2.16,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/read?path=README.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 10.8,
+      "criticality": "background",
+      "encodedSize": 18313,
+      "endpoint": "fingerprint",
+      "errorText": "",
+      "loadingFinished": 36748.381658,
+      "path": "",
+      "requestId": "98677.494",
+      "requestStart": 36748.370846,
+      "responseReceived": 36748.390433,
+      "serverTiming": "fingerprint;dur=6.98",
+      "serverTimingMetrics": {
+        "fingerprint": 6.98
+      },
+      "serverTimingMs": 6.98,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/fingerprint?vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 6.4,
+      "criticality": "background",
+      "encodedSize": 6008,
+      "endpoint": "annotations",
+      "errorText": "",
+      "loadingFinished": 36748.414033,
+      "path": "README.md",
+      "requestId": "98677.496",
+      "requestStart": 36748.407637,
+      "responseReceived": 36748.58172,
+      "serverTiming": "annotations_etag;dur=0.84, annotations_sidecar;dur=0.73, annotations_parse;dur=0.03, annotations;dur=2.24",
+      "serverTimingMetrics": {
+        "annotations_etag": 0.84,
+        "annotations_sidecar": 0.73,
+        "annotations_parse": 0.03,
+        "annotations": 2.24
+      },
+      "serverTimingMs": 2.24,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/annotations?path=README.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 6.3,
+      "criticality": "background",
+      "encodedSize": 4444,
+      "endpoint": "bookmarks",
+      "errorText": "",
+      "loadingFinished": 36748.414154,
+      "path": "README.md",
+      "requestId": "98677.497",
+      "requestStart": 36748.407818,
+      "responseReceived": 36748.581932,
+      "serverTiming": "bookmarks_etag;dur=0.84, bookmarks_sidecar;dur=0.70, bookmarks_parse;dur=0.03, bookmarks;dur=2.39",
+      "serverTimingMetrics": {
+        "bookmarks_etag": 0.84,
+        "bookmarks_sidecar": 0.7,
+        "bookmarks_parse": 0.03,
+        "bookmarks": 2.39
+      },
+      "serverTimingMs": 2.39,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/bookmarks?path=README.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 3.4,
+      "criticality": "critical",
+      "encodedSize": 11552,
+      "endpoint": "read",
+      "errorText": "",
+      "loadingFinished": 36748.443108,
+      "path": "reader-plan.md",
+      "requestId": "98677.498",
+      "requestStart": 36748.439659,
+      "responseReceived": 36748.582245,
+      "serverTiming": "read_etag;dur=0.09, read_parse;dur=0.09, read;dur=0.33",
+      "serverTimingMetrics": {
+        "read_etag": 0.09,
+        "read_parse": 0.09,
+        "read": 0.33
+      },
+      "serverTimingMs": 0.33,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/read?path=reader-plan.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 3.7,
+      "criticality": "critical",
+      "encodedSize": 5392,
+      "endpoint": "read",
+      "errorText": "",
+      "loadingFinished": 36748.946454,
+      "path": "ocr-service-ports-inventory.md",
+      "requestId": "98677.499",
+      "requestStart": 36748.942711,
+      "responseReceived": 36748.958386,
+      "serverTiming": "read_etag;dur=0.09, read_parse;dur=0.09, read;dur=0.39",
+      "serverTimingMetrics": {
+        "read_etag": 0.09,
+        "read_parse": 0.09,
+        "read": 0.39
+      },
+      "serverTimingMs": 0.39,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/read?path=ocr-service-ports-inventory.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 3.8,
+      "criticality": "critical",
+      "encodedSize": 44948,
+      "endpoint": "read",
+      "errorText": "",
+      "loadingFinished": 36748.988306,
+      "path": "paddleocr-lab-ui-pipeline-review-2026-05-14.md",
+      "requestId": "98677.500",
+      "requestStart": 36748.984549,
+      "responseReceived": 36749.00202,
+      "serverTiming": "read_etag;dur=0.09, read_parse;dur=0.09, read;dur=0.36",
+      "serverTimingMetrics": {
+        "read_etag": 0.09,
+        "read_parse": 0.09,
+        "read": 0.36
+      },
+      "serverTimingMs": 0.36,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/read?path=paddleocr-lab-ui-pipeline-review-2026-05-14.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 6.2,
+      "criticality": "background",
+      "encodedSize": 2316,
+      "endpoint": "bookmarks",
+      "errorText": "",
+      "loadingFinished": 36749.006326,
+      "path": "ocr-service-ports-inventory.md",
+      "requestId": "98677.502",
+      "requestStart": 36749.000138,
+      "responseReceived": 36749.017921,
+      "serverTiming": "bookmarks_etag;dur=0.63, bookmarks_sidecar;dur=0.76, bookmarks_parse;dur=0.02, bookmarks;dur=2.07",
+      "serverTimingMetrics": {
+        "bookmarks_etag": 0.63,
+        "bookmarks_sidecar": 0.76,
+        "bookmarks_parse": 0.02,
+        "bookmarks": 2.07
+      },
+      "serverTimingMs": 2.07,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/bookmarks?path=ocr-service-ports-inventory.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 6.5,
+      "criticality": "background",
+      "encodedSize": 1381,
+      "endpoint": "annotations",
+      "errorText": "",
+      "loadingFinished": 36749.00644,
+      "path": "ocr-service-ports-inventory.md",
+      "requestId": "98677.501",
+      "requestStart": 36748.999969,
+      "responseReceived": 36749.018076,
+      "serverTiming": "annotations_etag;dur=0.77, annotations_sidecar;dur=1.19, annotations_parse;dur=0.01, annotations;dur=2.48",
+      "serverTimingMetrics": {
+        "annotations_etag": 0.77,
+        "annotations_sidecar": 1.19,
+        "annotations_parse": 0.01,
+        "annotations": 2.48
+      },
+      "serverTimingMs": 2.48,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/annotations?path=ocr-service-ports-inventory.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 6.9,
+      "criticality": "background",
+      "encodedSize": 592,
+      "endpoint": "annotations",
+      "errorText": "",
+      "loadingFinished": 36749.304476,
+      "path": "paddleocr-lab-ui-pipeline-review-2026-05-14.md",
+      "requestId": "98677.503",
+      "requestStart": 36749.297558,
+      "responseReceived": 36749.316035,
+      "serverTiming": "annotations_etag;dur=0.94, annotations_sidecar;dur=0.56, annotations;dur=1.99",
+      "serverTimingMetrics": {
+        "annotations_etag": 0.94,
+        "annotations_sidecar": 0.56,
+        "annotations": 1.99
+      },
+      "serverTimingMs": 1.99,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/annotations?path=paddleocr-lab-ui-pipeline-review-2026-05-14.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 6.9,
+      "criticality": "background",
+      "encodedSize": 578,
+      "endpoint": "bookmarks",
+      "errorText": "",
+      "loadingFinished": 36749.304617,
+      "path": "paddleocr-lab-ui-pipeline-review-2026-05-14.md",
+      "requestId": "98677.504",
+      "requestStart": 36749.29774,
+      "responseReceived": 36749.316232,
+      "serverTiming": "bookmarks_etag;dur=0.99, bookmarks_sidecar;dur=0.61, bookmarks;dur=2.44",
+      "serverTimingMetrics": {
+        "bookmarks_etag": 0.99,
+        "bookmarks_sidecar": 0.61,
+        "bookmarks": 2.44
+      },
+      "serverTimingMs": 2.44,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/bookmarks?path=paddleocr-lab-ui-pipeline-review-2026-05-14.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 6.5,
+      "criticality": "background",
+      "encodedSize": 546,
+      "endpoint": "bookmarks",
+      "errorText": "",
+      "loadingFinished": 36749.769835,
+      "path": "reader-plan.md",
+      "requestId": "98677.506",
+      "requestStart": 36749.763301,
+      "responseReceived": 36749.795949,
+      "serverTiming": "bookmarks_etag;dur=0.83, bookmarks_sidecar;dur=0.55, bookmarks;dur=1.92",
+      "serverTimingMetrics": {
+        "bookmarks_etag": 0.83,
+        "bookmarks_sidecar": 0.55,
+        "bookmarks": 1.92
+      },
+      "serverTimingMs": 1.92,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/bookmarks?path=reader-plan.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 6.8,
+      "criticality": "background",
+      "encodedSize": 1883,
+      "endpoint": "annotations",
+      "errorText": "",
+      "loadingFinished": 36749.76995,
+      "path": "reader-plan.md",
+      "requestId": "98677.505",
+      "requestStart": 36749.763108,
+      "responseReceived": 36749.796135,
+      "serverTiming": "annotations_etag;dur=1.20, annotations_sidecar;dur=1.10, annotations_parse;dur=0.02, annotations;dur=2.99",
+      "serverTimingMetrics": {
+        "annotations_etag": 1.2,
+        "annotations_sidecar": 1.1,
+        "annotations_parse": 0.02,
+        "annotations": 2.99
+      },
+      "serverTimingMs": 2.99,
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/annotations?path=reader-plan.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    },
+    {
+      "chromeTotalMs": 54.7,
+      "criticality": "critical",
+      "encodedSize": null,
+      "endpoint": "read",
+      "errorText": "net::ERR_ABORTED",
+      "loadingFinished": 36750.112351,
+      "path": "README.md",
+      "requestId": "98677.507",
+      "requestStart": 36750.057684,
+      "responseReceived": 36750.095088,
+      "serverTiming": "read_etag;dur=0.09, read;dur=0.29",
+      "serverTimingMetrics": {
+        "read_etag": 0.09,
+        "read": 0.29
+      },
+      "serverTimingMs": 0.29,
+      "status": 304,
+      "url": "http://127.0.0.1:5173/api/read?path=README.md&vault_id=eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk"
+    }
+  ],
+  "rootOnly": true,
+  "rows": [
+    {
+      "backgroundFetches": [
+        {
+          "criticality": "background",
+          "endpoint": "bookmarks",
+          "phase": "switch",
+          "path": "ocr-service-ports-inventory.md",
+          "serverTiming": "bookmarks_etag;dur=0.63, bookmarks_sidecar;dur=0.76, bookmarks_parse;dur=0.02, bookmarks;dur=2.07",
+          "serverTimingMetrics": {
+            "bookmarks_etag": 0.63,
+            "bookmarks_sidecar": 0.76,
+            "bookmarks_parse": 0.02,
+            "bookmarks": 2.07
+          },
+          "serverTimingMs": 2.07,
+          "status": 200,
+          "totalMs": 18
+        },
+        {
+          "criticality": "background",
+          "endpoint": "annotations",
+          "phase": "switch",
+          "path": "ocr-service-ports-inventory.md",
+          "serverTiming": "annotations_etag;dur=0.77, annotations_sidecar;dur=1.19, annotations_parse;dur=0.01, annotations;dur=2.48",
+          "serverTimingMetrics": {
+            "annotations_etag": 0.77,
+            "annotations_sidecar": 1.19,
+            "annotations_parse": 0.01,
+            "annotations": 2.48
+          },
+          "serverTimingMs": 2.48,
+          "status": 200,
+          "totalMs": 18.30000000447035
+        }
+      ],
+      "appDocumentPaintMs": 57.70000000298023,
+      "clickToAckMs": 1.2999999970197678,
+      "clickToDocumentCommitMs": 0.3999999985098839,
+      "clickToFirstPaintAfterCommitMs": 57.70000000298023,
+      "clickToUrlMs": 0.6999999955296516,
+      "error": "",
+      "fetches": [
+        {
+          "criticality": "critical",
+          "endpoint": "read",
+          "phase": "switch",
+          "path": "ocr-service-ports-inventory.md",
+          "serverTiming": "read_etag;dur=0.09, read_parse;dur=0.09, read;dur=0.39",
+          "serverTimingMetrics": {
+            "read_etag": 0.09,
+            "read_parse": 0.09,
+            "read": 0.39
+          },
+          "serverTimingMs": 0.39,
+          "status": 200,
+          "totalMs": 15.899999998509884
+        },
+        {
+          "criticality": "background",
+          "endpoint": "bookmarks",
+          "phase": "switch",
+          "path": "ocr-service-ports-inventory.md",
+          "serverTiming": "bookmarks_etag;dur=0.63, bookmarks_sidecar;dur=0.76, bookmarks_parse;dur=0.02, bookmarks;dur=2.07",
+          "serverTimingMetrics": {
+            "bookmarks_etag": 0.63,
+            "bookmarks_sidecar": 0.76,
+            "bookmarks_parse": 0.02,
+            "bookmarks": 2.07
+          },
+          "serverTimingMs": 2.07,
+          "status": 200,
+          "totalMs": 18
+        },
+        {
+          "criticality": "background",
+          "endpoint": "annotations",
+          "phase": "switch",
+          "path": "ocr-service-ports-inventory.md",
+          "serverTiming": "annotations_etag;dur=0.77, annotations_sidecar;dur=1.19, annotations_parse;dur=0.01, annotations;dur=2.48",
+          "serverTimingMetrics": {
+            "annotations_etag": 0.77,
+            "annotations_sidecar": 1.19,
+            "annotations_parse": 0.01,
+            "annotations": 2.48
+          },
+          "serverTimingMs": 2.48,
+          "status": 200,
+          "totalMs": 18.30000000447035
+        }
+      ],
+      "highlightPaintMs": 0.7000000029802322,
+      "index": 1,
+      "markdownRenderMs": 2.8000000044703484,
+      "path": "ocr-service-ports-inventory.md",
+      "perfEvents": [
+        {
+          "kind": "markdown_render_ms",
+          "path": "ocr-service-ports-inventory.md",
+          "reason": "render",
+          "resource": "markdown",
+          "value": 2.8000000044703484,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 1566.8000000044703,
+          "observedAt": 1566.9000000059605,
+          "phase": "switch",
+          "targetPath": "ocr-service-ports-inventory.md"
+        },
+        {
+          "kind": "click_to_document_paint_ms",
+          "path": "ocr-service-ports-inventory.md",
+          "reason": "read",
+          "resource": "document",
+          "value": 57.70000000298023,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 1582.8000000044703,
+          "observedAt": 1582.9000000059605,
+          "phase": "switch",
+          "targetPath": "ocr-service-ports-inventory.md"
+        },
+        {
+          "kind": "highlight_paint_ms",
+          "path": "ocr-service-ports-inventory.md",
+          "resource": "marks",
+          "value": 0,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 1598.7000000029802,
+          "observedAt": 1598.9000000059605,
+          "phase": "switch",
+          "targetPath": "ocr-service-ports-inventory.md"
+        },
+        {
+          "kind": "marks_hydration_ms",
+          "path": "ocr-service-ports-inventory.md",
+          "resource": "marks",
+          "value": 16.299999997019768,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 1615,
+          "observedAt": 1615.1000000014901,
+          "phase": "switch",
+          "targetPath": "ocr-service-ports-inventory.md"
+        },
+        {
+          "kind": "highlight_paint_ms",
+          "path": "ocr-service-ports-inventory.md",
+          "resource": "marks",
+          "value": 0.7000000029802322,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 1632.2000000029802,
+          "observedAt": 1632.4000000059605,
+          "phase": "switch",
+          "targetPath": "ocr-service-ports-inventory.md"
+        }
+      ],
+      "rawNextPaintAfterHeaderMs": 57.899999998509884,
+      "readChromeTotalMs": 15.899999998509884,
+      "readServerTimingMs": 0.39,
+      "sidecarChromeTotalMs": 36.30000000447035,
+      "sidecarServerTimingMs": 4.55
+    },
+    {
+      "backgroundFetches": [
+        {
+          "criticality": "background",
+          "endpoint": "annotations",
+          "phase": "switch",
+          "path": "paddleocr-lab-ui-pipeline-review-2026-05-14.md",
+          "serverTiming": "annotations_etag;dur=0.94, annotations_sidecar;dur=0.56, annotations;dur=1.99",
+          "serverTimingMetrics": {
+            "annotations_etag": 0.94,
+            "annotations_sidecar": 0.56,
+            "annotations": 1.99
+          },
+          "serverTimingMs": 1.99,
+          "status": 200,
+          "totalMs": 18.700000002980232
+        },
+        {
+          "criticality": "background",
+          "endpoint": "bookmarks",
+          "phase": "switch",
+          "path": "paddleocr-lab-ui-pipeline-review-2026-05-14.md",
+          "serverTiming": "bookmarks_etag;dur=0.99, bookmarks_sidecar;dur=0.61, bookmarks;dur=2.44",
+          "serverTimingMetrics": {
+            "bookmarks_etag": 0.99,
+            "bookmarks_sidecar": 0.61,
+            "bookmarks": 2.44
+          },
+          "serverTimingMs": 2.44,
+          "status": 200,
+          "totalMs": 18.5
+        }
+      ],
+      "appDocumentPaintMs": 41.30000000447035,
+      "clickToAckMs": 1.5,
+      "clickToDocumentCommitMs": 0.20000000298023224,
+      "clickToFirstPaintAfterCommitMs": 41.30000000447035,
+      "clickToUrlMs": 0.6000000014901161,
+      "error": "",
+      "fetches": [
+        {
+          "criticality": "background",
+          "endpoint": "annotations",
+          "phase": "switch",
+          "path": "paddleocr-lab-ui-pipeline-review-2026-05-14.md",
+          "serverTiming": "annotations_etag;dur=0.94, annotations_sidecar;dur=0.56, annotations;dur=1.99",
+          "serverTimingMetrics": {
+            "annotations_etag": 0.94,
+            "annotations_sidecar": 0.56,
+            "annotations": 1.99
+          },
+          "serverTimingMs": 1.99,
+          "status": 200,
+          "totalMs": 18.700000002980232
+        },
+        {
+          "criticality": "background",
+          "endpoint": "bookmarks",
+          "phase": "switch",
+          "path": "paddleocr-lab-ui-pipeline-review-2026-05-14.md",
+          "serverTiming": "bookmarks_etag;dur=0.99, bookmarks_sidecar;dur=0.61, bookmarks;dur=2.44",
+          "serverTimingMetrics": {
+            "bookmarks_etag": 0.99,
+            "bookmarks_sidecar": 0.61,
+            "bookmarks": 2.44
+          },
+          "serverTimingMs": 2.44,
+          "status": 200,
+          "totalMs": 18.5
+        }
+      ],
+      "highlightPaintMs": 0.20000000298023224,
+      "index": 2,
+      "markdownRenderMs": 0.10000000149011612,
+      "path": "paddleocr-lab-ui-pipeline-review-2026-05-14.md",
+      "perfEvents": [
+        {
+          "kind": "cache_hit",
+          "path": "paddleocr-lab-ui-pipeline-review-2026-05-14.md",
+          "resource": "document",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 1839.7000000029802,
+          "observedAt": 1839.8000000044703,
+          "phase": "switch",
+          "targetPath": "paddleocr-lab-ui-pipeline-review-2026-05-14.md"
+        },
+        {
+          "cause": "cache",
+          "kind": "prefetch_hit",
+          "path": "paddleocr-lab-ui-pipeline-review-2026-05-14.md",
+          "reason": "reader-pagination",
+          "resource": "document",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 1840,
+          "observedAt": 1840.2000000029802,
+          "phase": "switch",
+          "targetPath": "paddleocr-lab-ui-pipeline-review-2026-05-14.md"
+        },
+        {
+          "kind": "markdown_render_ms",
+          "path": "paddleocr-lab-ui-pipeline-review-2026-05-14.md",
+          "reason": "cache",
+          "resource": "markdown",
+          "value": 0.10000000149011612,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 1859.5,
+          "observedAt": 1859.6000000014901,
+          "phase": "switch",
+          "targetPath": "paddleocr-lab-ui-pipeline-review-2026-05-14.md"
+        },
+        {
+          "kind": "markdown_render_cache_hit",
+          "path": "paddleocr-lab-ui-pipeline-review-2026-05-14.md",
+          "resource": "markdown",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 1859.9000000059605,
+          "observedAt": 1860,
+          "phase": "switch",
+          "targetPath": "paddleocr-lab-ui-pipeline-review-2026-05-14.md"
+        },
+        {
+          "kind": "click_to_document_paint_ms",
+          "path": "paddleocr-lab-ui-pipeline-review-2026-05-14.md",
+          "reason": "cache",
+          "resource": "document",
+          "value": 41.30000000447035,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 1880.4000000059605,
+          "observedAt": 1880.4000000059605,
+          "phase": "switch",
+          "targetPath": "paddleocr-lab-ui-pipeline-review-2026-05-14.md"
+        },
+        {
+          "kind": "marks_hydration_ms",
+          "path": "paddleocr-lab-ui-pipeline-review-2026-05-14.md",
+          "resource": "marks",
+          "value": 3.600000001490116,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 1900.8000000044703,
+          "observedAt": 1900.9000000059605,
+          "phase": "switch",
+          "targetPath": "paddleocr-lab-ui-pipeline-review-2026-05-14.md"
+        },
+        {
+          "kind": "highlight_paint_ms",
+          "path": "paddleocr-lab-ui-pipeline-review-2026-05-14.md",
+          "resource": "marks",
+          "value": 0.20000000298023224,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 1915.3000000044703,
+          "observedAt": 1915.4000000059605,
+          "phase": "switch",
+          "targetPath": "paddleocr-lab-ui-pipeline-review-2026-05-14.md"
+        }
+      ],
+      "rawNextPaintAfterHeaderMs": 58.80000000447035,
+      "readChromeTotalMs": null,
+      "readServerTimingMs": null,
+      "sidecarChromeTotalMs": 37.20000000298023,
+      "sidecarServerTimingMs": 4.43
+    },
+    {
+      "backgroundFetches": [
+        {
+          "criticality": "background",
+          "endpoint": "bookmarks",
+          "phase": "switch",
+          "path": "reader-plan.md",
+          "serverTiming": "bookmarks_etag;dur=0.83, bookmarks_sidecar;dur=0.55, bookmarks;dur=1.92",
+          "serverTimingMetrics": {
+            "bookmarks_etag": 0.83,
+            "bookmarks_sidecar": 0.55,
+            "bookmarks": 1.92
+          },
+          "serverTimingMs": 1.92,
+          "status": 200,
+          "totalMs": 32.79999999701977
+        },
+        {
+          "criticality": "background",
+          "endpoint": "annotations",
+          "phase": "switch",
+          "path": "reader-plan.md",
+          "serverTiming": "annotations_etag;dur=1.20, annotations_sidecar;dur=1.10, annotations_parse;dur=0.02, annotations;dur=2.99",
+          "serverTimingMetrics": {
+            "annotations_etag": 1.2,
+            "annotations_sidecar": 1.1,
+            "annotations_parse": 0.02,
+            "annotations": 2.99
+          },
+          "serverTimingMs": 2.99,
+          "status": 200,
+          "totalMs": 33.30000000447035
+        }
+      ],
+      "appDocumentPaintMs": 187,
+      "clickToAckMs": 1.7000000029802322,
+      "clickToDocumentCommitMs": 0.29999999701976776,
+      "clickToFirstPaintAfterCommitMs": 187,
+      "clickToUrlMs": 0.7999999970197678,
+      "error": "",
+      "fetches": [
+        {
+          "criticality": "background",
+          "endpoint": "bookmarks",
+          "phase": "switch",
+          "path": "reader-plan.md",
+          "serverTiming": "bookmarks_etag;dur=0.83, bookmarks_sidecar;dur=0.55, bookmarks;dur=1.92",
+          "serverTimingMetrics": {
+            "bookmarks_etag": 0.83,
+            "bookmarks_sidecar": 0.55,
+            "bookmarks": 1.92
+          },
+          "serverTimingMs": 1.92,
+          "status": 200,
+          "totalMs": 32.79999999701977
+        },
+        {
+          "criticality": "background",
+          "endpoint": "annotations",
+          "phase": "switch",
+          "path": "reader-plan.md",
+          "serverTiming": "annotations_etag;dur=1.20, annotations_sidecar;dur=1.10, annotations_parse;dur=0.02, annotations;dur=2.99",
+          "serverTimingMetrics": {
+            "annotations_etag": 1.2,
+            "annotations_sidecar": 1.1,
+            "annotations_parse": 0.02,
+            "annotations": 2.99
+          },
+          "serverTimingMs": 2.99,
+          "status": 200,
+          "totalMs": 33.30000000447035
+        }
+      ],
+      "highlightPaintMs": 0.6999999955296516,
+      "index": 3,
+      "markdownRenderMs": 0.10000000149011612,
+      "path": "reader-plan.md",
+      "perfEvents": [
+        {
+          "kind": "cache_hit",
+          "path": "reader-plan.md",
+          "resource": "document",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 2159.5,
+          "observedAt": 2159.60000000149,
+          "phase": "switch",
+          "targetPath": "reader-plan.md"
+        },
+        {
+          "cause": "cache",
+          "kind": "prefetch_hit",
+          "path": "reader-plan.md",
+          "reason": "reader-pagination",
+          "resource": "document",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 2159.8000000044703,
+          "observedAt": 2160,
+          "phase": "switch",
+          "targetPath": "reader-plan.md"
+        },
+        {
+          "kind": "markdown_render_ms",
+          "path": "reader-plan.md",
+          "reason": "cache",
+          "resource": "markdown",
+          "value": 0.10000000149011612,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 2253,
+          "observedAt": 2253.10000000149,
+          "phase": "switch",
+          "targetPath": "reader-plan.md"
+        },
+        {
+          "kind": "markdown_render_cache_hit",
+          "path": "reader-plan.md",
+          "resource": "markdown",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 2253.60000000149,
+          "observedAt": 2253.60000000149,
+          "phase": "switch",
+          "targetPath": "reader-plan.md"
+        },
+        {
+          "kind": "click_to_document_paint_ms",
+          "path": "reader-plan.md",
+          "reason": "cache",
+          "resource": "document",
+          "value": 187,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 2345.9000000059605,
+          "observedAt": 2346.10000000149,
+          "phase": "switch",
+          "targetPath": "reader-plan.md"
+        },
+        {
+          "kind": "highlight_paint_ms",
+          "path": "reader-plan.md",
+          "resource": "marks",
+          "value": 0.10000000149011612,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 2376.3000000044703,
+          "observedAt": 2376.4000000059605,
+          "phase": "switch",
+          "targetPath": "reader-plan.md"
+        },
+        {
+          "kind": "marks_hydration_ms",
+          "path": "reader-plan.md",
+          "resource": "marks",
+          "value": 4.399999998509884,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 2380.60000000149,
+          "observedAt": 2380.7000000029802,
+          "phase": "switch",
+          "targetPath": "reader-plan.md"
+        },
+        {
+          "kind": "highlight_paint_ms",
+          "path": "reader-plan.md",
+          "resource": "marks",
+          "value": 0.5999999940395355,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 2398.5,
+          "observedAt": 2398.60000000149,
+          "phase": "switch",
+          "targetPath": "reader-plan.md"
+        }
+      ],
+      "rawNextPaintAfterHeaderMs": 218.70000000298023,
+      "readChromeTotalMs": null,
+      "readServerTimingMs": null,
+      "sidecarChromeTotalMs": 66.10000000149012,
+      "sidecarServerTimingMs": 4.91
+    },
+    {
+      "backgroundFetches": [],
+      "appDocumentPaintMs": 39.30000000447035,
+      "clickToAckMs": 1.8999999985098839,
+      "clickToDocumentCommitMs": 0.29999999701976776,
+      "clickToFirstPaintAfterCommitMs": 39.30000000447035,
+      "clickToUrlMs": 0.7999999970197678,
+      "error": "",
+      "fetches": [
+        {
+          "criticality": "critical",
+          "endpoint": "read",
+          "phase": "switch",
+          "path": "README.md",
+          "serverTiming": "read_etag;dur=0.09, read;dur=0.29",
+          "serverTimingMetrics": {
+            "read_etag": 0.09,
+            "read": 0.29
+          },
+          "serverTimingMs": 0.29,
+          "status": 304,
+          "totalMs": 37.600000001490116
+        }
+      ],
+      "highlightPaintMs": 1.7000000029802322,
+      "index": 4,
+      "markdownRenderMs": null,
+      "path": "README.md",
+      "perfEvents": [
+        {
+          "kind": "cache_hit",
+          "path": "README.md",
+          "resource": "document",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 2640.2000000029802,
+          "observedAt": 2640.3000000044703,
+          "phase": "switch",
+          "targetPath": "README.md"
+        },
+        {
+          "kind": "markdown_render_ms",
+          "path": "README.md",
+          "reason": "cache",
+          "resource": "markdown",
+          "value": 0,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 2658.10000000149,
+          "observedAt": 2658.3000000044703,
+          "phase": "switch",
+          "targetPath": "README.md"
+        },
+        {
+          "kind": "markdown_render_cache_hit",
+          "path": "README.md",
+          "resource": "markdown",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 2658.8000000044703,
+          "observedAt": 2658.8000000044703,
+          "phase": "switch",
+          "targetPath": "README.md"
+        },
+        {
+          "kind": "swr_not_modified",
+          "path": "README.md",
+          "resource": "document",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 2678.4000000059605,
+          "observedAt": 2678.5,
+          "phase": "switch",
+          "targetPath": "README.md"
+        },
+        {
+          "kind": "click_to_document_paint_ms",
+          "path": "README.md",
+          "reason": "cache",
+          "resource": "document",
+          "value": 39.30000000447035,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 2678.8000000044703,
+          "observedAt": 2679,
+          "phase": "switch",
+          "targetPath": "README.md"
+        },
+        {
+          "kind": "cache_hit",
+          "path": "README.md",
+          "resource": "annotations",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 2695.7000000029802,
+          "observedAt": 2695.7000000029802,
+          "phase": "switch",
+          "targetPath": "README.md"
+        },
+        {
+          "kind": "cache_hit",
+          "path": "README.md",
+          "resource": "bookmarks",
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 2695.9000000059605,
+          "observedAt": 2696,
+          "phase": "switch",
+          "targetPath": "README.md"
+        },
+        {
+          "kind": "highlight_paint_ms",
+          "path": "README.md",
+          "resource": "marks",
+          "value": 0.10000000149011612,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 2696.4000000059605,
+          "observedAt": 2696.4000000059605,
+          "phase": "switch",
+          "targetPath": "README.md"
+        },
+        {
+          "kind": "highlight_paint_ms",
+          "path": "README.md",
+          "resource": "marks",
+          "value": 1.6000000014901161,
+          "vaultId": "eyJyb290IjoiL2hvbWUvZWphbnRvbi9wZXJzb25hbC9wcm9qZWN0cy9maW5hbmNlLXN1aXRlL2FpX2RvY3MiLCJ2ZXJzaW9uIjoxfQ.SjBzqgvRh5zYYj-t6yGc2wsVHZW6NQatDRGlJymFnzk",
+          "at": 2716.4000000059605,
+          "observedAt": 2716.5,
+          "phase": "switch",
+          "targetPath": "README.md"
+        }
+      ],
+      "rawNextPaintAfterHeaderMs": 58.100000001490116,
+      "readChromeTotalMs": 37.600000001490116,
+      "readServerTimingMs": 0.29,
+      "sidecarChromeTotalMs": null,
+      "sidecarServerTimingMs": null
+    }
+  ],
+  "sampleSize": 10,
+  "targetCount": 4,
+  "summary": {
+    "annotationsServerTiming": {
+      "count": 4,
+      "avg": 2.4,
+      "min": 2,
+      "p50": 2.2,
+      "p95": 3,
+      "max": 3
+    },
+    "bookmarksServerTiming": {
+      "count": 4,
+      "avg": 2.2,
+      "min": 1.9,
+      "p50": 2.1,
+      "p95": 2.4,
+      "max": 2.4
+    },
+    "criticalPath": {
+      "clickToAck": {
+        "count": 4,
+        "avg": 1.6,
+        "min": 1.3,
+        "p50": 1.5,
+        "p95": 1.9,
+        "max": 1.9
+      },
+      "clickToDocumentCommit": {
+        "count": 4,
+        "avg": 0.3,
+        "min": 0.2,
+        "p50": 0.3,
+        "p95": 0.4,
+        "max": 0.4
+      },
+      "clickToFirstPaintAfterCommit": {
+        "count": 4,
+        "avg": 81.3,
+        "min": 39.3,
+        "p50": 41.3,
+        "p95": 187,
+        "max": 187
+      },
+      "clickToUrl": {
+        "count": 4,
+        "avg": 0.7,
+        "min": 0.6,
+        "p50": 0.7,
+        "p95": 0.8,
+        "max": 0.8
+      }
+    },
+    "highlightPaint": {
+      "count": 4,
+      "avg": 0.8,
+      "min": 0.2,
+      "p50": 0.7,
+      "p95": 1.7,
+      "max": 1.7
+    },
+    "markdownRender": {
+      "count": 3,
+      "avg": 1,
+      "min": 0.1,
+      "p50": 0.1,
+      "p95": 2.8,
+      "max": 2.8
+    },
+    "readServerTiming": {
+      "count": 5,
+      "avg": 0.7,
+      "min": 0.3,
+      "p50": 0.4,
+      "p95": 2.2,
+      "max": 2.2
+    },
+    "sessionsChromeTotal": {
+      "count": 0,
+      "avg": null,
+      "min": null,
+      "p50": null,
+      "p95": null,
+      "max": null
+    }
+  }
+}

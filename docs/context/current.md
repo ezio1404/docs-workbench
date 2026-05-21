@@ -30,11 +30,34 @@
   `ai_docs/performance/2026-05-16-reader-performance-integrated-strategy.md`;
   keep `/api/read-bundle` deferred until reason-attributed cold-open p95
   exceeds 250 ms.
+- Reader file-switch sub-100ms work is tracked separately. Its current source
+  of truth is
+  `ai_docs/performance/2026-05-21-reader-file-switch-measurement.md`.
+- Root-file click latency for the finance-suite `ai_docs` fixture is captured in
+  `ai_docs/performance/2026-05-21-reader-root-file-click-latency.md`; 10 files
+  were requested, but 4 root-level files were available. Latest document commit
+  p95 is 0.4 ms; document paint still has intermittent headless-frame outliers
+  in the most recent measurement, with p95 187 ms. The first-viewport
+  Markdown/CSS containment experiment used for that measurement was reverted
+  after a scrolling regression report.
+- Reader cached intent prefetch now treats an already-cached hover/focus as a
+  real prefetch and starts document revalidation before click, so opening the
+  cached document should not launch a duplicate click-window `/api/read` `304`
+  when the intent revalidation is already fresh or in flight.
+- `/api/read` now returns optional backend-rendered Markdown preview HTML
+  (`rendered_html`) from a startup-warmed persistent Node worker that imports the same
+  frontend Markdown renderer. The raw Markdown contract remains intact, and the
+  frontend falls back to local render when the backend preview is unavailable
+  or its context key is stale.
 
 ## Last Verified
 
 | Date | Check | Result |
 |---|---|---|
+| 2026-05-21 | Reader root-file click latency: `node tools/reader-file-switch-measure.cjs --root-only --sample 10` against `/home/ejanton/personal/projects/finance-suite/ai_docs` | Experimental first-viewport Markdown run later reverted for scrolling; 4 root files measured, click-to-ack p95 1.9 ms, URL p95 0.8 ms, document commit p95 0.4 ms, document paint p95 187 ms, markdown render/cache p95 2.8 ms, highlight paint p95 1.7 ms, read/annotations/bookmarks `Server-Timing` p95 2.2/3/2.4 ms. |
+| 2026-05-21 | Backend Markdown preview: `node --check apps/web/scripts/markdown-render-worker.mjs`; `uv run pytest apps/api/tests`; `pnpm --filter @docs-workbench/web lint`; `pnpm --filter @docs-workbench/web build`; `git diff --check`; live localhost API check against `/home/ejanton/personal/projects/finance-suite/ai_docs` | Passed; `/api/read` returns `rendered_html`, preserves raw Markdown, and reports `read_rendered_html_render`/`read_rendered_html_cache` in `Server-Timing`. Startup-warmed live read for `README.md` was 13.62 ms, then backend-cache read was 3.91 ms. Build still has the existing large chunk warning. |
+| 2026-05-21 | Reader file switch: `node tools/reader-file-switch-measure.cjs --sample 14` against `/home/ejanton/personal/projects/finance-suite/ai_docs` | Experimental first-viewport Markdown run later reverted for scrolling; click-to-ack p95 1.9 ms, URL p95 1 ms, document commit p95 0.4 ms, document paint p95 202.7 ms, markdown render/cache p95 3 ms, highlight paint p95 1.5 ms, read/annotations/bookmarks `Server-Timing` p95 1.8/3.1/3 ms. |
+| 2026-05-21 | Reader file switch: `node --check tools/reader-file-switch-measure.cjs`; `pnpm --filter @docs-workbench/web lint`; targeted API pytest; `git diff --check`; 14-switch CDP harness against `/home/ejanton/personal/projects/finance-suite/ai_docs` | Passed; click-to-ack p95 2.8 ms, URL p95 1.3 ms, header commit p95 0.5 ms, read/annotations/bookmarks `Server-Timing` p95 3.5/10.6/10.2 ms, AI session requests 0 while drawer closed. Full first paint p95 remains 235.6 ms. |
 | 2026-05-18 | Ask UI refactor: `pnpm --dir apps/web run lint`; `pnpm run smoke`; HTTP checks; cached Chromium CDP browser check | Passed; Ask now uses a compact context summary, composer-owned controls, labeled chat turns, and verified expanded Details panel. Playwright MCP still lacks `chrome-for-testing`. |
 | 2026-05-18 | Compare Phase 2 reducer consolidation: `pnpm --dir apps/web run lint`; `pnpm run smoke` | Passed; Compare selection writes now route through `CompareProvider` intent actions, and ADR-003 is accepted. Existing Vite large chunk warning unchanged. |
 | 2026-05-18 | Compare Phase 1 selection guards: `pnpm --dir apps/web run lint`; `pnpm run smoke` | Passed; intentional empty selection no longer auto-refills in code, and limit changes preserve the current base folder when possible. Existing Vite large chunk warning unchanged. |
@@ -60,6 +83,10 @@
 - Read `.agent/specs/SPEC.md` for the docs map.
 - Current performance source of truth is
   `ai_docs/performance/2026-05-16-reader-performance-integrated-strategy.md`.
+- Current reader file-switch measurement source of truth is
+  `ai_docs/performance/2026-05-21-reader-file-switch-measurement.md`.
+- Current root-file click latency source of truth is
+  `ai_docs/performance/2026-05-21-reader-root-file-click-latency.md`.
 - Current AI documentation policy is
   `docs/3-dev/ai-documentation-policy.md`.
 - Shared AI documentation skill is

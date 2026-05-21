@@ -1095,6 +1095,12 @@ export interface components {
             renderer: string;
             /** Content */
             content: string;
+            /** Rendered Html */
+            rendered_html?: string | null;
+            /** Rendered Html Context Key */
+            rendered_html_context_key?: string | null;
+            /** Rendered Html Source */
+            rendered_html_source?: string | null;
             /**
              * Frontmatter
              * @default

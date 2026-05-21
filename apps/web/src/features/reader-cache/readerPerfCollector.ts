@@ -31,6 +31,8 @@ export type ReaderPerfSummary = {
   measurements: {
     clickToDocumentPaint: NumericSummary;
     coldDocumentFirstPaint: NumericSummary;
+    highlightPaint: NumericSummary;
+    markdownRender: NumericSummary;
     marksHydration: NumericSummary;
     swrDocumentRepaint: NumericSummary;
     warmCacheDocumentPaint: NumericSummary;
@@ -179,6 +181,8 @@ export function summarizeReaderPerf(events: ReaderPerfEvent[]): ReaderPerfSummar
     measurements: {
       clickToDocumentPaint: numericSummary(valuesFor(events, "click_to_document_paint_ms")),
       coldDocumentFirstPaint: numericSummary(valuesFor(events, "click_to_document_paint_ms", "read")),
+      highlightPaint: numericSummary(valuesFor(events, "highlight_paint_ms")),
+      markdownRender: numericSummary(valuesFor(events, "markdown_render_ms")),
       marksHydration: numericSummary(valuesFor(events, "marks_hydration_ms")),
       swrDocumentRepaint: numericSummary(valuesFor(events, "click_to_document_paint_ms", "swr")),
       warmCacheDocumentPaint: numericSummary(valuesFor(events, "click_to_document_paint_ms", "cache")),

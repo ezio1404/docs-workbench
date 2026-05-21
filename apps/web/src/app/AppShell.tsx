@@ -85,6 +85,7 @@ import {
   type DocumentPrefetchPriority,
 } from "@/features/reader-cache/ReaderResourceCacheProvider";
 import { emitReaderPerf } from "@/features/reader-cache/readerPerf";
+import { warmRenderedMarkdown } from "@/features/reader-cache/renderedMarkdownCache";
 import { useReader } from "@/features/reader/ReaderProvider";
 import { useSearch } from "@/features/search/SearchProvider";
 import { useTheme } from "@/features/theme/ThemeProvider";
@@ -150,6 +151,7 @@ function isAbortLikeError(error: unknown) {
 }
 
 const ACTIVE_READER_REQUEST_REFERRER = "active-reader-request";
+const ACTIVE_READER_MARKS_REFERRER = "active-reader-marks-request";
 const ACTIVE_READER_REFERRER = "active-reader";
 const READER_TAB_REFERRER_PREFIX = "reader-tab";
 const COMPARE_PANE_REFERRER_PREFIX = "compare-pane";
@@ -163,6 +165,8 @@ export function AppShell({ initialUrlState }: { initialUrlState: CompactUrlState
   const pendingUrlBookmarkRef = useRef<string | null>(initialUrlState.bookmark || null);
   const readDocumentRequestRef = useRef<{ cacheKey: string; id: number; path: string; vaultId: string } | null>(null);
   const readDocumentRequestIdRef = useRef(0);
+  const readerMarksRequestRef = useRef<{ path: string; vaultId: string } | null>(null);
+  const requestedReaderUrlPathRef = useRef<string | null>(null);
   const readerCache = useReaderResourceCache();
   const [error, setError] = useState("");
   const [pendingReaderPath, setPendingReaderPath] = useState<string | null>(null);
@@ -384,7 +388,7 @@ export function AppShell({ initialUrlState }: { initialUrlState: CompactUrlState
   });
 
   const sources = useMemo(() => (scanResult?.sources.length ? scanResult.sources : []), [scanResult]);
-  const selectedPath = activeDocument?.path;
+  const selectedPath = pendingReaderPath || activeDocument?.path;
 
   const treesBySource = useMemo(() => {
     if (!scanResult) return {};
@@ -449,6 +453,44 @@ export function AppShell({ initialUrlState }: { initialUrlState: CompactUrlState
     [activeDocument, assetsByPath, documentsByPath, vaultId],
   );
 
+  const markdownContextForPath = useCallback(
+    (path: string) =>
+      vaultId
+        ? {
+            assetsByPath,
+            currentPath: path,
+            documentsByPath,
+            vaultId,
+          }
+        : undefined,
+    [assetsByPath, documentsByPath, vaultId],
+  );
+
+  const warmReaderMarkdown = useCallback(
+    (document: ReadResult, reason: string) => {
+      if (!vaultId || isViewOnlyDocument(document) || document.renderer === "text") return;
+      const result = warmRenderedMarkdown(document, markdownContextForPath(document.path));
+      emitReaderPerf({
+        kind: "markdown_render_ms",
+        path: document.path,
+        reason: result.cacheHit ? `${reason}:cache` : reason,
+        resource: "markdown",
+        value: result.durationMs,
+        vaultId,
+      });
+      if (result.cacheHit) {
+        emitReaderPerf({
+          kind: "markdown_render_cache_hit",
+          path: document.path,
+          reason,
+          resource: "markdown",
+          vaultId,
+        });
+      }
+    },
+    [markdownContextForPath, vaultId],
+  );
+
   const activeReadingOrder = useMemo(
     () => (activeDocument ? flattenDocumentTree(treesBySource[activeDocument.source] || []) : []),
     [activeDocument?.source, treesBySource],
@@ -470,9 +512,24 @@ export function AppShell({ initialUrlState }: { initialUrlState: CompactUrlState
       const document = documentsByPath[path];
       if (!document) return;
       if (priority !== "intent" && isViewOnlyDocument(document)) return;
-      readerCache.prefetchDocument(vaultId, path, { priority, reason });
+      const cachedDocument = readerCache.peekDocument(vaultId, path);
+      if (cachedDocument) {
+        warmReaderMarkdown(cachedDocument, `prefetch:${reason}`);
+        if (priority === "intent") {
+          readerCache.prefetchDocument(vaultId, path, {
+            priority,
+            reason,
+          });
+        }
+        return;
+      }
+      readerCache.prefetchDocument(vaultId, path, {
+        onLoaded: (loadedDocument) => warmReaderMarkdown(loadedDocument, `prefetch:${reason}`),
+        priority,
+        reason,
+      });
     },
-    [documentsByPath, readerCache, scanStatus, vaultId],
+    [documentsByPath, readerCache, scanStatus, vaultId, warmReaderMarkdown],
   );
 
   const visibleLibraryPrefetchPaths = useMemo(() => {
@@ -625,7 +682,7 @@ export function AppShell({ initialUrlState }: { initialUrlState: CompactUrlState
   const workspaceSnapshot = useMemo<StoredWorkspaceState>(
     () => ({
       activePage,
-      activePath: activeDocument?.path || null,
+      activePath: selectedPath || null,
       currentSubject,
       openTabs: uniquePaths(openDocumentTabs.map((tab) => tab.path)),
       compareLimit,
@@ -644,7 +701,6 @@ export function AppShell({ initialUrlState }: { initialUrlState: CompactUrlState
       dark,
     }),
     [
-      activeDocument?.path,
       activePage,
       baseCompareSource,
       compareLimit,
@@ -655,6 +711,7 @@ export function AppShell({ initialUrlState }: { initialUrlState: CompactUrlState
       openDocumentTabs,
       pinnedDocs,
       recentFiles,
+      selectedPath,
       selectedCompareFiles,
       selectedCompareSources,
       syncScroll,
@@ -667,11 +724,11 @@ export function AppShell({ initialUrlState }: { initialUrlState: CompactUrlState
   const urlSyncState = useMemo(
     () => ({
       page: activePage,
-      doc: activeDocument?.path || null,
+      doc: selectedPath || null,
       panel: readerRightPanelTab,
-      heading: activePage === "reader" ? activeHeading?.slug || null : null,
-      annotation: activePage === "reader" ? activeAnnotationId : null,
-      bookmark: activePage === "reader" ? activeBookmarkId : null,
+      heading: activePage === "reader" && !pendingReaderPath ? activeHeading?.slug || null : null,
+      annotation: activePage === "reader" && !pendingReaderPath ? activeAnnotationId : null,
+      bookmark: activePage === "reader" && !pendingReaderPath ? activeBookmarkId : null,
       query,
       compareFiles:
         activePage === "compare" ? selectedCompareDocs.map((document) => document.path) : [],
@@ -684,21 +741,34 @@ export function AppShell({ initialUrlState }: { initialUrlState: CompactUrlState
     [
       activeAnnotationId,
       activeBookmarkId,
-      activeDocument?.path,
       activeHeading?.slug,
       activePage,
       aiContextMode,
       baseCompareSource,
       compareLimit,
       compareMode,
+      pendingReaderPath,
       query,
       readerRightPanelTab,
       selectedCompareDocs,
+      selectedPath,
       syncScroll,
     ],
   );
 
-  const { setReady: setUrlSyncReady } = useUrlSync(urlSyncState);
+  const shouldSkipUrlSyncUpdate = useCallback((nextUrl: string) => {
+    const requestedPath = requestedReaderUrlPathRef.current;
+    if (!requestedPath || typeof window === "undefined") return false;
+    const currentParams = new URLSearchParams(window.location.search);
+    const currentDoc = currentParams.get("d") || currentParams.get("doc") || "";
+    if (currentDoc !== requestedPath) return false;
+
+    const nextParams = new URL(nextUrl, window.location.href).searchParams;
+    const nextDoc = nextParams.get("d") || nextParams.get("doc") || "";
+    return Boolean(nextDoc && nextDoc !== requestedPath);
+  }, []);
+
+  const { setReady: setUrlSyncReady } = useUrlSync(urlSyncState, shouldSkipUrlSyncUpdate);
 
   const updateActiveHeadingFromScroll = () => {
     if (!activeDocument || activePage !== "reader") return;
@@ -771,6 +841,12 @@ export function AppShell({ initialUrlState }: { initialUrlState: CompactUrlState
   }, [activeDocument?.path, openDocumentTabs.length]);
 
   useEffect(() => {
+    if (!pendingReaderPath && activeDocument?.path === requestedReaderUrlPathRef.current) {
+      requestedReaderUrlPathRef.current = null;
+    }
+  }, [activeDocument?.path, pendingReaderPath]);
+
+  useEffect(() => {
     if (!scanResult) {
       resetCompare();
       return;
@@ -781,6 +857,115 @@ export function AppShell({ initialUrlState }: { initialUrlState: CompactUrlState
       documentsBySource: compareDocumentsBySource,
     });
   }, [activeDocument, compareDocumentsBySource, compareSources, refreshCompareSelection, resetCompare, scanResult]);
+
+  const previewRequestedReaderPath = (path: string | null) => {
+    if (!path) return;
+    requestedReaderUrlPathRef.current = path;
+    const documentSummary = documentsByPath[path];
+    const headerName = window.document.querySelector<HTMLElement>("[data-reader-header-name='true']");
+    const headerPath = window.document.querySelector<HTMLElement>("[data-reader-header-path='true']");
+    if (headerName) headerName.textContent = documentSummary?.name || path.split("/").filter(Boolean).pop() || path;
+    if (headerPath) headerPath.textContent = path;
+
+    window.document.querySelectorAll<HTMLElement>("[data-reader-optimistic-active='true']").forEach((element) => {
+      element.dataset.readerOptimisticActive = "false";
+      element.classList.remove("bg-primary", "text-primary-foreground", "hover:bg-primary");
+    });
+    const target = Array.from(window.document.querySelectorAll<HTMLButtonElement>("button[title]")).find(
+      (button) => button.getAttribute("title") === path && button.className.includes("items-start"),
+    );
+    if (target) {
+      target.dataset.readerOptimisticActive = "true";
+      target.classList.add("bg-primary", "text-primary-foreground", "hover:bg-primary");
+    }
+
+    const url = new URL(window.location.href);
+    url.searchParams.set("d", path);
+    url.searchParams.delete("p");
+    url.searchParams.delete("page");
+    url.searchParams.delete("doc");
+    url.searchParams.delete("h");
+    url.searchParams.delete("heading");
+    url.searchParams.delete("an");
+    url.searchParams.delete("annotation");
+    url.searchParams.delete("bm");
+    url.searchParams.delete("bookmark");
+    window.history.replaceState(window.history.state, "", url);
+  };
+
+  const rollbackRequestedReaderPath = () => {
+    requestedReaderUrlPathRef.current = null;
+    const committedDocument = activeDocumentRef.current;
+    const headerName = window.document.querySelector<HTMLElement>("[data-reader-header-name='true']");
+    const headerPath = window.document.querySelector<HTMLElement>("[data-reader-header-path='true']");
+    if (headerName) headerName.textContent = committedDocument?.name || "No file selected";
+    if (headerPath) {
+      headerPath.textContent = committedDocument?.path || "Reader renders selected md, Obsidian md, or txt content.";
+    }
+
+    window.document.querySelectorAll<HTMLElement>("[data-reader-optimistic-active='true']").forEach((element) => {
+      element.dataset.readerOptimisticActive = "false";
+      element.classList.remove("bg-primary", "text-primary-foreground", "hover:bg-primary");
+    });
+    if (committedDocument) {
+      const target = Array.from(window.document.querySelectorAll<HTMLButtonElement>("button[title]")).find(
+        (button) => button.getAttribute("title") === committedDocument.path && button.className.includes("items-start"),
+      );
+      if (target) {
+        target.dataset.readerOptimisticActive = "true";
+        target.classList.add("bg-primary", "text-primary-foreground", "hover:bg-primary");
+      }
+    }
+
+    const url = new URL(window.location.href);
+    if (committedDocument) {
+      url.searchParams.set("d", committedDocument.path);
+    } else {
+      url.searchParams.delete("d");
+      url.searchParams.delete("doc");
+    }
+    url.searchParams.delete("h");
+    url.searchParams.delete("heading");
+    url.searchParams.delete("an");
+    url.searchParams.delete("annotation");
+    url.searchParams.delete("bm");
+    url.searchParams.delete("bookmark");
+    window.history.replaceState(window.history.state, "", url);
+  };
+
+  const releaseActiveReaderMarksLoad = () => {
+    const request = readerMarksRequestRef.current;
+    if (!request) return;
+    readerCache.releaseMarksInFlight(request.vaultId, request.path, ACTIVE_READER_MARKS_REFERRER);
+    readerMarksRequestRef.current = null;
+  };
+
+  const startReaderMarksLoad = (selectedVaultId: string, path: string, summary?: DocumentSummary) => {
+    if (summary && !isTextContextDocument(summary)) {
+      releaseActiveReaderMarksLoad();
+      return;
+    }
+
+    const current = readerMarksRequestRef.current;
+    if (current && current.vaultId === selectedVaultId && current.path === path) {
+      return;
+    }
+    if (current && (current.vaultId !== selectedVaultId || current.path !== path)) {
+      readerCache.releaseMarksInFlight(current.vaultId, current.path, ACTIVE_READER_MARKS_REFERRER);
+      readerMarksRequestRef.current = null;
+    }
+
+    readerMarksRequestRef.current = { path, vaultId: selectedVaultId };
+    readerCache
+      .loadMarks(selectedVaultId, path, { referrer: ACTIVE_READER_MARKS_REFERRER })
+      .catch(() => undefined)
+      .finally(() => {
+        if (readerMarksRequestRef.current?.vaultId === selectedVaultId && readerMarksRequestRef.current.path === path) {
+          readerCache.releaseMarksInFlight(selectedVaultId, path, ACTIVE_READER_MARKS_REFERRER);
+          readerMarksRequestRef.current = null;
+        }
+      });
+  };
 
   const openDocument = async (
     path: string,
@@ -800,11 +985,13 @@ export function AppShell({ initialUrlState }: { initialUrlState: CompactUrlState
           value: performance.now() - openStartedAt,
           vaultId: selectedVaultId,
         });
+        startReaderMarksLoad(selectedVaultId, document.path, options.documentSummary || documentsByPath[document.path]);
       });
     };
 
     const applyOpenedDocument = (document: ReadResult, reason: string) => {
       openDocumentInReader(document);
+      setPendingReaderPath(null);
       setCurrentSubject(subjectFromDocument(document, options.originPage || "reader"));
       setAskRemovedPaths([]);
       focusCompareDocument(document);
@@ -814,6 +1001,10 @@ export function AppShell({ initialUrlState }: { initialUrlState: CompactUrlState
     setError("");
     setCompareResult(null);
     setIsComparing(false);
+    previewRequestedReaderPath(path);
+    setPendingReaderPath(path);
+    const requestId = readDocumentRequestIdRef.current + 1;
+    readDocumentRequestIdRef.current = requestId;
 
     const cacheKey = readerResourceKey(selectedVaultId, path);
     const previousRequest = readDocumentRequestRef.current;
@@ -824,7 +1015,15 @@ export function AppShell({ initialUrlState }: { initialUrlState: CompactUrlState
 
     const cachedDocument = readerCache.getDocument(selectedVaultId, path);
     if (cachedDocument) {
-      setPendingReaderPath(null);
+      if (readDocumentRequestIdRef.current !== requestId) {
+        emitReaderPerf({
+          kind: "stale_response_ignored",
+          path,
+          resource: "document",
+          vaultId: selectedVaultId,
+        });
+        throw staleRequestError();
+      }
       applyOpenedDocument(cachedDocument, "cache");
       readerCache
         .revalidateDocument(selectedVaultId, path)
@@ -840,11 +1039,8 @@ export function AppShell({ initialUrlState }: { initialUrlState: CompactUrlState
       return cachedDocument;
     }
 
-    setPendingReaderPath(path);
     readerCache.cancelLowPriorityDocumentPrefetches({ vaultId: selectedVaultId, path });
 
-    const requestId = readDocumentRequestIdRef.current + 1;
-    readDocumentRequestIdRef.current = requestId;
     readDocumentRequestRef.current = { cacheKey, id: requestId, path, vaultId: selectedVaultId };
 
     try {
@@ -860,6 +1056,12 @@ export function AppShell({ initialUrlState }: { initialUrlState: CompactUrlState
       }
       applyOpenedDocument(document, "read");
       return document;
+    } catch (openError) {
+      if (!isAbortLikeError(openError) && readDocumentRequestRef.current?.id === requestId) {
+        releaseActiveReaderMarksLoad();
+        rollbackRequestedReaderPath();
+      }
+      throw openError;
     } finally {
       if (readDocumentRequestRef.current?.id === requestId) {
         readerCache.releaseInFlight("document", selectedVaultId, path, ACTIVE_READER_REQUEST_REFERRER);
@@ -894,6 +1096,7 @@ export function AppShell({ initialUrlState }: { initialUrlState: CompactUrlState
     const fallback = remaining[Math.min(index, remaining.length - 1)];
     if (!fallback) {
       setPendingReaderPath(null);
+      releaseActiveReaderMarksLoad();
       setCurrentSubject(null);
       return;
     }
@@ -916,6 +1119,7 @@ export function AppShell({ initialUrlState }: { initialUrlState: CompactUrlState
       );
     }
     readDocumentRequestRef.current = null;
+    releaseActiveReaderMarksLoad();
     closeAllReaderTabsState();
     setCurrentSubject(null);
     setAskRemovedPaths([]);
@@ -943,6 +1147,7 @@ export function AppShell({ initialUrlState }: { initialUrlState: CompactUrlState
       );
     }
     readDocumentRequestRef.current = null;
+    releaseActiveReaderMarksLoad();
     readerCache.clearAll();
     resetWorkspaceContext();
     resetReader();
@@ -2004,7 +2209,7 @@ export function AppShell({ initialUrlState }: { initialUrlState: CompactUrlState
               const sourceKey = `source:${source}`;
               const sourceLabel = source === "." ? "root" : source;
               const isSourceClosed = closedTreeKeys[sourceKey];
-              const isActiveSource = activeDocument?.source === source;
+              const isActiveSource = documentsByPath[selectedPath || ""]?.source === source;
               return (
                 <section
                   key={source}
@@ -2073,7 +2278,7 @@ export function AppShell({ initialUrlState }: { initialUrlState: CompactUrlState
         >
           {activePage === "reader" && (
             <ReaderTabs
-              activePath={activeDocument?.path}
+              activePath={selectedPath}
               focusMode={readerLayoutFocused}
               tabs={openDocumentTabs}
               tabsRef={readerTabsRef}
@@ -2108,6 +2313,7 @@ export function AppShell({ initialUrlState }: { initialUrlState: CompactUrlState
               bookmarkSaving={bookmarkSaving}
               bookmarks={bookmarks}
               document={activeDocument}
+              headerDocument={(selectedPath && documentsByPath[selectedPath]) || activeDocument}
               loadingPath={pendingReaderPath}
               markdownContext={activeMarkdownContext}
               pendingSelection={pendingSelection}
@@ -2284,7 +2490,7 @@ export function AppShell({ initialUrlState }: { initialUrlState: CompactUrlState
                 </>
               ) : (
                 <ReaderLibraryPanel
-                  activePath={activeDocument?.path}
+                  activePath={selectedPath}
                   documentsByPath={documentsByPath}
                   pinnedDocs={pinnedDocs}
                   recentFiles={recentFiles}

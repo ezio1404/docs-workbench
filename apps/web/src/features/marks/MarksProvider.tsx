@@ -125,10 +125,26 @@ function hydrationErrorMessage(reason: unknown, kind: "annotations" | "bookmarks
   return kind === "annotations" ? "Could not load annotations" : "Could not load bookmarks";
 }
 
+function deferUntilAfterNextPaint(callback: () => void) {
+  let cancelled = false;
+  let timer: number | null = null;
+  const frame = window.requestAnimationFrame(() => {
+    if (cancelled) return;
+    timer = window.setTimeout(() => {
+      if (!cancelled) callback();
+    }, 0);
+  });
+  return () => {
+    cancelled = true;
+    window.cancelAnimationFrame(frame);
+    if (timer !== null) window.clearTimeout(timer);
+  };
+}
+
 function marksReducer(state: MarksState, action: MarksAction): MarksState {
   switch (action.type) {
     case "marks/loadStarted":
-      return resetDraftState(state);
+      return { ...resetDraftState(state), annotations: [], bookmarks: [] };
     case "marks/loadSucceeded":
       return { ...state, annotations: action.annotations, bookmarks: action.bookmarks };
     case "marks/loadSkipped":
@@ -223,28 +239,95 @@ export function MarksProvider({
 
   useEffect(() => {
     dispatch({ type: "marks/loadStarted" });
+    let cancelDeferredDispatch: (() => void) | null = null;
+    let cancelHydrationStart: (() => void) | null = null;
+    let cleanupHydration: (() => void) | null = null;
+    let cancelled = false;
+    const dispatchAfterPaint = (action: MarksAction) => {
+      cancelDeferredDispatch?.();
+      cancelDeferredDispatch = deferUntilAfterNextPaint(() => {
+        cancelDeferredDispatch = null;
+        if (!cancelled) dispatch(action);
+      });
+    };
 
-    if (!vaultId || !activeDocument || !isTextContextDocument(activeDocument)) {
-      if (marksRequestRef.current) {
-        readerCache.releaseMarksInFlight(marksRequestRef.current.vaultId, marksRequestRef.current.path, MARKS_REQUEST_REFERRER);
-      }
+    if (marksRequestRef.current) {
+      readerCache.releaseMarksInFlight(marksRequestRef.current.vaultId, marksRequestRef.current.path, MARKS_REQUEST_REFERRER);
       marksRequestRef.current = null;
-      dispatch({ type: "marks/loadSkipped" });
-      return undefined;
     }
 
-    const cachedMarks = readerCache.getMarks(vaultId, activeDocument.path);
-    if (cachedMarks.annotations.hit && cachedMarks.bookmarks.hit) {
-      dispatch({
-        type: "marks/loadSucceeded",
-        annotations: cachedMarks.annotations.value,
-        bookmarks: cachedMarks.bookmarks.value,
-      });
-      let cancelled = false;
+    const startHydration = () => {
+      if (cancelled) return;
+
+      if (!vaultId || !activeDocument || !isTextContextDocument(activeDocument)) {
+        dispatch({ type: "marks/loadSkipped" });
+        return;
+      }
+
+      const cachedMarks = readerCache.getMarks(vaultId, activeDocument.path);
+      if (cachedMarks.annotations.hit && cachedMarks.bookmarks.hit) {
+        dispatch({
+          type: "marks/loadSucceeded",
+          annotations: cachedMarks.annotations.value,
+          bookmarks: cachedMarks.bookmarks.value,
+        });
+        let revalidationCancelled = false;
+        readerCache
+          .revalidateMarks(vaultId, activeDocument.path)
+          .then((outcome) => {
+            if (cancelled || revalidationCancelled || !outcome) return;
+            const settledOutcome: SettledMarksOutcome = {
+              annotations: {
+                data: outcome.annotations.data,
+                error: outcome.annotations.error ? hydrationErrorMessage(outcome.annotations.error, "annotations") : "",
+              },
+              bookmarks: {
+                data: outcome.bookmarks.data,
+                error: outcome.bookmarks.error ? hydrationErrorMessage(outcome.bookmarks.error, "bookmarks") : "",
+              },
+            };
+            if (outcome.annotations.error) {
+              emitReaderPerf({
+                kind: "sidecar_hydration_error",
+                path: activeDocument.path,
+                reason: "annotations",
+                resource: "annotations",
+                vaultId,
+              });
+            }
+            if (outcome.bookmarks.error) {
+              emitReaderPerf({
+                kind: "sidecar_hydration_error",
+                path: activeDocument.path,
+                reason: "bookmarks",
+                resource: "bookmarks",
+                vaultId,
+              });
+            }
+            dispatchAfterPaint({ type: "marks/loadSettled", outcome: settledOutcome });
+          })
+          .catch(() => undefined);
+        cleanupHydration = () => {
+          revalidationCancelled = true;
+        };
+        return;
+      }
+
+      const requestId = marksRequestIdRef.current + 1;
+      marksRequestIdRef.current = requestId;
+      marksRequestRef.current = { id: requestId, path: activeDocument.path, vaultId };
+      const hydrationStartedAt = performance.now();
+
       readerCache
-        .revalidateMarks(vaultId, activeDocument.path)
+        .loadMarks(vaultId, activeDocument.path, { referrer: MARKS_REQUEST_REFERRER })
         .then((outcome) => {
-          if (cancelled || !outcome) return;
+          if (cancelled || marksRequestRef.current?.id !== requestId) return;
+          if (
+            (outcome.annotations.error && isAbortLikeError(outcome.annotations.error)) ||
+            (outcome.bookmarks.error && isAbortLikeError(outcome.bookmarks.error))
+          ) {
+            return;
+          }
           const settledOutcome: SettledMarksOutcome = {
             annotations: {
               data: outcome.annotations.data,
@@ -255,6 +338,13 @@ export function MarksProvider({
               error: outcome.bookmarks.error ? hydrationErrorMessage(outcome.bookmarks.error, "bookmarks") : "",
             },
           };
+          emitReaderPerf({
+            kind: "marks_hydration_ms",
+            path: activeDocument.path,
+            resource: "marks",
+            value: performance.now() - hydrationStartedAt,
+            vaultId,
+          });
           if (outcome.annotations.error) {
             emitReaderPerf({
               kind: "sidecar_hydration_error",
@@ -273,80 +363,29 @@ export function MarksProvider({
               vaultId,
             });
           }
-          dispatch({ type: "marks/loadSettled", outcome: settledOutcome });
+          dispatchAfterPaint({ type: "marks/loadSettled", outcome: settledOutcome });
         })
-        .catch(() => undefined);
-      return () => {
-        cancelled = true;
-      };
-    }
-
-    if (marksRequestRef.current) {
-      readerCache.releaseMarksInFlight(marksRequestRef.current.vaultId, marksRequestRef.current.path, MARKS_REQUEST_REFERRER);
-    }
-    const requestId = marksRequestIdRef.current + 1;
-    marksRequestIdRef.current = requestId;
-    marksRequestRef.current = { id: requestId, path: activeDocument.path, vaultId };
-    const hydrationStartedAt = performance.now();
-
-    readerCache
-      .loadMarks(vaultId, activeDocument.path, { referrer: MARKS_REQUEST_REFERRER })
-      .then((outcome) => {
-        if (marksRequestRef.current?.id !== requestId) return;
-        if (
-          (outcome.annotations.error && isAbortLikeError(outcome.annotations.error)) ||
-          (outcome.bookmarks.error && isAbortLikeError(outcome.bookmarks.error))
-        ) {
-          return;
-        }
-        const settledOutcome: SettledMarksOutcome = {
-          annotations: {
-            data: outcome.annotations.data,
-            error: outcome.annotations.error ? hydrationErrorMessage(outcome.annotations.error, "annotations") : "",
-          },
-          bookmarks: {
-            data: outcome.bookmarks.data,
-            error: outcome.bookmarks.error ? hydrationErrorMessage(outcome.bookmarks.error, "bookmarks") : "",
-          },
-        };
-        emitReaderPerf({
-          kind: "marks_hydration_ms",
-          path: activeDocument.path,
-          resource: "marks",
-          value: performance.now() - hydrationStartedAt,
-          vaultId,
+        .finally(() => {
+          if (marksRequestRef.current?.id === requestId) {
+            marksRequestRef.current = null;
+          }
         });
-        if (outcome.annotations.error) {
-          emitReaderPerf({
-            kind: "sidecar_hydration_error",
-            path: activeDocument.path,
-            reason: "annotations",
-            resource: "annotations",
-            vaultId,
-          });
-        }
-        if (outcome.bookmarks.error) {
-          emitReaderPerf({
-            kind: "sidecar_hydration_error",
-            path: activeDocument.path,
-            reason: "bookmarks",
-            resource: "bookmarks",
-            vaultId,
-          });
-        }
-        dispatch({ type: "marks/loadSettled", outcome: settledOutcome });
-      })
-      .finally(() => {
+
+      cleanupHydration = () => {
         if (marksRequestRef.current?.id === requestId) {
+          readerCache.releaseMarksInFlight(vaultId, activeDocument.path, MARKS_REQUEST_REFERRER);
           marksRequestRef.current = null;
         }
-      });
+      };
+    };
+
+    cancelHydrationStart = deferUntilAfterNextPaint(startHydration);
 
     return () => {
-      if (marksRequestRef.current?.id === requestId) {
-        readerCache.releaseMarksInFlight(vaultId, activeDocument.path, MARKS_REQUEST_REFERRER);
-        marksRequestRef.current = null;
-      }
+      cancelled = true;
+      cancelHydrationStart?.();
+      cancelDeferredDispatch?.();
+      cleanupHydration?.();
     };
   }, [activeDocument?.path, activeDocument?.renderer, readerCache, vaultId]);
 

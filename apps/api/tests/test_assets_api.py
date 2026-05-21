@@ -107,3 +107,27 @@ def test_reader_endpoints_require_valid_vault_id(tmp_path: Path) -> None:
     assert invalid_response.status_code == 400
     assert read_response.status_code == 200
     assert read_response.json()["path"] == "reads/note.md"
+
+
+def test_read_endpoint_returns_backend_rendered_markdown_preview(tmp_path: Path) -> None:
+    project = tmp_path / "project"
+    write(
+        project / "ai_docs" / "reads" / "note.md",
+        "# Note\n\n[Other](other.md)\n\n![Diagram](diagram.png)\n",
+    )
+    write(project / "ai_docs" / "reads" / "other.md", "# Other")
+    write_bytes(project / "ai_docs" / "reads" / "diagram.png", b"image-bytes")
+    client = TestClient(main.app)
+
+    scan_response = client.post("/api/scan", json={"path": str(project)})
+    vault_id = scan_response.json()["vault_id"]
+    read_response = client.get("/api/read", params={"path": "reads/note.md", "vault_id": vault_id})
+    body = read_response.json()
+
+    assert read_response.status_code == 200
+    assert body["rendered_html_source"] == "backend-render"
+    assert body["rendered_html_context_key"]
+    assert 'id="heading-1-note"' in body["rendered_html"]
+    assert 'data-doc-path="reads/other.md"' in body["rendered_html"]
+    assert "path=reads%2Fdiagram.png" in body["rendered_html"]
+    assert "read_rendered_html_render" in read_response.headers["server-timing"]

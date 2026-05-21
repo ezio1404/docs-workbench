@@ -1,0 +1,22 @@
+{
+  "annotation_schema": "airead.annotations.v1",
+  "doc": "2026-05-17-project-rating-and-suggested-topics.md",
+  "doc_sha": "7219a3b6097af46998ebe2c7f7c836e7e5d958fea6afb8d1b45d7ece3e59ddc2",
+  "annotations": [
+    {
+      "id": "7b64a5b6c93c4dccb2fde746a100587e",
+      "path": "2026-05-17-project-rating-and-suggested-topics.md",
+      "comment": "asd",
+      "selected_text": "t the product is best for today, then lists suggested\nfollow-up topics worth filing under ai_docs/.\nScores use a simple 1–5 scale:\n\n1 = missing or broken\n2 = thin, usable for t",
+      "start_offset": 286,
+      "end_offset": 462,
+      "prefix": "ross UX, features, nice-to-haves, implementation,\nand support, names wha",
+      "suffix": "he author only\n3 = solid baseline, ships\n4 = strong, differentiated\n5 = ",
+      "heading_slug": "docs-workbench-project-rating-strengths-gaps-and-suggested-topics",
+      "heading_title": "docs-workbench — Project Rating, Strengths, Gaps, and Suggested Topics",
+      "created_at": "2026-05-21T14:03:45Z",
+      "updated_at": "2026-05-21T14:03:45Z",
+      "resolved": false
+    }
+  ]
+}

@@ -112,6 +112,9 @@ class ReadResult(BaseModel):
     extension: str
     renderer: str
     content: str
+    rendered_html: str | None = None
+    rendered_html_context_key: str | None = None
+    rendered_html_source: str | None = None
     frontmatter: str = ""
     has_obsidian: bool
     headings: list[Heading]

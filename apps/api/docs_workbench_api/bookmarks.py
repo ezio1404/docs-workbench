@@ -1,26 +1,25 @@
 from __future__ import annotations
 
 import json
+import time
+from collections.abc import MutableSequence
 from datetime import UTC, datetime
-from hashlib import sha256
 from pathlib import Path
 from uuid import uuid4
 
 from .file_parsers import TEXT_DOC_EXTENSIONS
 from .models import Bookmark, BookmarkCreateRequest, BookmarkListResult, BookmarkUpdateRequest
+from .reader_doc_sha import doc_sha, record_timing
 from .vault import AIREAD_DIR, Vault, VaultError
 
 
 BOOKMARK_SCHEMA = "airead.bookmarks.v1"
 BOOKMARK_COLORS = {"yellow", "green", "blue", "pink", "purple"}
+TimingEntries = MutableSequence[tuple[str, float]]
 
 
 def utc_timestamp() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
-
-
-def doc_sha(path: Path) -> str:
-    return sha256(path.read_bytes()).hexdigest()
 
 
 def bookmark_document_path(vault: Vault, rel_path: str) -> Path:
@@ -55,27 +54,35 @@ def normalize_color(value: str | None) -> str:
     return color
 
 
-def empty_bookmark_data(vault: Vault, rel_path: str) -> dict:
+def empty_bookmark_data(vault: Vault, rel_path: str, timings: TimingEntries | None = None) -> dict:
     source = bookmark_document_path(vault, rel_path)
     source_rel = source.relative_to(vault.root).as_posix()
     return {
         "bookmark_schema": BOOKMARK_SCHEMA,
         "doc": source_rel,
-        "doc_sha": doc_sha(source),
+        "doc_sha": doc_sha(source, timings),
         "bookmarks": [],
     }
 
 
-def read_bookmark_data(vault: Vault, rel_path: str) -> dict:
+def read_bookmark_data(vault: Vault, rel_path: str, timings: TimingEntries | None = None) -> dict:
+    sidecar_started_at = time.perf_counter()
     path = bookmarks_path_for(vault, rel_path)
     if not path.exists():
-        return empty_bookmark_data(vault, rel_path)
+        record_timing(timings, "sidecar", sidecar_started_at)
+        return empty_bookmark_data(vault, rel_path, timings)
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
-        raise VaultError(f"Invalid bookmark file: {rel_path}") from exc
+        raw = path.read_text(encoding="utf-8")
     except OSError as exc:
         raise VaultError(f"Bookmark file is not readable: {rel_path}") from exc
+    record_timing(timings, "sidecar", sidecar_started_at)
+
+    parse_started_at = time.perf_counter()
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise VaultError(f"Invalid bookmark file: {rel_path}") from exc
+    record_timing(timings, "parse", parse_started_at)
 
     if not isinstance(data, dict):
         raise VaultError(f"Invalid bookmark file: {rel_path}")
@@ -121,8 +128,8 @@ def validate_create_request(request: BookmarkCreateRequest) -> None:
     normalize_color(request.color)
 
 
-def read_bookmarks(vault: Vault, rel_path: str) -> BookmarkListResult:
-    return bookmark_result(read_bookmark_data(vault, rel_path))
+def read_bookmarks(vault: Vault, rel_path: str, timings: TimingEntries | None = None) -> BookmarkListResult:
+    return bookmark_result(read_bookmark_data(vault, rel_path, timings))
 
 
 def create_bookmark(vault: Vault, request: BookmarkCreateRequest) -> BookmarkListResult:

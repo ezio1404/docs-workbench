@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from hashlib import sha256
 from pathlib import Path
 
 from .ai_agents import clean_agent_output
 from .agent_labels import agent_label
 from .models import AIMemoryAppendResult, AIMemoryReadResult
+from .reader_doc_sha import doc_sha
 from .vault import AIREAD_DIR, Vault, VaultError
 
 
@@ -19,10 +19,6 @@ def utc_timestamp() -> str:
 
 def display_timestamp() -> str:
     return datetime.now(UTC).strftime("%Y-%m-%d %H:%M")
-
-
-def doc_sha(path: Path) -> str:
-    return sha256(path.read_bytes()).hexdigest()
 
 
 def source_document(vault: Vault, rel_path: str) -> Path:
