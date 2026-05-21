@@ -1,0 +1,98 @@
+{
+  "session_schema": "airead.session.v1",
+  "id": "20260518T153609Z-425eb5fd",
+  "title": "What can you say on this plan?",
+  "scope": "reader",
+  "paths": [
+    "UPGRADE/cgp_7.md"
+  ],
+  "created_at": "2026-05-18T15:36:09Z",
+  "updated_at": "2026-05-18T16:00:00Z",
+  "messages": [
+    {
+      "id": "21366aed8607473fb5321de4ac7cb899",
+      "role": "user",
+      "text": "What can you say on this plan?",
+      "created_at": "2026-05-18T15:36:09Z",
+      "agent": null,
+      "current_section": null,
+      "detail": null,
+      "included_paths": [
+        "UPGRADE/cgp_7.md"
+      ],
+      "exit_code": null,
+      "duration_ms": null
+    },
+    {
+      "id": "0c38cacfee1144b68b5c1050f1c10e0c",
+      "role": "assistant",
+      "text": "# Reading of `cgp_7.md`\n\nThis is a strong discussion note — better than most \"feature menu\" docs because it refuses to pretend it's a roadmap. Below is what I think is working, what's brittle, and where I'd push back before it becomes ADR fodder.\n\n## What's working\n\n- **It synthesizes instead of re-deriving.** The \"What Is Already Decided\" table is the right move when five companion files already exist. It prevents the note from accidentally reopening settled debates.\n- **Tension resolution up front.** The three reinterpretations of your prompt (\"full JS/TS\" → TS frontend + Python backend, etc.) are how you keep a wide-scope discussion from sliding into contradiction. Worth copying as a pattern for future synthesis notes.\n- **Value / seam / risk per feature.** This is a quietly excellent format. Each line forces the author to name *where in the existing code* the feature attaches — which is what stops a menu from becoming a greenfield wish list.\n- **Local-first invariant is preserved as a hard line.** Postgres, embeddings, OCR all sit behind `uv` extras. The default install stays small. That's the right shape for the PRD you've already committed to.\n- **Honest \"What This Costs You\" section.** Optional dependencies *are still tested code* — most plan docs skip that. Cache invalidation gets named explicitly with the fix (parser version in the key), which is rarer than it should be.\n- **The \"Not\" section is doing real work.** \"Not becoming Docusaurus\" and \"Not the hosted stack from cgp_6\" tell the reader exactly which adjacent attractors the author considered and rejected.\n\n## Where it's brittle\n\n1. **28 features framed as \"a menu\" is still 28 features.** The note disclaims this, but a future reader will skim and treat it as a backlog. Section A (extraction) genuinely compounds — every other section depends on it. Sections C and E are independently useful but don't compound with each other. I'd consider an explicit \"compounding vs additive\" tag per feature so the menu can't be misread as ranked priority.\n\n2. **Open Question #5 is a blocker, not an open question.** \"What is the citation schema's stable field set?\" gates Section B, all of Section C, and arguably the Docling parser output too. If the schema isn't frozen, Studio briefings cite one shape and Compare-narrative cites another and the frontend can't render either uniformly. I'd promote that bullet to a prerequisite for the Section A ADR, not a parallel question.\n\n3. **The `SearchBackend` protocol seam (B-9) has a real cost the note understates.** The note says \"treat Postgres as untested until CI exists\" — fair — but an abstraction with one production implementation is a leaky abstraction by default. The protocol will be shaped by SQLite's quirks and will need rework when Postgres lands. I'd defer even *defining* the protocol until you have a concrete second backend to design against. The pattern here is: *don't extract an interface from a single implementation.*\n\n4. **\"Search-4 at least planned\" is too soft.** Section A produces sidecar text that lands in FTS5; Search-4 changes how sidecar coverage works. If those two land out of order you get either an unused extraction lane or a coverage gate without text to gate. I'd state the ordering as a hard constraint.\n\n5. **Studio (Section C) lists six generators.** Each is \"cheap to add\" individually but each adds UI surface, export paths, and citation-rendering edge cases. The note's own advice — \"don't bundle these into one mega-PR\" — applies to scoping too. I'd recommend one (Briefing) as the reference shape, then decide the others *after* the citation schema and the briefing UX land.\n\n## The pattern worth taking away\n\nThe note is doing something specific that's worth naming: **it grounds every proposed feature against a file that already exists in the repo.** Every seam line points at a real module. That's why the \"additive, not greenfield\" claim is credible — it's verifiable. Future feature-menu notes in `ai_docs/UPGRADE/` should keep that constraint.\n\n## One concrete next step I'd suggest\n\nBefore the ADR in \"Recommended Next Step #1\", do the citation-schema freeze as a 1–2 page sub-note. It's the smallest artifact that unblocks the most downstream features, and it forces Docling + RapidOCR + Markdown + (eventual) MarkItDown to agree on `(path, heading, line_start, line_end, page, snippet, engine, confidence)` *before* anyone writes a parser. The current ordering (ADR first, schema unresolved) risks ratifying a parser direction whose output shape isn't decided yet.",
+      "created_at": "2026-05-18T15:36:09Z",
+      "agent": "cc",
+      "current_section": null,
+      "detail": "exit 0, 54.1s",
+      "included_paths": [
+        "UPGRADE/cgp_7.md"
+      ],
+      "exit_code": 0,
+      "duration_ms": 54114
+    },
+    {
+      "id": "c148bbc4f2ce4481bd400ed23d3cde09",
+      "role": "user",
+      "text": "quick summary of this file",
+      "created_at": "2026-05-18T15:57:01Z",
+      "agent": null,
+      "current_section": null,
+      "detail": null,
+      "included_paths": [
+        "UPGRADE/cgp_7.md"
+      ],
+      "exit_code": null,
+      "duration_ms": null
+    },
+    {
+      "id": "ecaa4e6c241c40659d8c250b5b4df1bd",
+      "role": "assistant",
+      "text": "## Quick Summary\n\n`UPGRADE/cgp_7.md` is a discussion note for expanding Docs Workbench into a more capable local-first docs application without changing its core identity.\n\nThe central idea: keep the app as a local filesystem workbench, but add optional backend capabilities through FastAPI, especially for extraction, search, citations, and Studio-style generated artifacts.\n\n## Main Proposal\n\nThe file proposes a feature pack built around these tracks:\n\n- **Extraction lane:** add Docling, RapidOCR, and optionally MarkItDown so PDFs, Office files, images, and scanned docs become searchable and usable in Ask/Compare.\n- **Retrieval lane:** upgrade search from in-memory `LIKE` queries to durable FTS5 `MATCH`, then later support embeddings or optional Postgres/pgvector.\n- **Studio lane:** add NotebookLM-style outputs like briefings, FAQs, timelines, glossaries, study guides, and compare narratives.\n- **Memory and annotations:** promote useful Ask answers into durable `.airead` memory and improve cross-document annotation views.\n- **File/workbench features:** version-aware compare, backlinks, git history, tags/frontmatter indexing, share bundles, recents, and pins.\n- **Safety and operations:** better SSE consistency, logs, health endpoints, vault tokens, sanitization, and path traversal tests.\n\n## Important Constraints\n\nThe note is careful about what must not change:\n\n- No hosted/cloud-first pivot.\n- No auth system by default.\n- No Docusaurus/static-publisher rewrite.\n- No full Postgres/Celery/Redis stack as the baseline.\n- No heavy dependencies in the default install.\n\nThe pattern is: **optional power features behind extras, local-first default stays small.**\n\n## Biggest Dependencies\n\nThe file says several things must happen before the bigger plan can start:\n\n1. Add an API-level `pyproject.toml` so optional extras like `[docling]`, `[ocr]`, `[embeddings]`, and `[postgres]` are real.\n2. Ship **Search-4**: durable FTS5 index, real `MATCH`, `bm25()`, and sidecar-aware coverage.\n3. Write an ADR for the extraction lane before adding Docling/RapidOCR.\n4. Freeze the citation schema before Studio or retrieval features depend on it.\n5. Spike Docling on real local files before committing to it.\n\n## Main Risk\n\nThe biggest risk is scope creep. The file lists 34 features, but its own guidance says this must be treated as a **menu**, not a roadmap. The practical path is to land the foundations first: packaging, Search-4, citation schema, extraction ADR, then one parser lane.\n\n## Pattern To Learn\n\nThis is a good architecture-planning note because each feature is tied back to an existing backend module or product constraint. That keeps it from becoming a wishlist. The useful pattern is:\n\n> define the value, name the existing code seam, then state the risk before deciding to build.",
+      "created_at": "2026-05-18T15:57:01Z",
+      "agent": "codex",
+      "current_section": null,
+      "detail": "exit 0, 31.7s, 27,192 tokens",
+      "included_paths": [
+        "UPGRADE/cgp_7.md"
+      ],
+      "exit_code": 0,
+      "duration_ms": 31688
+    },
+    {
+      "id": "345c4f50f46e431e88b869cd602fa4ee",
+      "role": "user",
+      "text": "quick summary of this",
+      "created_at": "2026-05-18T16:00:00Z",
+      "agent": null,
+      "current_section": "cgp_7 — FastAPI Feature Pack, Docling/RapidOCR Lane, And Hybrid Local-First Path",
+      "detail": null,
+      "included_paths": [
+        "UPGRADE/cgp_7.md"
+      ],
+      "exit_code": null,
+      "duration_ms": null
+    },
+    {
+      "id": "e229d6788a754e97a86ee6b59a105906",
+      "role": "assistant",
+      "text": "This file, `UPGRADE/cgp_7.md`, is a strategic \"feature menu\" for evolving the **Docs Workbench** from a markdown reader into a powerful, AI-augmented documentation laboratory—all while staying strictly local-first.\n\n### The Big Idea: The \"Hybrid\" Path\nThe core philosophy is to keep the application lightweight by default but allow \"power features\" (like PDF extraction or vector search) to be plugged in as optional extras. This prevents \"dependency bloat\" for users who just want a fast markdown viewer.\n\n### Key Pillars of the Plan\nThe proposal organizes 34 features into logical \"lanes\":\n\n*   **Extraction Lane (The Unlock):** Using tools like **Docling** and **RapidOCR** to turn PDFs, Word docs, and images into markdown. This is the biggest \"unlock\" because it makes non-text files searchable and \"askable\" by the AI.\n*   **Retrieval Lane (The Brain):** Moving from simple text matching to professional-grade search (SQLite FTS5 `MATCH`) and optional semantic search (embeddings).\n*   **Studio Lane (The Workbench):** Adding \"NotebookLM-style\" features. Instead of just chatting with a doc, the AI helps you build briefings, FAQs, timelines, and glossaries.\n*   **File/Workbench QoL:** Adding \"pro\" features like backlink graphs, git history integration, and document version comparison.\n\n### Critical Constraints\nThe plan refuses to compromise on three things:\n1.  **Local-First:** No mandatory cloud, no mandatory Postgres, no mandatory account.\n2.  **Seams over Greenfield:** Every new feature is mapped to a specific, existing module in the Python backend.\n3.  **Search-4 First:** It identifies that the search infrastructure (Search-4) must be upgraded *before* the rest of the plan can work.\n\n### Learning the Pattern: The \"Feature Menu\"\nOne of the most valuable things to learn from this file is the **Value/Seam/Risk** pattern used to describe features. \n\nInstead of just saying \"we should add OCR,\" the author defines:\n*   **Value:** What does the user actually get?\n*   **Seam:** Where exactly in the *existing* code does this hook in?\n*   **Risk:** What could break (e.g., \"Docling is a 2GB dependency\")?\n\nGrounding your plans in the **current state of the code** (the \"seams\") prevents a roadmap from becoming a \"wishlist\" that is impossible to build.\n\n### Suggested Next Step\nIf you are following this roadmap, the most logical next move is to **freeze the citation schema**. Before the AI starts \"extracting\" text from PDFs, you need a rock-solid definition of what a \"citation\" looks like (page number, line number, confidence score) so the frontend knows how to render it consistently across all file types.",
+      "created_at": "2026-05-18T16:00:00Z",
+      "agent": "gemini",
+      "current_section": "cgp_7 — FastAPI Feature Pack, Docling/RapidOCR Lane, And Hybrid Local-First Path",
+      "detail": "exit 0, 20.8s",
+      "included_paths": [
+        "UPGRADE/cgp_7.md"
+      ],
+      "exit_code": 0,
+      "duration_ms": 20826
+    }
+  ],
+  "message_count": 6
+}

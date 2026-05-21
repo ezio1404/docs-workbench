@@ -77,7 +77,8 @@ plans, architecture, or project references.
 | Multi-session handoffs | `ai_docs/handoffs/` |
 | Major refactors | `ai_docs/refactors/` |
 | Performance tracks | `ai_docs/performance/` |
-| Formal reviews | `ai_docs/reviews/` |
+| AI opinions and critiques | `ai_docs/reviews/` |
+| Subagent validation packs | `ai_docs/validation-YYYY-MM-DD/` |
 | Case studies | `ai_docs/case-studies/` |
 | Workstream status ledger | `ai_docs/____Tracking/implementation-ledger.md` |
 

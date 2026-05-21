@@ -44,6 +44,7 @@ export type ReaderPerfSummary = {
     wasteRate: number | null;
   };
   sidecarHydrationErrors: number;
+  sidecarHydrationStarted: number;
   swr: {
     notModified: number;
     revalidated: number;
@@ -192,6 +193,7 @@ export function summarizeReaderPerf(events: ReaderPerfEvent[]): ReaderPerfSummar
       wasteRate: prefetchCompleted > 0 ? prefetchWaste / prefetchCompleted : null,
     },
     sidecarHydrationErrors: countFor(events, "sidecar_hydration_error"),
+    sidecarHydrationStarted: countFor(events, "sidecar_hydration_started"),
     swr: {
       notModified: countFor(events, "swr_not_modified"),
       revalidated: countFor(events, "swr_revalidated"),

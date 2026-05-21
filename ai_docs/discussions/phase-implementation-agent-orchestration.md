@@ -83,7 +83,7 @@ Return format:
 
 ## Source Of Truth
 
-- `ai_docs/2026-05-17-path-to-4-and-5-per-dimension.md` - active phase tracker
+- `ai_docs/discussions/2026-05-17-path-to-4-and-5-per-dimension.md` - active phase tracker
   and completion protocol.
 - `ai_docs/discussions/epic-phase-documentation-cadence.md` - phase and session
   documentation cadence.

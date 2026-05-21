@@ -302,35 +302,56 @@ Response 200:
 }
 ```
 
-### GET /api/search?q=worker
+### GET /api/search?q=worker&limit=50&offset=0
 
 Description: Search loaded text-capable files (`.md`, Obsidian Markdown, and
 `.txt`). View-only files are listed in the tree but omitted from search. Results
 are ranked with document title/frontmatter title matches above heading matches,
-and heading matches above body-line matches.
+and heading matches above body-line matches. Results are returned as a paged
+response so broad queries such as common words do not force the browser to
+receive and render every match.
+
+Optional query parameters:
+
+| Parameter | Description |
+|---|---|
+| `limit` | Page size, from 1 to 200. Defaults to 50. |
+| `offset` | Zero-based result offset. Defaults to 0. |
+| `scope` | `vault`, `folder`, `document`, or `saved-set`. Defaults to `vault`. |
+| `scope_path` | Vault-relative document path when `scope=document`. |
+| `scope_folder` | Vault-relative folder path when `scope=folder`. |
+| `paths` | Repeated vault-relative paths when `scope=saved-set`. |
+| `source` | Optional source folder filter. |
+| `extension` | Optional extension filter, such as `.md` or `.txt`. |
+| `match_kind` | Optional `title`, `heading`, or `body` filter. |
 
 Auth: None
 
 Response 200:
 
 ```json
-[
-  {
-    "path": "reads/example.md",
-    "source": "reads",
-    "line": 12,
-    "heading": "Notes",
-    "heading_slug": "notes",
-    "heading_line": 10,
-    "text": "worker process",
-    "snippet": "...worker process...",
-    "highlights": [
-      { "start": 3, "end": 9 }
-    ],
-    "match_kind": "body",
-    "score": 111
-  }
-]
+{
+  "items": [
+    {
+      "path": "reads/example.md",
+      "source": "reads",
+      "line": 12,
+      "heading": "Notes",
+      "heading_slug": "notes",
+      "heading_line": 10,
+      "text": "worker process",
+      "snippet": "...worker process...",
+      "highlights": [
+        { "start": 3, "end": 9 }
+      ],
+      "match_kind": "body",
+      "score": 111
+    }
+  ],
+  "total": 231,
+  "limit": 50,
+  "offset": 0
+}
 ```
 
 `match_kind` is `title`, `heading`, or `body`. Highlight offsets are

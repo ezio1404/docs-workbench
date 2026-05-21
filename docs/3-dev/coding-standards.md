@@ -58,3 +58,16 @@ See `git-workflow.md` for branch and commit standards.
 - Use TypeScript (strict mode)
 - Use ESLint + Prettier
 - Prefer `const` over `let`, never `var`
+
+### React Frontend
+
+- Keep domain state in `apps/web/src/features/**/*Provider.tsx` with reducers
+  or focused provider actions; components should render state and raise events.
+- Do not add new top-level component `useEffect` blocks for cross-workspace
+  state sync. Move sync behavior into the owning provider or a focused hook.
+- Use `apps/web/src/lib/openapiClient.ts` for JSON API calls. Public endpoint
+  helpers may stay in `apps/web/src/lib/api.ts`, but they should delegate to
+  the generated OpenAPI client types instead of building raw `fetch()` URLs.
+- Regenerate `apps/web/src/lib/generated/api-types.ts` from the running API
+  with `pnpm --dir apps/web run typegen:api` when backend routes or schemas
+  change.

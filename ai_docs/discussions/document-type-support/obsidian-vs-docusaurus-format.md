@@ -436,9 +436,9 @@ The product should:
 
 ## Sources
 
-- docs-workbench supported type plan: `ai_docs/supported-file-types-strategy.md`
+- docs-workbench supported type plan: `ai_docs/discussions/supported-file-types-strategy.md`
 - docs-workbench Markdown rendering plan:
-  `ai_docs/markdown-components-table-image-lightbox-strategy.md`
+  `ai_docs/discussions/markdown-components-table-image-lightbox-strategy.md`
 - docs-workbench architecture: `docs/2-architecture/system-design.md`
 - docs-workbench API contracts: `docs/2-architecture/api-contracts.md`
 - Docusaurus create doc:

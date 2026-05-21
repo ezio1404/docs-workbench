@@ -107,6 +107,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/fingerprint": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fingerprint */
+        get: operations["fingerprint_api_fingerprint_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/read": {
         parameters: {
             query?: never;
@@ -152,6 +169,23 @@ export interface paths {
         get: operations["file_api_files_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/files/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** File Open */
+        post: operations["file_open_api_files_open_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1007,6 +1041,27 @@ export interface components {
             headings: components["schemas"]["Heading"][];
             pagination?: components["schemas"]["DocumentPagination"] | null;
         };
+        /** FileFingerprint */
+        FileFingerprint: {
+            /** Path */
+            path: string;
+            /** Mtime Ns */
+            mtime_ns: number;
+            /** Size */
+            size: number;
+        };
+        /** FileOpenRequest */
+        FileOpenRequest: {
+            /** Path */
+            path: string;
+        };
+        /** FileOpenResult */
+        FileOpenResult: {
+            /** Path */
+            path: string;
+            /** Opener */
+            opener: string;
+        };
         /** FolderOpenRequest */
         FolderOpenRequest: {
             /** Path */
@@ -1163,6 +1218,17 @@ export interface components {
             /** Score */
             score: number;
         };
+        /** SearchResultPage */
+        SearchResultPage: {
+            /** Items */
+            items?: components["schemas"]["SearchMatch"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -1175,6 +1241,13 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** VaultFingerprintResult */
+        VaultFingerprintResult: {
+            /** Fingerprint */
+            fingerprint: string;
+            /** Files */
+            files: components["schemas"]["FileFingerprint"][];
         };
     };
     responses: never;
@@ -1389,13 +1462,46 @@ export interface operations {
             };
         };
     };
+    fingerprint_api_fingerprint_get: {
+        parameters: {
+            query: {
+                vault_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VaultFingerprintResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     read_api_read_get: {
         parameters: {
             query: {
                 path: string;
                 vault_id: string;
             };
-            header?: never;
+            header?: {
+                "If-None-Match"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1485,11 +1591,55 @@ export interface operations {
             };
         };
     };
+    file_open_api_files_open_post: {
+        parameters: {
+            query: {
+                vault_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FileOpenRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileOpenResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     search_api_search_get: {
         parameters: {
             query: {
                 q: string;
                 vault_id: string;
+                limit?: number;
+                offset?: number;
+                scope?: string;
+                scope_path?: string | null;
+                scope_folder?: string | null;
+                paths?: string[] | null;
+                source?: string | null;
+                extension?: string | null;
+                match_kind?: string | null;
             };
             header?: never;
             path?: never;
@@ -1503,7 +1653,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SearchMatch"][];
+                    "application/json": components["schemas"]["SearchResultPage"];
                 };
             };
             /** @description Validation Error */
@@ -1523,7 +1673,9 @@ export interface operations {
                 path: string;
                 vault_id: string;
             };
-            header?: never;
+            header?: {
+                "If-None-Match"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1662,7 +1814,9 @@ export interface operations {
                 path: string;
                 vault_id: string;
             };
-            header?: never;
+            header?: {
+                "If-None-Match"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1991,7 +2145,9 @@ export interface operations {
                 path: string;
                 vault_id: string;
             };
-            header?: never;
+            header?: {
+                "If-None-Match"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };

@@ -37,6 +37,15 @@ Document all entities and their relationships.
 | content | string | yes | Body content after Markdown frontmatter is separated; empty for view-only files |
 | frontmatter | string | yes | Raw frontmatter body without delimiters; empty for view-only files |
 
+## Entity: SearchResultPage
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| items | SearchMatch[] | yes | Current page of ranked search matches |
+| total | number | yes | Total matches for the query, scope, and filters before paging |
+| limit | number | yes | Page size used by the backend |
+| offset | number | yes | Zero-based offset of `items` within the full ranked result set |
+
 ## Entity: SearchMatch
 
 | Field | Type | Required | Description |

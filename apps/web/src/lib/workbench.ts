@@ -71,6 +71,7 @@ export type AIChatMessage = {
   role: "user" | "assistant" | "system";
   text: string;
   detail?: string;
+  agent?: string;
   agentLabel?: string;
   status?: "thinking" | "error";
   startedAt?: number;
@@ -143,6 +144,7 @@ export function sessionMessagesToChat(session: AISessionReadResult): AIChatMessa
       detail: message.role === "assistant" && message.agent
         ? [agentDisplayName(message.agent), message.detail].filter(Boolean).join(" | ")
         : message.detail || undefined,
+      agent: message.agent || undefined,
       agentLabel: message.agent ? agentDisplayName(message.agent) : undefined,
     }));
 }

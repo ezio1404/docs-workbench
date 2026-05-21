@@ -11,6 +11,7 @@ export type CompactUrlState = {
   annotation?: string;
   bookmark?: string;
   query?: string;
+  searchHit?: SearchHitUrlState;
   compareFiles: string[];
   compareMode?: CompareMode;
   compareLimit?: number;
@@ -19,48 +20,18 @@ export type CompactUrlState = {
   aiContextMode?: AIContextMode;
 };
 
-export type CompactUrlBuildState = {
-  page: WorkspacePage;
-  doc?: string | null;
-  panel: ReaderUrlPanel;
-  heading?: string | null;
-  annotation?: string | null;
-  bookmark?: string | null;
-  query?: string;
-  compareFiles: string[];
-  compareMode: CompareMode;
-  compareLimit: number;
-  syncScroll: boolean;
-  baseSource?: string;
-  aiContextMode: AIContextMode;
+export type SearchHitMatchKind = "title" | "heading" | "body";
+
+export type SearchHitUrlState = {
+  line: number;
+  matchKind?: SearchHitMatchKind;
+  highlightIndex: number;
 };
 
-const URL_TEXT_LIMIT = 1800;
 const MAX_PATH_PARAM_LENGTH = 900;
 const MAX_QUERY_PARAM_LENGTH = 160;
 const MAX_ID_PARAM_LENGTH = 180;
 const MAX_COMPARE_FILES = 12;
-
-const PAGE_TO_PARAM: Record<WorkspacePage, string> = {
-  reader: "r",
-  compare: "c",
-  search: "s",
-  ask: "a",
-};
-
-const PANEL_TO_PARAM: Record<ReaderUrlPanel, string> = {
-  outline: "o",
-  annotations: "a",
-  bookmarks: "b",
-  library: "l",
-};
-
-const MODE_TO_PARAM: Record<CompareMode, string> = {
-  "side-by-side": "s",
-  headings: "h",
-  diff: "d",
-  tables: "t",
-};
 
 function bounded(value: string | null | undefined, maxLength: number) {
   const clean = (value || "").trim();
@@ -79,6 +50,28 @@ function unique(values: string[], limit = Number.POSITIVE_INFINITY) {
     .slice(0, limit);
 }
 
+function expandedParamValues(params: URLSearchParams, keys: string[], maxLength: number) {
+  return keys.flatMap((key) =>
+    params.getAll(key).flatMap((value) => {
+      const clean = bounded(value, maxLength);
+      if (!clean) return [];
+      if (clean.startsWith("[") && clean.endsWith("]")) {
+        try {
+          const parsed = JSON.parse(clean);
+          if (Array.isArray(parsed)) {
+            return parsed
+              .map((item) => bounded(typeof item === "string" ? item : "", maxLength))
+              .filter(Boolean);
+          }
+        } catch {
+          return [clean];
+        }
+      }
+      return [clean];
+    }),
+  );
+}
+
 function parsePage(value: string | null): WorkspacePage | undefined {
   const clean = (value || "").trim().toLowerCase();
   if (clean === "r" || clean === "reader") return "reader";
@@ -86,6 +79,22 @@ function parsePage(value: string | null): WorkspacePage | undefined {
   if (clean === "s" || clean === "search") return "search";
   if (clean === "a" || clean === "ask") return "ask";
   return undefined;
+}
+
+export function workspacePageFromPath(pathname: string): WorkspacePage | undefined {
+  const clean = `/${pathname.trim().replace(/^\/+|\/+$/g, "")}`;
+  if (clean === "/reader") return "reader";
+  if (clean === "/compare") return "compare";
+  if (clean === "/search") return "search";
+  if (clean === "/ask") return "ask";
+  return undefined;
+}
+
+export function workspacePathForPage(page: WorkspacePage) {
+  if (page === "compare") return "/compare";
+  if (page === "search") return "/search";
+  if (page === "ask") return "/ask";
+  return "/reader";
 }
 
 function parsePanel(value: string | null): ReaderUrlPanel | undefined {
@@ -113,6 +122,29 @@ function parseAiContextMode(value: string | null): AIContextMode | undefined {
   return undefined;
 }
 
+function parseSearchHitKind(value: string | undefined): SearchHitMatchKind | undefined {
+  const clean = (value || "").trim().toLowerCase();
+  if (clean === "t" || clean === "title") return "title";
+  if (clean === "h" || clean === "heading") return "heading";
+  if (clean === "b" || clean === "body") return "body";
+  return undefined;
+}
+
+function parseSearchHit(value: string | null): SearchHitUrlState | undefined {
+  const clean = (value || "").trim();
+  if (!clean) return undefined;
+  const [linePart, kindPart, highlightPart] = clean.split(":");
+  const line = Number(linePart);
+  const highlightIndex = highlightPart === undefined || highlightPart === "" ? 0 : Number(highlightPart);
+  if (!Number.isInteger(line) || line < 1 || line > 999999) return undefined;
+  if (!Number.isInteger(highlightIndex) || highlightIndex < 0 || highlightIndex > 99) return undefined;
+  return {
+    line,
+    matchKind: parseSearchHitKind(kindPart),
+    highlightIndex,
+  };
+}
+
 function parseSyncScroll(value: string | null): boolean | undefined {
   const clean = (value || "").trim().toLowerCase();
   if (!clean) return undefined;
@@ -130,20 +162,20 @@ function parseCompareLimit(value: string | null): number | undefined {
 export function readCompactUrlState(): CompactUrlState {
   if (typeof window === "undefined") return { compareFiles: [] };
   const params = new URLSearchParams(window.location.search);
+  const pathPage = workspacePageFromPath(window.location.pathname);
   const compareFiles = unique(
-    [...params.getAll("f"), ...params.getAll("file")]
-      .map((value) => bounded(value, MAX_PATH_PARAM_LENGTH))
-      .filter(Boolean),
+    expandedParamValues(params, ["f", "file"], MAX_PATH_PARAM_LENGTH),
     MAX_COMPARE_FILES,
   );
   return {
-    page: parsePage(params.get("p") || params.get("page")),
+    page: pathPage || parsePage(params.get("p") || params.get("page")),
     doc: bounded(params.get("d") || params.get("doc"), MAX_PATH_PARAM_LENGTH) || undefined,
     panel: parsePanel(params.get("r") || params.get("panel")),
     heading: bounded(params.get("h") || params.get("heading"), MAX_ID_PARAM_LENGTH) || undefined,
     annotation: bounded(params.get("an") || params.get("annotation"), MAX_ID_PARAM_LENGTH) || undefined,
     bookmark: bounded(params.get("bm") || params.get("bookmark"), MAX_ID_PARAM_LENGTH) || undefined,
     query: bounded(params.get("q") || params.get("query"), MAX_QUERY_PARAM_LENGTH) || undefined,
+    searchHit: parseSearchHit(params.get("sh") || params.get("hit")),
     compareFiles,
     compareMode: parseCompareMode(params.get("m") || params.get("mode")),
     compareLimit: parseCompareLimit(params.get("n") || params.get("limit")),
@@ -151,65 +183,4 @@ export function readCompactUrlState(): CompactUrlState {
     baseSource: bounded(params.get("bs") || params.get("base"), MAX_ID_PARAM_LENGTH) || undefined,
     aiContextMode: parseAiContextMode(params.get("ctx")),
   };
-}
-
-function appendBoundedParam(params: URLSearchParams, key: string, value: string | null | undefined, maxLength: number) {
-  const clean = bounded(value, maxLength);
-  if (clean) params.set(key, clean);
-}
-
-function browserUrl(params: URLSearchParams) {
-  const query = params.toString();
-  return `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`;
-}
-
-function fitBrowserUrl(params: URLSearchParams) {
-  const compact = new URLSearchParams(params);
-  const dropOrder = ["an", "bm", "h", "q", "r", "bs", "ctx", "m", "s", "n", "f", "d", "p"];
-  for (const key of dropOrder) {
-    const nextUrl = browserUrl(compact);
-    if (nextUrl.length <= URL_TEXT_LIMIT) return nextUrl;
-    compact.delete(key);
-  }
-  return window.location.pathname + window.location.hash;
-}
-
-export function compactBrowserUrl(state: CompactUrlBuildState) {
-  const params = new URLSearchParams();
-  if (state.page !== "reader") {
-    params.set("p", PAGE_TO_PARAM[state.page]);
-  }
-
-  const shouldCarryDoc = state.page === "reader" || state.page === "ask" || (state.page === "compare" && state.compareFiles.length === 0);
-  if (shouldCarryDoc) {
-    appendBoundedParam(params, "d", state.doc, MAX_PATH_PARAM_LENGTH);
-  }
-
-  if (state.page === "reader") {
-    if (state.panel !== "outline") params.set("r", PANEL_TO_PARAM[state.panel]);
-    appendBoundedParam(params, "h", state.heading, MAX_ID_PARAM_LENGTH);
-    appendBoundedParam(params, "an", state.annotation, MAX_ID_PARAM_LENGTH);
-    appendBoundedParam(params, "bm", state.bookmark, MAX_ID_PARAM_LENGTH);
-  }
-
-  if (state.page === "search") {
-    appendBoundedParam(params, "q", state.query, MAX_QUERY_PARAM_LENGTH);
-  }
-
-  if (state.page === "compare") {
-    unique(state.compareFiles, MAX_COMPARE_FILES).forEach((path) => {
-      const clean = bounded(path, MAX_PATH_PARAM_LENGTH);
-      if (clean) params.append("f", clean);
-    });
-    appendBoundedParam(params, "bs", state.baseSource, MAX_ID_PARAM_LENGTH);
-    if (state.compareMode !== "side-by-side") params.set("m", MODE_TO_PARAM[state.compareMode]);
-    if (!state.syncScroll) params.set("s", "0");
-    if (state.compareLimit !== 3) params.set("n", String(state.compareLimit));
-  }
-
-  if (state.page === "ask" && state.aiContextMode !== "reader") {
-    params.set("ctx", "c");
-  }
-
-  return fitBrowserUrl(params);
 }

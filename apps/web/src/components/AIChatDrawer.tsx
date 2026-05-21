@@ -1,9 +1,11 @@
 import { AlertCircle, Bot, MessageSquarePlus, RefreshCw, Send, Settings2, Terminal, X } from "lucide-react";
 import type { CSSProperties } from "react";
 
+import { AIChatContextSummary, settingLabel } from "@/components/AIChatContextSummary";
 import { AIChatPersonalizationControls } from "@/components/AIChatPersonalizationControls";
 import { ChatMessageList } from "@/components/ChatMessageList";
 import { Button } from "@/components/ui/button";
+import type { AIChatWorkspace } from "@/features/ai/aiChatTypes";
 import type {
   AgentInfo,
   AIChatSettings,
@@ -15,7 +17,6 @@ import type {
 import {
   agentAccent,
   type AIChatMessage,
-  type AIContextMode,
   sessionOptionLabel,
 } from "@/lib/workbench";
 import { cn } from "@/lib/utils";
@@ -24,11 +25,9 @@ export function AIChatDrawer({
   agents,
   busy,
   error,
-  includedPaths,
   includeMemory,
   memory,
   messages,
-  mode,
   onAgentChange,
   onClose,
   onIncludeMemoryChange,
@@ -41,21 +40,19 @@ export function AIChatDrawer({
   open,
   pack,
   prompt,
-  ready,
   selectedAgent,
   selectedSession,
   selectedSessionId,
   sessions,
   settings,
+  workspace,
 }: {
   agents: AgentInfo[];
   busy: boolean;
   error: string;
-  includedPaths: string[];
   includeMemory: boolean;
   memory: AIMemoryReadResult | null;
   messages: AIChatMessage[];
-  mode: AIContextMode;
   onAgentChange: (value: string) => void;
   onClose: () => void;
   onIncludeMemoryChange: (value: boolean) => void;
@@ -68,17 +65,23 @@ export function AIChatDrawer({
   open: boolean;
   pack: AIPackResult | null;
   prompt: string;
-  ready: boolean;
   selectedAgent: string;
   selectedSession: AISessionReadResult | null;
   selectedSessionId: string;
   sessions: AISessionSummary[];
   settings: AIChatSettings;
+  workspace: AIChatWorkspace;
 }) {
-  const contextLabel = mode === "reader" ? "opened file" : "compared files";
   const selectedAgentInfo = agents.find((agent) => agent.alias === selectedAgent);
   const accent = agentAccent(selectedAgent);
   const accentStyle = { "--agent-accent": accent.hsl } as CSSProperties;
+  const askModeLabel = settingLabel(settings.tone);
+  const settingsSummary = [
+    settingLabel(settings.tone),
+    settingLabel(settings.detail_level),
+    settingLabel(settings.warmth),
+    settingLabel(settings.learning_mode),
+  ].join(" · ");
 
   return (
     <aside
@@ -99,12 +102,20 @@ export function AIChatDrawer({
                 {accent.label}
               </span>
             </div>
-            <div className="mt-1 truncate text-xs text-muted-foreground">Context: {contextLabel}</div>
+            <div className="mt-1 truncate text-xs text-muted-foreground">{workspace.contextLabel}</div>
           </div>
           <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close AI chat">
             <X className="h-4 w-4" />
           </Button>
         </div>
+        <AIChatContextSummary
+          askModeLabel={askModeLabel}
+          className="mt-3"
+          includeMemory={includeMemory}
+          selectedSessionTitle={selectedSession?.title || null}
+          settingsSummary={settingsSummary}
+          workspace={workspace}
+        />
         <div className="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
           <select
             className="h-9 min-w-0 rounded-md border border-[hsl(var(--agent-accent)/0.45)] bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-[hsl(var(--agent-accent)/0.28)]"
@@ -120,7 +131,12 @@ export function AIChatDrawer({
             ))}
           </select>
           <label className="flex h-9 items-center gap-2 rounded-md border px-3 text-xs text-muted-foreground">
-            <input checked={includeMemory} disabled={busy || mode !== "reader"} type="checkbox" onChange={(event) => onIncludeMemoryChange(event.target.checked)} />
+            <input
+              checked={includeMemory}
+              disabled={busy || workspace.mode !== "reader"}
+              type="checkbox"
+              onChange={(event) => onIncludeMemoryChange(event.target.checked)}
+            />
             Memory: selected file
           </label>
         </div>
@@ -142,7 +158,7 @@ export function AIChatDrawer({
             variant="secondary"
             size="icon"
             className="border-[hsl(var(--agent-accent)/0.38)] text-[hsl(var(--agent-accent))] hover:bg-[hsl(var(--agent-accent)/0.10)]"
-            disabled={!ready || busy}
+            disabled={!workspace.ready || busy}
             onClick={onNewSession}
             aria-label="Start new AI session"
             title="Start new AI session"
@@ -166,17 +182,6 @@ export function AIChatDrawer({
             <AIChatPersonalizationControls settings={settings} onSettingsChange={onSettingsChange} />
           </div>
         </details>
-        <div className="mt-2 space-y-1 text-xs text-muted-foreground">
-          {includedPaths.length > 0 ? (
-            includedPaths.map((path) => (
-              <div key={path} className="truncate rounded bg-muted px-2 py-1">
-                {path}
-              </div>
-            ))
-          ) : (
-            <div className="rounded bg-muted px-2 py-1">No active context.</div>
-          )}
-        </div>
         {selectedAgentInfo && !selectedAgentInfo.available && (
           <div className="mt-2 rounded-md border border-warning bg-warning px-2 py-1 text-xs text-warning-foreground">
             {selectedAgentInfo.label} is configured as `{selectedAgentInfo.command.join(" ") || "missing command"}` but is not available on PATH.
@@ -208,7 +213,7 @@ export function AIChatDrawer({
               </pre>
             </details>
           )}
-          {mode === "reader" && memory && (
+          {workspace.mode === "reader" && memory && (
             <details className="rounded-md border bg-background p-3 text-sm">
               <summary className="cursor-pointer font-medium">
                 {memory.exists ? "Selected-file memory" : "Selected-file memory will be created"}
@@ -234,18 +239,18 @@ export function AIChatDrawer({
         <textarea
           className="min-h-24 w-full resize-none rounded-md border bg-background p-3 text-sm outline-none ring-offset-background focus:ring-2 focus:ring-ring"
           disabled={busy}
-          placeholder={ready ? "Ask about this context..." : "Open a file or run Compare first"}
+          placeholder={workspace.ready ? "Ask about this context..." : "Open a file or run Compare first"}
           value={prompt}
           onChange={(event) => onPromptChange(event.target.value)}
         />
         <div className="mt-2 flex items-center justify-between gap-2">
-          <Button variant="secondary" disabled={!ready || busy || !prompt.trim()} onClick={onPreview}>
+          <Button variant="secondary" disabled={!workspace.ready || busy || !prompt.trim()} onClick={onPreview}>
             <Terminal className="h-4 w-4" />
             Preview
           </Button>
           <Button
             className="border-[hsl(var(--agent-accent))] bg-[hsl(var(--agent-accent))] text-white hover:bg-[hsl(var(--agent-accent)/0.88)]"
-            disabled={!ready || busy || !prompt.trim() || !selectedAgent}
+            disabled={!workspace.ready || busy || !prompt.trim() || !selectedAgent}
             onClick={onRun}
           >
             {busy ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}

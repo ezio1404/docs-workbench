@@ -1,177 +1,48 @@
-import { Bot, ChevronDown, FileText, MessageSquarePlus, RefreshCw, Send, Settings2, Terminal, X } from "lucide-react";
+import { Bot, MessageSquarePlus, RefreshCw, Send, Settings2, Terminal } from "lucide-react";
 import { useState, type CSSProperties } from "react";
 
 import {
   AIChatPersonalizationControls,
   TONE_OPTIONS,
 } from "@/components/AIChatPersonalizationControls";
+import { AIChatContextSummary, settingLabel } from "@/components/AIChatContextSummary";
 import { ChatMessageList } from "@/components/ChatMessageList";
-import { useAIChat, type AIChatWorkspace } from "@/components/AIChatProvider";
+import { useAIChat } from "@/components/AIChatProvider";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import type { AIChatSettings } from "@/lib/api";
 import { agentAccent, agentDisplayName, sessionOptionLabel } from "@/lib/workbench";
 
-function compactText(value: string, maxLength = 120) {
-  const clean = value.replace(/\s+/g, " ").trim();
-  return clean.length > maxLength ? `${clean.slice(0, maxLength - 3)}...` : clean;
-}
-
-function basename(path: string) {
-  return path.split("/").filter(Boolean).pop() || path;
-}
-
-const SETTING_LABELS: Record<string, string> = {
-  answer_first: "Answer first",
-  balanced: "Balanced",
-  brief: "Brief",
-  concise: "Concise",
-  cto: "CTO",
-  deep: "Deep",
-  default: "Default",
-  detailed: "Detailed",
-  direct: "Direct",
-  encouraging: "Encouraging",
-  guided: "Guided learning",
-  headers_lists: "Headers & Lists",
-  mentor: "Mentor",
-  neutral: "Neutral",
-  off: "Off",
-  restrained: "Restrained",
-  review: "Review",
-  warm: "Warm",
-};
-
-function settingLabel(value: string) {
-  return SETTING_LABELS[value] || value;
-}
-
-function contextLabel(workspace: AIChatWorkspace) {
-  if (!workspace.ready || workspace.includedPaths.length === 0) return "No context";
-  if (workspace.includedPaths.length === 1) return basename(workspace.includedPaths[0]);
-  return `${workspace.includedPaths.length} files`;
-}
-
-function memoryLabel(workspace: AIChatWorkspace, includeMemory: boolean) {
-  if (workspace.mode !== "reader") return "File memory off";
-  return workspace.ready && includeMemory ? "File memory on" : "File memory off";
-}
-
-function ContextSummary({
-  askModeLabel,
-  includeMemory,
-  selectedSessionTitle,
+function BehaviorSettingsPopover({
+  onSettingsChange,
+  settings,
   settingsSummary,
-  workspace,
 }: {
-  askModeLabel: string;
-  includeMemory: boolean;
-  selectedSessionTitle: string | null;
+  onSettingsChange: (value: Partial<AIChatSettings>) => void;
+  settings: AIChatSettings;
   settingsSummary: string;
-  workspace: AIChatWorkspace;
 }) {
   const [open, setOpen] = useState(false);
-  const folder = workspace.contextFolder || (workspace.mode === "compare" ? "Compare set" : "No folder");
-  const memory = memoryLabel(workspace, includeMemory);
 
   return (
-    <div className="rounded-md border bg-muted/20 p-2 text-sm">
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-2 text-muted-foreground">
-          <span className="shrink-0 font-semibold text-foreground">Using:</span>
-          <span className="min-w-0 truncate">{contextLabel(workspace)}</span>
-          <span aria-hidden="true">·</span>
-          <span className="min-w-0 truncate">{folder}</span>
-          <span aria-hidden="true">·</span>
-          <span>{memory}</span>
-          <span aria-hidden="true">·</span>
-          <span>{askModeLabel}</span>
-        </div>
-        <Button
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
           aria-expanded={open}
-          className="min-h-7 h-7 px-2"
-          size="sm"
+          className="flex h-8 min-h-8 min-w-0 cursor-pointer items-center gap-1.5 rounded-md border bg-muted/20 px-2 text-xs outline-none hover:bg-muted/40 focus:ring-2 focus:ring-[hsl(var(--agent-accent)/0.24)]"
+          title="Assistant behavior settings"
           type="button"
-          variant="ghost"
-          onClick={() => setOpen((value) => !value)}
         >
-          Details
-          <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""}`} />
-        </Button>
-      </div>
-      {open && (
-        <div className="mt-2 grid gap-2 border-t pt-2 text-xs text-muted-foreground md:grid-cols-2">
-          <div className="min-w-0 rounded-md border bg-background px-2 py-1">
-            <div className="font-semibold uppercase">Path</div>
-            {workspace.includedPaths.length > 0 ? (
-              <div className="mt-1 space-y-1">
-                {workspace.includedPaths.map((path) => (
-                  <div key={path} className="flex min-w-0 items-center gap-1">
-                    <FileText className="h-3.5 w-3.5 shrink-0 text-[hsl(var(--agent-accent))]" />
-                    <span className="min-w-0 flex-1 truncate" title={path}>
-                      {path}
-                    </span>
-                    <button
-                      aria-label={`Remove ${path} from Ask context`}
-                      className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border border-transparent text-muted-foreground hover:border-border hover:bg-muted hover:text-foreground"
-                      title="Remove from Ask context"
-                      type="button"
-                      onClick={() => workspace.onRemoveIncludedPath(path)}
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="mt-1">No Reader or Compare context selected.</div>
-            )}
-          </div>
-          <div className="min-w-0 rounded-md border bg-background px-2 py-1">
-            <div className="font-semibold uppercase">Folder</div>
-            <div className="mt-1 truncate" title={folder}>
-              {folder}
-            </div>
-          </div>
-          <div className="min-w-0 rounded-md border bg-background px-2 py-1">
-            <div className="font-semibold uppercase">Memory</div>
-            <div className="mt-1">{memory}</div>
-          </div>
-          <div className="min-w-0 rounded-md border bg-background px-2 py-1">
-            <div className="font-semibold uppercase">Ask Mode</div>
-            <div className="mt-1">{askModeLabel}</div>
-          </div>
-          <div className="min-w-0 rounded-md border bg-background px-2 py-1 md:col-span-2">
-            <div className="font-semibold uppercase">Assistant Behavior</div>
-            <div className="mt-1 truncate" title={settingsSummary}>
-              {settingsSummary}
-            </div>
-          </div>
-          {workspace.currentSection && (
-            <div className="min-w-0 rounded-md border bg-background px-2 py-1">
-              <div className="font-semibold uppercase">Section</div>
-              <div className="mt-1 truncate" title={workspace.currentSection}>
-                {workspace.currentSection}
-              </div>
-            </div>
-          )}
-          {workspace.selectedText && (
-            <div className="min-w-0 rounded-md border bg-background px-2 py-1">
-              <div className="font-semibold uppercase">Selection</div>
-              <div className="mt-1 truncate" title={workspace.selectedText}>
-                {compactText(workspace.selectedText)}
-              </div>
-            </div>
-          )}
-          {selectedSessionTitle && (
-            <div className="min-w-0 rounded-md border bg-background px-2 py-1 md:col-span-2">
-              <div className="font-semibold uppercase">Session</div>
-              <div className="mt-1 truncate" title={selectedSessionTitle}>
-                {selectedSessionTitle}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-    </div>
+          <Settings2 className="h-4 w-4 shrink-0 text-[hsl(var(--agent-accent))]" />
+          <span className="shrink-0 font-semibold text-foreground">Behavior</span>
+          <span className="hidden min-w-0 truncate text-muted-foreground 2xl:inline">{settingsSummary}</span>
+          <span className="shrink-0 font-medium text-[hsl(var(--agent-accent))]">Edit</span>
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" side="top" className="w-[28rem] max-w-[calc(100vw-2rem)] p-2">
+        <AIChatPersonalizationControls settings={settings} onSettingsChange={onSettingsChange} />
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -201,7 +72,7 @@ export function AskWorkspace() {
   ].join(" · ");
 
   return (
-    <div className="flex h-full min-h-0 flex-col rounded-md border bg-background" style={accentStyle}>
+    <div className="grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-md border bg-background" style={accentStyle}>
       <div className="border-b p-3">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
@@ -216,7 +87,7 @@ export function AskWorkspace() {
           <div className="text-sm text-muted-foreground">{workspace.contextLabel}</div>
         </div>
 
-        <ContextSummary
+        <AIChatContextSummary
           askModeLabel={askModeLabel}
           includeMemory={state.includeMemory}
           selectedSessionTitle={state.selectedSession?.title || null}
@@ -224,12 +95,33 @@ export function AskWorkspace() {
           workspace={workspace}
         />
 
-        <div className="mt-3 rounded-md border border-[hsl(var(--agent-accent)/0.30)] bg-background p-3 shadow-sm">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+        {selectedAgentInfo && !selectedAgentInfo.available && (
+          <div className="mt-2 rounded-md border border-warning bg-warning px-2 py-1 text-xs text-warning-foreground">
+            {selectedAgentInfo.label} is configured as `{selectedAgentInfo.command.join(" ") || "missing command"}` but is not available on PATH.
+          </div>
+        )}
+        {state.error && <div className="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{state.error}</div>}
+      </div>
+
+      <div className="min-h-0 overflow-y-auto p-3">
+        <ChatMessageList
+          messages={state.messages}
+          empty={
+            <div className="rounded-md border bg-muted/20 p-4 text-sm text-muted-foreground">
+              <div className="font-medium text-foreground">No messages yet</div>
+            </div>
+          }
+        />
+      </div>
+
+      <div className="border-t bg-background p-3 shadow-[0_-8px_24px_rgba(15,23,42,0.06)]">
+        <div className="w-full overflow-hidden rounded-md border border-[hsl(var(--agent-accent)/0.30)] bg-background shadow-sm">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5 border-b bg-muted/20 p-2 xl:flex-nowrap">
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 rounded-md border bg-background px-2 py-1 lg:flex-nowrap">
+              <span className="shrink-0 text-xs font-semibold text-muted-foreground">Agent</span>
               <select
                 aria-label="AI provider"
-                className="h-9 min-w-40 rounded-md border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-[hsl(var(--agent-accent)/0.28)]"
+                className="h-8 w-36 min-w-0 rounded-md border bg-background px-2 text-sm outline-none focus:ring-2 focus:ring-[hsl(var(--agent-accent)/0.28)]"
                 disabled={state.busy}
                 value={state.selectedAgent}
                 onChange={(event) => setSelectedAgent(event.target.value)}
@@ -241,9 +133,10 @@ export function AskWorkspace() {
                   </option>
                 ))}
               </select>
+              <span className="shrink-0 text-xs font-semibold text-muted-foreground">Session</span>
               <select
                 aria-label="AI session"
-                className="h-9 min-w-[220px] flex-1 rounded-md border bg-background px-3 text-sm"
+                className="h-8 min-w-40 flex-1 rounded-md border bg-background px-2 text-sm"
                 disabled={state.busy}
                 value={state.selectedSessionId}
                 onChange={(event) => setSelectedSessionId(event.target.value)}
@@ -255,67 +148,53 @@ export function AskWorkspace() {
                   </option>
                 ))}
               </select>
+              <Button
+                variant="secondary"
+                className="h-8 min-h-8 px-2 text-[hsl(var(--agent-accent))] hover:bg-[hsl(var(--agent-accent)/0.10)]"
+                disabled={!workspace.ready || state.busy}
+                onClick={startNewSession}
+              >
+                <MessageSquarePlus className="h-4 w-4" />
+                New
+              </Button>
             </div>
-            <Button
-              variant="secondary"
-              className="text-[hsl(var(--agent-accent))] hover:bg-[hsl(var(--agent-accent)/0.10)]"
-              disabled={!workspace.ready || state.busy}
-              onClick={startNewSession}
-            >
-              <MessageSquarePlus className="h-4 w-4" />
-              New session
-            </Button>
-          </div>
-
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <label className="flex min-w-[220px] flex-1 items-center gap-2 text-sm text-muted-foreground">
-              <span className="shrink-0 font-medium text-foreground">Ask mode</span>
-              <select
-                className="h-9 min-w-0 flex-1 rounded-md border bg-background px-3 text-sm"
-                disabled={state.busy}
-                value={state.settings.tone}
-                onChange={(event) => patchSettings({ tone: event.target.value })}
-              >
-                {TONE_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex h-9 items-center gap-2 rounded-md border px-3 text-xs text-muted-foreground">
-              <input
-                checked={state.includeMemory}
-                disabled={state.busy || workspace.mode !== "reader"}
-                type="checkbox"
-                onChange={(event) => setIncludeMemory(event.target.checked)}
-              />
-              Use memory from this file
-            </label>
-            <details className="relative">
-              <summary
-                className="flex h-9 min-w-0 cursor-pointer list-none items-center gap-2 rounded-md border bg-muted/20 px-3 text-xs outline-none hover:bg-muted/40 focus:ring-2 focus:ring-[hsl(var(--agent-accent)/0.24)] [&::-webkit-details-marker]:hidden"
-                title="Assistant behavior settings"
-              >
-                <Settings2 className="h-4 w-4 shrink-0 text-[hsl(var(--agent-accent))]" />
-                <span className="shrink-0 font-semibold text-foreground">Behavior</span>
-                <span className="hidden min-w-0 truncate text-muted-foreground xl:inline">{settingsSummary}</span>
-                <span className="shrink-0 font-medium text-[hsl(var(--agent-accent))]">Edit</span>
-              </summary>
-              <div className="absolute right-0 top-10 z-30 w-[28rem] max-w-[calc(100vw-2rem)] rounded-md border bg-background p-2 shadow-lg">
-                <AIChatPersonalizationControls settings={state.settings} onSettingsChange={patchSettings} />
-              </div>
-            </details>
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5 rounded-md border bg-background px-2 py-1">
+              <label className="flex h-8 items-center gap-1.5 text-xs text-muted-foreground">
+                <input
+                  checked={state.includeMemory}
+                  disabled={state.busy || workspace.mode !== "reader"}
+                  type="checkbox"
+                  onChange={(event) => setIncludeMemory(event.target.checked)}
+                />
+                Memory
+              </label>
+              <label className="flex h-8 items-center gap-1.5 text-xs text-muted-foreground">
+                <span className="shrink-0 font-semibold">Mode</span>
+                <select
+                  className="h-8 w-32 min-w-0 rounded-md border bg-background px-2 text-sm text-foreground"
+                  disabled={state.busy}
+                  value={state.settings.tone}
+                  onChange={(event) => patchSettings({ tone: event.target.value })}
+                >
+                  {TONE_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <BehaviorSettingsPopover settings={state.settings} settingsSummary={settingsSummary} onSettingsChange={patchSettings} />
+            </div>
           </div>
 
           <textarea
-            className="min-h-32 w-full resize-none rounded-md border border-[hsl(var(--agent-accent)/0.30)] bg-background p-3 text-sm outline-none ring-offset-background focus:ring-2 focus:ring-[hsl(var(--agent-accent)/0.24)]"
+            className="min-h-28 w-full resize-none border-0 bg-background p-3 text-sm outline-none ring-offset-background focus:ring-2 focus:ring-[hsl(var(--agent-accent)/0.24)]"
             disabled={state.busy}
             placeholder={workspace.ready ? `Ask ${assistantName} about this context...` : "Open a file or run Compare first"}
             value={state.prompt}
             onChange={(event) => setPrompt(event.target.value)}
           />
-          <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t bg-muted/10 p-2">
             <Button variant="secondary" disabled={!workspace.ready || state.busy || !state.prompt.trim()} onClick={previewPrompt}>
               <Terminal className="h-4 w-4" />
               Preview
@@ -330,24 +209,6 @@ export function AskWorkspace() {
             </Button>
           </div>
         </div>
-
-        {selectedAgentInfo && !selectedAgentInfo.available && (
-          <div className="mt-2 rounded-md border border-warning bg-warning px-2 py-1 text-xs text-warning-foreground">
-            {selectedAgentInfo.label} is configured as `{selectedAgentInfo.command.join(" ") || "missing command"}` but is not available on PATH.
-          </div>
-        )}
-        {state.error && <div className="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{state.error}</div>}
-      </div>
-
-      <div className="min-h-0 flex-1 overflow-y-auto p-3">
-        <ChatMessageList
-          messages={state.messages}
-          empty={
-            <div className="rounded-md border bg-muted/20 p-4 text-sm text-muted-foreground">
-              <div className="font-medium text-foreground">No messages yet</div>
-            </div>
-          }
-        />
       </div>
     </div>
   );

@@ -71,6 +71,11 @@ export function saveWorkspaceState(vaultId: string, state: StoredWorkspaceState)
   }
 }
 
+export function getActiveVaultId(): string | null {
+  const saved = loadLastWorkspaceVault();
+  return saved?.vaultId || null;
+}
+
 export function loadLastWorkspaceVault(): LastWorkspaceVault | null {
   try {
     const raw = window.localStorage.getItem(LAST_WORKSPACE_KEY);

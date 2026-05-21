@@ -1,4 +1,5 @@
 import { ChevronDown, ChevronRight, FileCode2, FileSpreadsheet, FileText, FileType2, Folder, Minus, Plus } from "lucide-react";
+import { useMemo } from "react";
 
 import { DocumentTypePill } from "@/components/DocumentTypePill";
 import type { TreeNode } from "@/lib/workbench";
@@ -12,9 +13,28 @@ function DocumentIcon({ renderer }: { renderer?: string }) {
   return <FileText className="mt-0.5 h-4 w-4 shrink-0" />;
 }
 
-function nodeContainsPath(node: TreeNode, path: string): boolean {
-  if (node.path === path) return true;
-  return node.children.some((child) => nodeContainsPath(child, path));
+function markTreeDocumentActive(button: HTMLButtonElement) {
+  document.querySelectorAll<HTMLElement>('[data-tree-document-active="true"]').forEach((activeButton) => {
+    if (activeButton !== button) activeButton.removeAttribute("data-tree-document-active");
+  });
+  button.setAttribute("data-tree-document-active", "true");
+}
+
+function collectActiveAncestorKeys(nodes: TreeNode[], currentPath: string, parentKey: string, keys: Set<string>): boolean {
+  let containsPath = false;
+  nodes.forEach((node) => {
+    if (node.path === currentPath) {
+      containsPath = true;
+      return;
+    }
+    if (node.path) return;
+    const key = folderKey(parentKey, node.name);
+    if (collectActiveAncestorKeys(node.children, currentPath, key, keys)) {
+      keys.add(key);
+      containsPath = true;
+    }
+  });
+  return containsPath;
 }
 
 export function TreeItems({
@@ -25,6 +45,7 @@ export function TreeItems({
   onToggleFolder,
   onOpen,
   onPrefetch,
+  activeAncestorKeys,
 }: {
   nodes: TreeNode[];
   currentPath?: string;
@@ -33,7 +54,15 @@ export function TreeItems({
   onToggleFolder: (key: string) => void;
   onOpen: (path: string) => void;
   onPrefetch?: (path: string) => void;
+  activeAncestorKeys?: Set<string>;
 }) {
+  const activeKeys = useMemo(() => {
+    if (activeAncestorKeys) return activeAncestorKeys;
+    const keys = new Set<string>();
+    if (currentPath) collectActiveAncestorKeys(nodes, currentPath, parentKey, keys);
+    return keys;
+  }, [activeAncestorKeys, currentPath, nodes, parentKey]);
+
   return (
     <div className="space-y-1">
       {nodes.map((node) => {
@@ -45,14 +74,20 @@ export function TreeItems({
             <button
               key={node.path}
               className={cn(
-                "flex w-full min-w-0 items-start gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted",
+                "flex w-full min-w-0 items-start gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted data-[tree-document-active=true]:bg-primary data-[tree-document-active=true]:text-primary-foreground data-[tree-document-active=true]:hover:bg-primary",
                 active && "bg-primary text-primary-foreground hover:bg-primary",
               )}
               title={node.document?.path || node.name}
               type="button"
-              onClick={() => onOpen(node.path as string)}
+              data-tree-document-active={active ? "true" : undefined}
+              data-tree-document-path={node.path}
+              onClick={(event) => {
+                markTreeDocumentActive(event.currentTarget);
+                onOpen(node.path as string);
+              }}
               onFocus={() => onPrefetch?.(node.path as string)}
               onMouseEnter={() => onPrefetch?.(node.path as string)}
+              onPointerDown={(event) => markTreeDocumentActive(event.currentTarget)}
             >
               <DocumentIcon renderer={node.document?.renderer} />
               <span className="min-w-0 flex-1">
@@ -69,7 +104,7 @@ export function TreeItems({
         }
         const key = folderKey(parentKey, node.name);
         const isClosed = closedKeys[key];
-        const containsActivePath = Boolean(currentPath && nodeContainsPath(node, currentPath));
+        const containsActivePath = activeKeys.has(key);
         return (
           <div
             key={key}
@@ -119,6 +154,7 @@ export function TreeItems({
                   onToggleFolder={onToggleFolder}
                   onOpen={onOpen}
                   onPrefetch={onPrefetch}
+                  activeAncestorKeys={activeKeys}
                 />
               </div>
             )}
