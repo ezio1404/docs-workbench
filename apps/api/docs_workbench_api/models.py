@@ -117,6 +117,7 @@ class ReadResult(BaseModel):
     headings: list[Heading]
     line_count: int
     pagination: DocumentPagination | None = None
+    version_token: str = ""
 
 
 class SearchHighlight(BaseModel):
@@ -138,6 +139,13 @@ class SearchMatch(BaseModel):
     score: int
 
 
+class SearchResultPage(BaseModel):
+    items: list[SearchMatch] = Field(default_factory=list)
+    total: int = Field(..., ge=0)
+    limit: int = Field(..., ge=1)
+    offset: int = Field(..., ge=0)
+
+
 class Annotation(BaseModel):
     id: str
     path: str
@@ -152,12 +160,14 @@ class Annotation(BaseModel):
     created_at: str
     updated_at: str
     resolved: bool = False
+    document_version: str = ""
 
 
 class AnnotationListResult(BaseModel):
     annotation_schema: str
     doc: str
     doc_sha: str
+    version_token: str = ""
     annotations: list[Annotation] = Field(default_factory=list)
 
 
@@ -171,11 +181,13 @@ class AnnotationCreateRequest(BaseModel):
     suffix: str = ""
     heading_slug: str | None = None
     heading_title: str | None = None
+    document_version: str | None = None
 
 
 class AnnotationUpdateRequest(BaseModel):
     comment: str | None = None
     resolved: bool | None = None
+    document_version: str | None = None
 
 
 class Bookmark(BaseModel):
@@ -192,12 +204,14 @@ class Bookmark(BaseModel):
     heading_title: str | None = None
     created_at: str
     updated_at: str
+    document_version: str = ""
 
 
 class BookmarkListResult(BaseModel):
     bookmark_schema: str
     doc: str
     doc_sha: str
+    version_token: str = ""
     bookmarks: list[Bookmark] = Field(default_factory=list)
 
 
@@ -212,11 +226,13 @@ class BookmarkCreateRequest(BaseModel):
     suffix: str = ""
     heading_slug: str | None = None
     heading_title: str | None = None
+    document_version: str | None = None
 
 
 class BookmarkUpdateRequest(BaseModel):
     message: str = Field(..., min_length=1)
     color: str | None = None
+    document_version: str | None = None
 
 
 class ComparePane(BaseModel):
@@ -391,5 +407,130 @@ class AIMemoryAppendResult(BaseModel):
     saved: bool
 
 
+class AIMemoryPromoteResult(BaseModel):
+    path: str
+    memory_path: str
+    saved: bool
+    indexed: bool
+
+
 class ErrorResult(BaseModel):
     error: str
+
+
+class TagCount(BaseModel):
+    tag: str
+    count: int
+
+
+class TagListResult(BaseModel):
+    tags: list[TagCount]
+
+
+class TagDocumentsResult(BaseModel):
+    tag: str
+    paths: list[str]
+
+
+class FrontmatterValueCount(BaseModel):
+    value: str
+    count: int
+
+
+class FrontmatterFieldValuesResult(BaseModel):
+    field: str
+    values: list[FrontmatterValueCount]
+
+
+class BacklinkResult(BaseModel):
+    path: str
+    backlinks: list[str]
+
+
+class LinkResolveResult(BaseModel):
+    link: str
+    resolved: str | None
+
+
+class RecentEntry(BaseModel):
+    path: str
+    ts: float
+
+
+class RecentsResult(BaseModel):
+    entries: list[RecentEntry]
+
+
+class PinRequest(BaseModel):
+    path: str = Field(..., min_length=1)
+
+
+class PinsResult(BaseModel):
+    pins: list[str]
+
+
+class VaultAnnotation(BaseModel):
+    doc: str
+    annotation: Annotation
+
+
+class VaultAnnotationListResult(BaseModel):
+    total: int
+    items: list[VaultAnnotation]
+
+
+class GitCommit(BaseModel):
+    hash: str
+    author_name: str
+    author_email: str
+    date: str
+    subject: str
+
+
+class GitHistoryResult(BaseModel):
+    path: str
+    commits: list[GitCommit]
+
+
+class GitBlameLine(BaseModel):
+    line_number: int
+    commit_hash: str
+    author: str
+    date: str
+    content: str
+
+
+class GitBlameResult(BaseModel):
+    path: str
+    lines: list[GitBlameLine]
+
+
+class FileMoveRequest(BaseModel):
+    path: str = Field(..., min_length=1)
+    new_path: str = Field(..., min_length=1)
+
+
+class FileMoveResult(BaseModel):
+    old_path: str
+    new_path: str
+    version_bump_required: bool
+
+
+class FileDeleteRequest(BaseModel):
+    path: str = Field(..., min_length=1)
+
+
+class FileDeleteResult(BaseModel):
+    path: str
+    deleted: bool
+
+
+class BundleRequest(BaseModel):
+    paths: list[str] = Field(..., min_length=1)
+    title: str = "Bundle"
+    format: str = Field("html", pattern="^(html|zip)$")
+
+
+class VaultLogResult(BaseModel):
+    entries: list[dict]
+    total: int

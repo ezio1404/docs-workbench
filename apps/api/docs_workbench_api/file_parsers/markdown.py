@@ -96,6 +96,27 @@ def strip_markdown_link_destinations(content: str) -> str:
     return "".join(output)
 
 
+def extract_wikilink_targets(content: str) -> list[str]:
+    """Return unique wiki-link targets from content (excluding embedded images).
+
+    `[[Target]]` → "Target"
+    `[[Target|Alias]]` → "Target"  (alias stripped)
+    `[[Target#Heading]]` → "Target"  (heading anchor stripped)
+    `![[image.png]]` → skipped  (embedded file)
+    """
+    seen: set[str] = set()
+    result: list[str] = []
+    for _line_number, line in iter_unfenced_lines(content):
+        for is_embed, raw_target in WIKILINK_RE.findall(line):
+            if is_embed:
+                continue
+            target = raw_target.split("|")[0].split("#")[0].strip()
+            if target and target not in seen:
+                seen.add(target)
+                result.append(target)
+    return result
+
+
 def has_obsidian_syntax(content: str) -> bool:
     return any(
         WIKILINK_RE.search(line)

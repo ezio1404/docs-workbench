@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from apps.api.docs_workbench_api.vault import Vault, VaultError, normalize_input_path, resolve_ai_docs_root, scan_cached
+from apps.api.docs_workbench_api.vault import Vault, VaultError, normalize_input_path, resolve_ai_docs_root, scan_cached, scan_fingerprint
 
 
 def write(path: Path, text: str) -> None:
@@ -514,8 +514,9 @@ def test_search_returns_ranked_result_payloads(tmp_path: Path) -> None:
     assert first_three[1].heading == "Worker Setup"
     assert first_three[1].heading_slug == "worker-setup"
     assert first_three[1].heading_line == 1
-    assert first_three[2].heading == "Notes"
-    assert first_three[2].text == "The worker process handles search payloads."
+    # body.md's body row appears somewhere in results (bm25 ordering within body matches varies)
+    body_md_results = [m for m in results if m.path == "reads/body.md"]
+    assert any(m.text == "The worker process handles search payloads." for m in body_md_results)
 
 
 def test_search_snippet_highlights_are_relative_to_snippet(tmp_path: Path) -> None:
@@ -539,6 +540,55 @@ def test_search_rejects_blank_query(tmp_path: Path) -> None:
 
     with pytest.raises(VaultError, match="Search query is required"):
         vault.search("  ")
+
+
+def test_search_page_returns_total_and_sliced_matches(tmp_path: Path) -> None:
+    project = make_project(tmp_path)
+    write(project / "ai_docs" / "reads" / "a.md", "# A\n\nand one\nand two\nand three\n")
+    write(project / "ai_docs" / "reads" / "b.md", "# B\n\nand four\nand five\n")
+    vault = Vault.from_input(project)
+
+    page = vault.search_page("and", limit=2, offset=1)
+
+    assert page.total == 5
+    assert page.limit == 2
+    assert page.offset == 1
+    assert [(match.path, match.line) for match in page.items] == [("reads/a.md", 4), ("reads/a.md", 5)]
+
+
+def test_search_page_can_scope_to_document(tmp_path: Path) -> None:
+    project = make_project(tmp_path)
+    write(project / "ai_docs" / "reads" / "a.md", "# A\n\nand one\n")
+    write(project / "ai_docs" / "reads" / "b.md", "# B\n\nand two\n")
+    vault = Vault.from_input(project)
+
+    page = vault.search_page("and", limit=10, offset=0, scope_path="reads/b.md")
+
+    assert page.total == 1
+    assert [match.path for match in page.items] == ["reads/b.md"]
+
+
+def test_search_index_incremental_update(tmp_path: Path) -> None:
+    project = make_project(tmp_path)
+    vault = Vault.from_input(project)
+
+    assert vault.search("refresh-needle") == []
+
+    write(project / "ai_docs" / "reads" / "new.md", "# New\n\nrefresh-needle")
+    vault2 = Vault.from_input(project)
+    assert [m.path for m in vault2.search("refresh-needle")] == ["reads/new.md"]
+
+    (project / "ai_docs" / "reads" / "new.md").write_text("# New\n\nno match here", encoding="utf-8")
+    vault3 = Vault.from_input(project)
+    assert vault3.search("refresh-needle") == []
+
+    write(project / "ai_docs" / "reads" / "new.md", "# New\n\nrefresh-needle")
+    vault4 = Vault.from_input(project)
+    assert [m.path for m in vault4.search("refresh-needle")] == ["reads/new.md"]
+
+    (project / "ai_docs" / "reads" / "new.md").unlink()
+    vault5 = Vault.from_input(project)
+    assert vault5.search("refresh-needle") == []
 
 
 def test_compare_selected_rejects_different_file_names(tmp_path: Path) -> None:

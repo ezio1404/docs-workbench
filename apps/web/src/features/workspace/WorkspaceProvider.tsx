@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useReducer, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, useReducer, type ReactNode } from "react";
 
 import type { AIContextMode, CurrentSubject, HandoffLineage, WorkspacePage } from "@/lib/workbench";
 
@@ -49,6 +49,10 @@ function modeForPage(page: WorkspacePage, current: AIContextMode): AIContextMode
   return current;
 }
 
+function areStringArraysEqual(left: string[], right: string[]) {
+  return left.length === right.length && left.every((value, index) => value === right[index]);
+}
+
 function createInitialWorkspaceState({
   activePage = "reader",
   aiContextMode,
@@ -70,6 +74,13 @@ function createInitialWorkspaceState({
 function workspaceReducer(state: WorkspaceState, action: WorkspaceAction): WorkspaceState {
   switch (action.type) {
     case "page/activated":
+      if (
+        state.activePage === action.page &&
+        state.lastHandoff === null &&
+        state.aiContextMode === modeForPage(action.page, state.aiContextMode)
+      ) {
+        return state;
+      }
       return {
         ...state,
         activePage: action.page,
@@ -83,15 +94,22 @@ function workspaceReducer(state: WorkspaceState, action: WorkspaceAction): Works
         lastHandoff: action.lineage,
         aiContextMode: modeForPage(action.lineage.toPage, state.aiContextMode),
       };
-    case "subject/changed":
-      return { ...state, currentSubject: resolveUpdater(state.currentSubject, action.value) };
+    case "subject/changed": {
+      const currentSubject = resolveUpdater(state.currentSubject, action.value);
+      return Object.is(currentSubject, state.currentSubject) ? state : { ...state, currentSubject };
+    }
     case "aiContextMode/changed":
-      return { ...state, aiContextMode: action.value };
-    case "askRemovedPaths/changed":
-      return { ...state, askRemovedPaths: resolveUpdater(state.askRemovedPaths, action.value) };
+      return action.value === state.aiContextMode ? state : { ...state, aiContextMode: action.value };
+    case "askRemovedPaths/changed": {
+      const askRemovedPaths = resolveUpdater(state.askRemovedPaths, action.value);
+      return areStringArraysEqual(askRemovedPaths, state.askRemovedPaths) ? state : { ...state, askRemovedPaths };
+    }
     case "askPromptPrefill/changed":
-      return { ...state, askPromptPrefill: action.value };
+      return Object.is(action.value, state.askPromptPrefill) ? state : { ...state, askPromptPrefill: action.value };
     case "workspace/contextReset":
+      if (!state.currentSubject && !state.lastHandoff && state.askRemovedPaths.length === 0 && !state.askPromptPrefill) {
+        return state;
+      }
       return {
         ...state,
         currentSubject: null,
@@ -122,18 +140,47 @@ export function WorkspaceProvider({
     createInitialWorkspaceState,
   );
 
+  const activatePage = useCallback((page: WorkspacePage) => dispatch({ type: "page/activated", page }), []);
+  const activatePageFromHandoff = useCallback(
+    (lineage: HandoffLineage) => dispatch({ type: "handoff/activated", lineage }),
+    [],
+  );
+  const resetWorkspaceContext = useCallback(() => dispatch({ type: "workspace/contextReset" }), []);
+  const setAiContextMode = useCallback((value: AIContextMode) => dispatch({ type: "aiContextMode/changed", value }), []);
+  const setAskPromptPrefill = useCallback(
+    (value: AskPromptPrefill | null) => dispatch({ type: "askPromptPrefill/changed", value }),
+    [],
+  );
+  const setAskRemovedPaths = useCallback(
+    (value: Updater<string[]>) => dispatch({ type: "askRemovedPaths/changed", value }),
+    [],
+  );
+  const setCurrentSubject = useCallback(
+    (value: Updater<CurrentSubject | null>) => dispatch({ type: "subject/changed", value }),
+    [],
+  );
+
   const value = useMemo<WorkspaceContextValue>(
     () => ({
       ...state,
-      activatePage: (page) => dispatch({ type: "page/activated", page }),
-      activatePageFromHandoff: (lineage) => dispatch({ type: "handoff/activated", lineage }),
-      resetWorkspaceContext: () => dispatch({ type: "workspace/contextReset" }),
-      setAiContextMode: (value) => dispatch({ type: "aiContextMode/changed", value }),
-      setAskPromptPrefill: (value) => dispatch({ type: "askPromptPrefill/changed", value }),
-      setAskRemovedPaths: (value) => dispatch({ type: "askRemovedPaths/changed", value }),
-      setCurrentSubject: (value) => dispatch({ type: "subject/changed", value }),
+      activatePage,
+      activatePageFromHandoff,
+      resetWorkspaceContext,
+      setAiContextMode,
+      setAskPromptPrefill,
+      setAskRemovedPaths,
+      setCurrentSubject,
     }),
-    [state],
+    [
+      activatePage,
+      activatePageFromHandoff,
+      resetWorkspaceContext,
+      setAiContextMode,
+      setAskPromptPrefill,
+      setAskRemovedPaths,
+      setCurrentSubject,
+      state,
+    ],
   );
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;

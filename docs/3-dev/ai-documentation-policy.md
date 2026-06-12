@@ -43,6 +43,7 @@ full prompts, terminal logs, or implementation ledgers.
 | `ai_docs/discussions/` | Durable discussion guidance | Add one topic file when a conversation produces reusable product, workflow, or implementation guidance that is not itself a closeout or specialized artifact. |
 | `docs/context/current.md` | Rolling current truth | Update only when current focus, architecture, workflow, known issues, verification state, or source of truth changes. Do not append session history. |
 | `ai_docs/____Tracking/implementation-ledger.md` | Workstream status tracker | Update for plans, strategies, reviews, or implementation notes that need status tracking. Do not add every closeout. |
+| `ai_docs/validation-YYYY-MM-DD/` | Subagent validation pack | Use for evidence-checking runs produced by AI orchestration or subagents. Keep separate from saved opinion reviews. |
 | `docs/2-architecture/adr/` | Lasting architecture decisions | Use for architecture choices with durable consequences. |
 | `DECISIONS.md` | Lightweight accepted decisions | Use for durable decisions that are too small for an ADR. |
 
@@ -57,7 +58,8 @@ full prompts, terminal logs, or implementation ledgers.
 | Multi-session continuation details | `ai_docs/handoffs/` | Use when the next agent needs operational steps, command context, or validation sequence. |
 | Major refactor plan or result | `ai_docs/refactors/` | Use for structural changes that span modules or sessions. |
 | Performance investigation or performance source of truth | `ai_docs/performance/` | Use for measurements, tuning tracks, and performance decisions. |
-| Review findings | `ai_docs/reviews/` | Use for formal reviews with findings and ratings. |
+| Review findings | `ai_docs/reviews/` | Use for saved AI opinions, critiques, findings, and ratings from Codex, Claude Code, Gemini, or other chats. |
+| Subagent validation pack | `ai_docs/validation-YYYY-MM-DD/` | Use for validation evidence produced by AI orchestration. Keep it separate from reviews unless the artifact is primarily an opinion critique. |
 | Case study or completed workflow narrative | `ai_docs/case-studies/` | Use for durable lessons from a shipped behavior or incident. |
 | Workstream status | `ai_docs/____Tracking/implementation-ledger.md` | Update rows for tracked plans and implementation notes only. |
 | Lasting architecture choice | `docs/2-architecture/adr/` | Use the ADR folder instead of `ai_docs/`. |

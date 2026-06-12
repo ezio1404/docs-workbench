@@ -8,7 +8,7 @@ from uuid import uuid4
 
 from .file_parsers import TEXT_DOC_EXTENSIONS
 from .models import Bookmark, BookmarkCreateRequest, BookmarkListResult, BookmarkUpdateRequest
-from .vault import AIREAD_DIR, Vault, VaultError
+from .vault import AIREAD_DIR, Vault, VaultConflictError, VaultError, compute_version_token
 
 
 BOOKMARK_SCHEMA = "airead.bookmarks.v1"
@@ -62,6 +62,7 @@ def empty_bookmark_data(vault: Vault, rel_path: str) -> dict:
         "bookmark_schema": BOOKMARK_SCHEMA,
         "doc": source_rel,
         "doc_sha": doc_sha(source),
+        "version_token": compute_version_token(source),
         "bookmarks": [],
     }
 
@@ -87,6 +88,13 @@ def read_bookmark_data(vault: Vault, rel_path: str) -> dict:
         raise VaultError(f"Bookmark file does not match document: {rel_path}")
     if not isinstance(data.get("bookmarks"), list):
         raise VaultError(f"Invalid bookmark list: {rel_path}")
+
+    source = bookmark_document_path(vault, rel_path)
+    current_token = compute_version_token(source)
+    data["version_token"] = current_token
+    for item in data["bookmarks"]:
+        if not item.get("document_version"):
+            item["document_version"] = current_token
     return data
 
 
@@ -95,6 +103,7 @@ def bookmark_result(data: dict) -> BookmarkListResult:
         bookmark_schema=str(data.get("bookmark_schema", BOOKMARK_SCHEMA)),
         doc=str(data.get("doc", "")),
         doc_sha=str(data.get("doc_sha", "")),
+        version_token=str(data.get("version_token", "")),
         bookmarks=[Bookmark(**item) for item in data.get("bookmarks", [])],
     )
 
@@ -104,6 +113,7 @@ def write_bookmark_data(vault: Vault, rel_path: str, data: dict) -> BookmarkList
     data["doc"] = source.relative_to(vault.root).as_posix()
     data["doc_sha"] = doc_sha(source)
     data["bookmark_schema"] = BOOKMARK_SCHEMA
+    data["version_token"] = compute_version_token(source)
     data["bookmarks"] = [Bookmark(**item).model_dump(mode="json") for item in data.get("bookmarks", [])]
     path = bookmarks_path_for(vault, rel_path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -129,6 +139,9 @@ def create_bookmark(vault: Vault, request: BookmarkCreateRequest) -> BookmarkLis
     validate_create_request(request)
     source = bookmark_document_path(vault, request.path)
     rel_path = source.relative_to(vault.root).as_posix()
+    current_token = compute_version_token(source)
+    if request.document_version is not None and request.document_version != current_token:
+        raise VaultConflictError(current_token, current_token, "bookmark_version_mismatch")
     data = read_bookmark_data(vault, rel_path)
     now = utc_timestamp()
     bookmark = Bookmark(
@@ -145,6 +158,7 @@ def create_bookmark(vault: Vault, request: BookmarkCreateRequest) -> BookmarkLis
         heading_title=request.heading_title,
         created_at=now,
         updated_at=now,
+        document_version=current_token,
     )
     data["bookmarks"] = [*data.get("bookmarks", []), bookmark.model_dump(mode="json")]
     return write_bookmark_data(vault, rel_path, data)
@@ -155,6 +169,10 @@ def patch_bookmark(vault: Vault, rel_path: str, bookmark_id: str, request: Bookm
     if not message:
         raise VaultError("Bookmark message is required")
     color = normalize_color(request.color) if request.color is not None else None
+    source = bookmark_document_path(vault, rel_path)
+    current_token = compute_version_token(source)
+    if request.document_version is not None and request.document_version != current_token:
+        raise VaultConflictError(current_token, current_token, "bookmark_version_mismatch")
     data = read_bookmark_data(vault, rel_path)
     updated = False
     bookmarks: list[dict] = []
@@ -165,6 +183,7 @@ def patch_bookmark(vault: Vault, rel_path: str, bookmark_id: str, request: Bookm
             if color is not None:
                 bookmark.color = color
             bookmark.updated_at = utc_timestamp()
+            bookmark.document_version = current_token
             updated = True
         bookmarks.append(bookmark.model_dump(mode="json"))
     if not updated:
@@ -173,7 +192,11 @@ def patch_bookmark(vault: Vault, rel_path: str, bookmark_id: str, request: Bookm
     return write_bookmark_data(vault, rel_path, data)
 
 
-def delete_bookmark(vault: Vault, rel_path: str, bookmark_id: str) -> BookmarkListResult:
+def delete_bookmark(vault: Vault, rel_path: str, bookmark_id: str, document_version: str | None = None) -> BookmarkListResult:
+    source = bookmark_document_path(vault, rel_path)
+    current_token = compute_version_token(source)
+    if document_version is not None and document_version != current_token:
+        raise VaultConflictError(current_token, current_token, "bookmark_version_mismatch")
     data = read_bookmark_data(vault, rel_path)
     bookmarks = [Bookmark(**item).model_dump(mode="json") for item in data.get("bookmarks", []) if item.get("id") != bookmark_id]
     if len(bookmarks) == len(data.get("bookmarks", [])):

@@ -44,6 +44,9 @@ comparing, annotating, and asking about local docs feel resumable and direct.
 - [x] Keep saved annotation/bookmark highlights visible across scrolling and
   file switches, while clearing unsaved temporary selection highlights when the
   user clicks away.
+- [ ] Edit Markdown/text vault files in a separate Editor workspace
+  (CodeMirror 6); the Reader remains read-only as a stated invariant
+  (ADR-005).
 
 ### Should Have
 
@@ -58,8 +61,10 @@ comparing, annotating, and asking about local docs feel resumable and direct.
 
 - [ ] Hosted authentication or cloud sync.
 - [ ] Direct provider API keys in the browser.
-- [ ] Editing source documents inside the app.
-- [ ] Search, compare, annotations, or AI context for view-only formats.
+- ~~Editing source documents inside the app.~~ *(Retired by ADR-005; Markdown/text editing moves to a separate Editor workspace. The Reader itself stays read-only.)*
+- [ ] Editing view-only formats (PDF/DOCX/XLSX/CSV/HTML) — these remain
+  view-only permanently.
+- ~~Search, compare, annotations, or AI context for view-only formats.~~ *(Retired by ADR-004; available behind `[docling]`, `[ocr]`, and `[markitdown]` optional extras.)*
 
 ## 5. Success Metrics
 

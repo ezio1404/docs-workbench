@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$ROOT_DIR"
+
+WEB_HOST="${WEB_HOST:-127.0.0.1}"
+WEB_PREVIEW_PORT="${WEB_PREVIEW_PORT:-4173}"
+
+if ! command -v pnpm >/dev/null 2>&1; then
+  echo "pnpm is required for the React preview build. Install pnpm, then rerun this launcher." >&2
+  exit 1
+fi
+
+echo "Building Docs Workbench web app..."
+pnpm --dir apps/web run build
+
+echo "Docs Workbench Web preview: http://${WEB_HOST}:${WEB_PREVIEW_PORT}"
+exec pnpm --dir apps/web exec vite preview --host "$WEB_HOST" --port "$WEB_PREVIEW_PORT" "$@"

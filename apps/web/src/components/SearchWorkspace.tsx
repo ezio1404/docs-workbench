@@ -1,25 +1,40 @@
-import { ExternalLink, FileText, Folder, FolderOpen, Pencil, Search, X } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { ChevronLeft, ChevronRight, ExternalLink, FileText, Files, Folder, FolderOpen, Pencil, Search, X } from "lucide-react";
+import { useMemo, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import type { SearchScopeMode } from "@/features/search/SearchProvider";
 import type { DocumentSummary, SearchMatch } from "@/lib/api";
-import { type CurrentSubject, rendererLabel } from "@/lib/workbench";
+import { compactChipText, type CurrentSubject, rendererLabel } from "@/lib/workbench";
 import { cn } from "@/lib/utils";
 
 type SearchWorkspaceProps = {
   disabled: boolean;
   documents: DocumentSummary[];
+  extensionFilter: string;
   isSearching: boolean;
+  kindFilter: string;
+  limit: number;
+  offset: number;
   query: string;
   results: SearchMatch[];
+  savedSetPaths: string[];
+  scopeMode: SearchScopeMode;
   scopeSubject: CurrentSubject | null;
+  sourceFilter: string;
+  total: number;
   onClearScope: () => void;
+  onExtensionFilterChange: (value: string) => void;
+  onKindFilterChange: (value: string) => void;
+  onLimitChange: (value: number) => void;
   onOpenMatch: (match: SearchMatch) => void;
   onOpenFile: (path: string) => void;
+  onPageChange: (offset: number) => void;
   onQueryChange: (query: string) => void;
   onRevealDocument: (path: string) => void;
   onSearch: () => void;
+  onScopeModeChange: (mode: SearchScopeMode) => void;
+  onSourceFilterChange: (value: string) => void;
 };
 
 function highlightedSnippet(match: SearchMatch) {
@@ -34,7 +49,7 @@ function highlightedSnippet(match: SearchMatch) {
     if (start > cursor) parts.push(<span key={`text-${index}`}>{snippet.slice(cursor, start)}</span>);
     if (end > start) {
       parts.push(
-        <mark key={`hit-${index}`} className="rounded bg-yellow-200 px-0.5 text-yellow-950 dark:bg-yellow-500/35 dark:text-yellow-100">
+        <mark key={`hit-${index}`} className="rounded bg-amber-300 px-0.5 text-zinc-950 ring-1 ring-orange-600/55 dark:bg-amber-300 dark:text-zinc-950">
           {snippet.slice(start, end)}
         </mark>,
       );
@@ -51,51 +66,74 @@ function matchKindLabel(kind: string) {
   return "Body";
 }
 
+function scopeModeLabel(mode: SearchScopeMode) {
+  if (mode === "folder") return "Current folder";
+  if (mode === "document") return "Current doc";
+  if (mode === "saved-set") return "Saved set";
+  return "Vault";
+}
+
 export function SearchWorkspace({
   disabled,
   documents,
+  extensionFilter,
   isSearching,
+  kindFilter,
+  limit,
+  offset,
   query,
   results,
+  savedSetPaths,
+  scopeMode,
   scopeSubject,
+  sourceFilter,
+  total,
   onClearScope,
+  onExtensionFilterChange,
+  onKindFilterChange,
+  onLimitChange,
   onOpenMatch,
   onOpenFile,
+  onPageChange,
   onQueryChange,
   onRevealDocument,
   onSearch,
+  onScopeModeChange,
+  onSourceFilterChange,
 }: SearchWorkspaceProps) {
-  const [sourceFilter, setSourceFilter] = useState("all");
-  const [extensionFilter, setExtensionFilter] = useState("all");
-  const [kindFilter, setKindFilter] = useState("all");
+  const savedSet = useMemo(() => new Set(savedSetPaths), [savedSetPaths]);
+  const scopeAvailable = {
+    vault: true,
+    folder: Boolean(scopeSubject),
+    document: Boolean(scopeSubject),
+    "saved-set": savedSet.size > 0,
+  } satisfies Record<SearchScopeMode, boolean>;
+  const effectiveScopeMode: SearchScopeMode = scopeAvailable[scopeMode] ? scopeMode : "vault";
 
   const sourceOptions = useMemo(() => ["all", ...Array.from(new Set(documents.map((document) => document.source))).sort()], [documents]);
   const extensionOptions = useMemo(
     () => ["all", ...Array.from(new Set(documents.map((document) => document.extension))).sort()],
     [documents],
   );
-  const kindOptions = useMemo(() => ["all", ...Array.from(new Set(results.map((result) => result.match_kind))).sort()], [results]);
+  const kindOptions = ["all", "title", "heading", "body"];
   const documentsByPath = useMemo(() => Object.fromEntries(documents.map((document) => [document.path, document])), [documents]);
-
-  const filteredResults = results.filter((result) => {
-    const document = documentsByPath[result.path];
-    if (scopeSubject && result.path !== scopeSubject.path) return false;
-    if (sourceFilter !== "all" && result.source !== sourceFilter) return false;
-    if (extensionFilter !== "all" && document?.extension !== extensionFilter) return false;
-    if (kindFilter !== "all" && result.match_kind !== kindFilter) return false;
-    return true;
-  });
+  const pageStart = total === 0 ? 0 : offset + 1;
+  const pageEnd = Math.min(offset + results.length, total);
+  const currentPage = total === 0 ? 0 : Math.floor(offset / limit) + 1;
+  const pageCount = Math.max(1, Math.ceil(total / limit));
+  const hasPreviousPage = offset > 0;
+  const hasNextPage = offset + results.length < total;
 
   return (
-    <div className="mx-auto flex min-h-full max-w-5xl flex-col gap-4">
+    <div className="flex min-h-full w-full flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="truncate text-lg font-semibold">Search</h1>
           <p className="truncate text-sm text-muted-foreground">
-            {results.length > 0 ? `${filteredResults.length} of ${results.length} ranked matches` : "Search text-capable documents in this vault."}
+            {total > 0 ? `${pageStart}-${pageEnd} of ${total} ranked matches` : "Search text-capable documents in this vault."}
           </p>
         </div>
-        <div className="flex min-w-[280px] flex-1 items-center gap-2 sm:max-w-xl">
+        <div className="flex min-w-[280px] flex-1 items-center gap-2">
           <Input
             className="min-w-0"
             placeholder="Search loaded docs"
@@ -114,12 +152,12 @@ export function SearchWorkspace({
 
       {scopeSubject && (
         <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/35 p-2 text-xs text-muted-foreground">
-          <span className="font-semibold uppercase">Scope</span>
-          <span className="inline-flex max-w-[260px] items-center gap-1 truncate rounded-full border bg-background px-2.5 py-1 font-medium text-foreground">
+          <span className="font-semibold uppercase">Context</span>
+          <span className="inline-flex max-w-[240px] items-center gap-1 truncate rounded-full border bg-background px-2.5 py-1 font-medium text-foreground">
             <FileText className="h-3.5 w-3.5 shrink-0 text-primary" />
             <span className="truncate">{scopeSubject.name}</span>
           </span>
-          <span className="inline-flex max-w-[260px] items-center gap-1 truncate rounded-full border bg-background px-2.5 py-1">
+          <span className="inline-flex max-w-[240px] items-center gap-1 truncate rounded-full border bg-background px-2.5 py-1">
             <Folder className="h-3.5 w-3.5 shrink-0" />
             <span className="truncate">
               {scopeSubject.source === "." ? "root" : scopeSubject.source}
@@ -133,8 +171,41 @@ export function SearchWorkspace({
         </div>
       )}
 
+      <div className="flex flex-wrap gap-2 rounded-md border bg-background p-2" role="group" aria-label="Search scope">
+        {(["vault", "folder", "document", "saved-set"] as SearchScopeMode[]).map((mode) => {
+          const active = effectiveScopeMode === mode;
+          const disabledScope = !scopeAvailable[mode];
+          const Icon = mode === "folder" ? Folder : mode === "document" ? FileText : mode === "saved-set" ? Files : Search;
+          const detail =
+            mode === "folder" && scopeSubject
+              ? compactChipText(scopeSubject.folder === "." ? "root" : scopeSubject.folder, 42)
+              : mode === "document" && scopeSubject
+                ? compactChipText(scopeSubject.name, 42)
+                : mode === "saved-set" && savedSet.size > 0
+                  ? `${savedSet.size} files`
+                  : "";
+          return (
+            <Button
+              key={mode}
+              variant={active ? "default" : "secondary"}
+              disabled={disabledScope}
+              title={detail ? `${scopeModeLabel(mode)}: ${detail}` : scopeModeLabel(mode)}
+              onClick={() => onScopeModeChange(mode)}
+            >
+              <Icon className="h-4 w-4" />
+              {scopeModeLabel(mode)}
+              {detail && <span className="max-w-[120px] truncate text-xs opacity-80">{detail}</span>}
+            </Button>
+          );
+        })}
+      </div>
+
       <div className="flex flex-wrap gap-2 rounded-md border bg-background p-2">
-        <select className="h-9 rounded-md border bg-background px-3 text-sm" value={sourceFilter} onChange={(event) => setSourceFilter(event.target.value)}>
+        <select
+          className="h-9 rounded-md border bg-background px-3 text-sm"
+          value={sourceFilter}
+          onChange={(event) => onSourceFilterChange(event.target.value)}
+        >
           {sourceOptions.map((source) => (
             <option key={source} value={source}>
               {source === "all" ? "All sources" : source === "." ? "root" : source}
@@ -144,7 +215,7 @@ export function SearchWorkspace({
         <select
           className="h-9 rounded-md border bg-background px-3 text-sm"
           value={extensionFilter}
-          onChange={(event) => setExtensionFilter(event.target.value)}
+          onChange={(event) => onExtensionFilterChange(event.target.value)}
         >
           {extensionOptions.map((extension) => (
             <option key={extension} value={extension}>
@@ -152,17 +223,46 @@ export function SearchWorkspace({
             </option>
           ))}
         </select>
-        <select className="h-9 rounded-md border bg-background px-3 text-sm" value={kindFilter} onChange={(event) => setKindFilter(event.target.value)}>
+        <select className="h-9 rounded-md border bg-background px-3 text-sm" value={kindFilter} onChange={(event) => onKindFilterChange(event.target.value)}>
           {kindOptions.map((kind) => (
             <option key={kind} value={kind}>
               {kind === "all" ? "All match kinds" : matchKindLabel(kind)}
             </option>
           ))}
         </select>
+        <select
+          className="h-9 rounded-md border bg-background px-3 text-sm"
+          value={String(limit)}
+          onChange={(event) => onLimitChange(Number(event.target.value))}
+        >
+          {[25, 50, 100, 200].map((size) => (
+            <option key={size} value={size}>
+              {size} per page
+            </option>
+          ))}
+        </select>
       </div>
 
+      {total > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-background p-2 text-sm">
+          <span className="text-muted-foreground">
+            Page {currentPage} of {pageCount}
+          </span>
+          <div className="flex items-center gap-2">
+            <Button variant="secondary" size="sm" disabled={!hasPreviousPage || isSearching} onClick={() => onPageChange(Math.max(0, offset - limit))}>
+              <ChevronLeft className="h-4 w-4" />
+              Previous
+            </Button>
+            <Button variant="secondary" size="sm" disabled={!hasNextPage || isSearching} onClick={() => onPageChange(offset + limit)}>
+              Next
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      )}
+
       <div className="space-y-2">
-        {filteredResults.map((match) => {
+        {results.map((match) => {
           const document = documentsByPath[match.path];
           return (
             <article key={`${match.path}-${match.line}-${match.match_kind}-${match.score}`} className="rounded-md border bg-background p-3">
@@ -199,14 +299,14 @@ export function SearchWorkspace({
             </article>
           );
         })}
-        {results.length === 0 && (
+        {total === 0 && (
           <div className="flex min-h-[280px] items-center justify-center rounded-lg border border-dashed bg-muted/25 p-8 text-center text-sm text-muted-foreground">
             {disabled ? "Scan a vault before searching." : "Run a search to see ranked title, heading, and body matches."}
           </div>
         )}
-        {results.length > 0 && filteredResults.length === 0 && (
+        {total > 0 && results.length === 0 && (
           <div className="rounded-md border border-dashed bg-muted/25 p-6 text-center text-sm text-muted-foreground">
-            No matches remain after filters.
+            No matches on this page.
           </div>
         )}
       </div>

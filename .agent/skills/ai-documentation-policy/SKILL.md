@@ -42,7 +42,8 @@ and the linked `.claude`, `.codex`, `.cursor`, and `.gemini` skill folders.
 | Multi-session continuation details | `ai_docs/handoffs/` |
 | Major refactor | `ai_docs/refactors/` |
 | Performance investigation | `ai_docs/performance/` |
-| Formal review | `ai_docs/reviews/` |
+| Formal AI opinion or critique | `ai_docs/reviews/` |
+| Subagent validation pack | `ai_docs/validation-YYYY-MM-DD/` |
 | Completed workflow narrative | `ai_docs/case-studies/` |
 | Workstream status | `ai_docs/____Tracking/implementation-ledger.md` |
 | Lightweight decision | `DECISIONS.md` |

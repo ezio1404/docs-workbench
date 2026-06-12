@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import difflib
+import hashlib
 import os
 import re
 from dataclasses import dataclass
@@ -14,6 +15,7 @@ from .file_parsers import (
     VIEW_ONLY_DOC_EXTENSIONS,
     FileParseResult,
     detect_renderer,
+    extract_wikilink_targets,
     has_obsidian_syntax,
     parse_headings,
     parser_for,
@@ -31,6 +33,7 @@ from .models import (
     ScanResult,
     SearchHighlight,
     SearchMatch,
+    SearchResultPage,
 )
 
 
@@ -76,6 +79,27 @@ TITLE_ACRONYMS = ("AI", "API", "OCR", "RAG", "PDF", "CSV", "JSON", "UI", "UX", "
 
 class VaultError(ValueError):
     """Raised when a requested local path cannot be resolved safely."""
+
+
+class VaultConflictError(Exception):
+    def __init__(self, current_version_token: str, current_etag: str, conflict_kind: str) -> None:
+        super().__init__(f"Version conflict: {conflict_kind}")
+        self.current_version_token = current_version_token
+        self.current_etag = current_etag
+        self.conflict_kind = conflict_kind
+
+
+def compute_version_token(path: Path) -> str:
+    stat = path.stat()
+    suffix = path.suffix.lower()
+    if suffix == ".md":
+        parser_name = "markdown"
+    elif suffix == ".txt":
+        parser_name = "text"
+    else:
+        parser_name = "default"
+    raw = f"{stat.st_mtime_ns}:{stat.st_size}:{parser_name}:1"
+    return hashlib.sha256(raw.encode()).hexdigest()[:16]
 
 
 def source_for(rel_path: str) -> str:
@@ -285,6 +309,52 @@ def frontmatter_scalars(frontmatter: str) -> dict[str, str]:
             continue
         fields[match.group(1)] = clean_frontmatter_scalar(match.group(2))
     return fields
+
+
+FRONTMATTER_LIST_ITEM_RE = re.compile(r"^\s*-\s+(.+)$")
+
+
+def frontmatter_list_field(frontmatter: str, key: str) -> list[str]:
+    """Return list values for a YAML frontmatter field.
+
+    Handles three common YAML forms:
+      key: val1, val2          (scalar, comma-separated)
+      key: [val1, val2]        (inline array)
+      key:\n  - val1\n  - val2 (block sequence)
+    """
+    lines = frontmatter.splitlines()
+    in_block = False
+    result: list[str] = []
+    key_prefix = f"{key}:"
+    for line in lines:
+        stripped = line.strip()
+        if in_block:
+            m = FRONTMATTER_LIST_ITEM_RE.match(line)
+            if m:
+                result.append(m.group(1).strip())
+                continue
+            in_block = False
+        if stripped.startswith(key_prefix):
+            raw = stripped[len(key_prefix):].strip()
+            if not raw:
+                in_block = True
+                continue
+            if raw.startswith("[") and raw.endswith("]"):
+                for item in raw[1:-1].split(","):
+                    v = item.strip().strip("'\"")
+                    if v:
+                        result.append(v)
+            else:
+                for item in raw.split(","):
+                    v = item.strip().strip("'\"")
+                    if v:
+                        result.append(v)
+    return result
+
+
+def frontmatter_scalar_field(frontmatter: str, key: str) -> str | None:
+    """Return single scalar value for a frontmatter key, or None."""
+    return frontmatter_scalars(frontmatter).get(key)
 
 
 def pagination_metadata(frontmatter: str) -> dict[str, str | bool | None]:
@@ -558,11 +628,16 @@ class Vault:
 
     def safe_path(self, rel_path: str, extensions: set[str] | None = None) -> Path:
         clean = str(rel_path).strip().replace("\\", "/").lstrip("/")
+        if "\x00" in clean:
+            raise VaultError("Path contains null bytes")
         if not clean:
             raise VaultError("Path is required")
         if is_airead_path(clean):
             raise VaultError(".airead sidecar files are not reader documents")
-        resolved = (self.root / clean).resolve()
+        try:
+            resolved = (self.root / clean).resolve()
+        except (ValueError, OSError) as exc:
+            raise VaultError(f"Path is invalid: {rel_path}") from exc
         try:
             resolved.relative_to(self.root)
         except ValueError as exc:
@@ -596,7 +671,12 @@ class Vault:
         return self.safe_path(rel_path, SUPPORTED_DOC_EXTENSIONS)
 
     def scan(self) -> ScanResult:
-        return scan_cached(str(self.root), scan_fingerprint(self.root))
+        fingerprint = scan_fingerprint(self.root)
+        result = scan_cached(str(self.root), fingerprint)
+        from .search_index import get_search_index
+
+        get_search_index(self.root)
+        return result
 
     def read(self, rel_path: str) -> ReadResult:
         path = self.safe_path(rel_path, SUPPORTED_DOC_EXTENSIONS)
@@ -616,51 +696,41 @@ class Vault:
             headings=summary.headings,
             line_count=summary.line_count,
             pagination=summary.pagination,
+            version_token=compute_version_token(path),
         )
 
     def search(self, query: str) -> list[SearchMatch]:
-        needle = query.strip()
-        if not needle:
-            raise VaultError("Search query is required")
-        needle_lower = needle.lower()
-        matches: list[SearchMatch] = []
-        for summary in self.scan().documents:
-            if summary.extension not in TEXT_DOC_EXTENSIONS:
-                continue
-            path = self.safe_path(summary.path, TEXT_DOC_EXTENSIONS)
-            parsed = self.parse_document(path)
-            title = search_title_for(summary, parsed)
-            if needle_lower in title.lower():
-                heading = summary.headings[0] if summary.headings else None
-                matches.append(
-                    search_match(
-                        summary=summary,
-                        needle=needle,
-                        line=heading.line if heading else 1,
-                        heading=heading,
-                        text=title,
-                        match_kind="title",
-                    )
-                )
+        from .search_index import search_vault
 
-            headings_by_line = {heading.line: heading for heading in summary.headings}
-            for line_number, line in enumerate(parsed.raw_content.splitlines(), start=1):
-                heading = headings_by_line.get(line_number) or nearest_heading(summary.headings, line_number)
-                if line_number in headings_by_line:
-                    heading = headings_by_line[line_number]
-                if needle_lower in line.lower():
-                    match_kind = "heading" if line_number in headings_by_line else "body"
-                    matches.append(
-                        search_match(
-                            summary=summary,
-                            needle=needle,
-                            line=line_number,
-                            heading=heading,
-                            text=line,
-                            match_kind=match_kind,
-                        )
-                    )
-        return sorted(matches, key=lambda match: (-match.score, match.path, match.line, match.match_kind))
+        return search_vault(self, query)
+
+    def search_page(
+        self,
+        query: str,
+        *,
+        limit: int,
+        offset: int,
+        scope_path: str | None = None,
+        scope_folder: str | None = None,
+        paths: list[str] | None = None,
+        source: str | None = None,
+        extension: str | None = None,
+        match_kind: str | None = None,
+    ) -> SearchResultPage:
+        from .search_index import search_vault_page
+
+        return search_vault_page(
+            self,
+            query,
+            limit=limit,
+            offset=offset,
+            scope_path=scope_path,
+            scope_folder=scope_folder,
+            paths=paths,
+            source=source,
+            extension=extension,
+            match_kind=match_kind,
+        )
 
     def compare_pane(self, summary: DocumentSummary) -> ComparePane:
         parsed = self.parse_document(self.safe_path(summary.path, TEXT_DOC_EXTENSIONS))
@@ -769,3 +839,88 @@ class Vault:
             eligible_count=len(panes),
             content=self.render_compare_content(panes, mode),
         )
+
+    def tag_index(self) -> dict[str, list[str]]:
+        """Return mapping of tag → sorted list of document paths across the vault."""
+        fingerprint = scan_fingerprint(self.root)
+        index: dict[str, list[str]] = {}
+        for rel_path, mtime_ns, size in fingerprint:
+            path = self.root / rel_path
+            if path.suffix.lower() not in SUPPORTED_DOC_EXTENSIONS:
+                continue
+            parsed = parse_document_cached(str(path), mtime_ns, size)
+            for tag in frontmatter_list_field(parsed.frontmatter, "tags"):
+                tag_norm = tag.lower()
+                index.setdefault(tag_norm, []).append(rel_path)
+        for paths in index.values():
+            paths.sort()
+        return index
+
+    def frontmatter_field_values(self, field: str) -> dict[str, list[str]]:
+        """Return mapping of value → sorted list of document paths for a scalar frontmatter field."""
+        fingerprint = scan_fingerprint(self.root)
+        index: dict[str, list[str]] = {}
+        for rel_path, mtime_ns, size in fingerprint:
+            path = self.root / rel_path
+            if path.suffix.lower() not in SUPPORTED_DOC_EXTENSIONS:
+                continue
+            parsed = parse_document_cached(str(path), mtime_ns, size)
+            value = frontmatter_scalar_field(parsed.frontmatter, field)
+            if value:
+                index.setdefault(value, []).append(rel_path)
+        for paths in index.values():
+            paths.sort()
+        return index
+
+    def resolve_wikilink(self, link_target: str, *, from_path: str | None = None) -> str | None:
+        """Resolve an Obsidian wiki-link target to a vault-relative path.
+
+        Uses Obsidian's shortest-unique-path rule:
+        - Strip extension from the target (if present).
+        - Find all documents whose filename stem matches (case-insensitive).
+        - If ``from_path`` is given, prefer a match in the same folder.
+        - Among remaining candidates, return the one with the fewest path
+          components (shortest unique path). Tie-break alphabetically.
+        - Return ``None`` if no match.
+        """
+        fingerprint = scan_fingerprint(self.root)
+        stem_target = Path(link_target).stem.lower()
+        candidates: list[str] = [
+            rel_path
+            for rel_path, _, _ in fingerprint
+            if Path(rel_path).stem.lower() == stem_target
+            and Path(rel_path).suffix.lower() in TEXT_DOC_EXTENSIONS
+        ]
+        if not candidates:
+            return None
+        if len(candidates) == 1:
+            return candidates[0]
+        if from_path:
+            from_dir = str(Path(from_path).parent)
+            same_folder = [c for c in candidates if str(Path(c).parent) == from_dir]
+            if len(same_folder) == 1:
+                return same_folder[0]
+        return sorted(candidates, key=lambda p: (len(Path(p).parts), p))[0]
+
+    def backlink_index(self) -> dict[str, list[str]]:
+        """Return mapping of resolved document path → sorted list of paths that link to it."""
+        fingerprint = scan_fingerprint(self.root)
+        forward: dict[str, list[str]] = {}
+        for rel_path, mtime_ns, size in fingerprint:
+            path = self.root / rel_path
+            if path.suffix.lower() not in TEXT_DOC_EXTENSIONS:
+                continue
+            parsed = parse_document_cached(str(path), mtime_ns, size)
+            targets = extract_wikilink_targets(parsed.content)
+            if targets:
+                forward[rel_path] = targets
+
+        reverse: dict[str, list[str]] = {}
+        for source_path, targets in forward.items():
+            for target in targets:
+                resolved = self.resolve_wikilink(target, from_path=source_path)
+                if resolved:
+                    reverse.setdefault(resolved, []).append(source_path)
+        for paths in reverse.values():
+            paths.sort()
+        return reverse

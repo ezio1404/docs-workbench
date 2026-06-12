@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from .base import FileParseResult, FileParser
-from .markdown import MarkdownParser, detect_renderer, has_obsidian_syntax, parse_headings, slugify
+from .markdown import MarkdownParser, detect_renderer, extract_wikilink_targets, has_obsidian_syntax, parse_headings, slugify
 from .text import TextParser
 from .view_only import ViewOnlyParser
 
@@ -43,6 +43,7 @@ __all__ = [
     "VIEW_ONLY_RENDERERS",
     "ViewOnlyParser",
     "detect_renderer",
+    "extract_wikilink_targets",
     "has_obsidian_syntax",
     "parse_headings",
     "parser_for",

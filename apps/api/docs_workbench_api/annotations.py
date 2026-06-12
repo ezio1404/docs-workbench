@@ -7,8 +7,8 @@ from pathlib import Path
 from uuid import uuid4
 
 from .file_parsers import TEXT_DOC_EXTENSIONS
-from .models import Annotation, AnnotationCreateRequest, AnnotationListResult, AnnotationUpdateRequest
-from .vault import AIREAD_DIR, Vault, VaultError
+from .models import Annotation, AnnotationCreateRequest, AnnotationListResult, AnnotationUpdateRequest, VaultAnnotation, VaultAnnotationListResult
+from .vault import AIREAD_DIR, Vault, VaultConflictError, VaultError, compute_version_token
 
 
 ANNOTATION_SCHEMA = "airead.annotations.v1"
@@ -54,6 +54,7 @@ def empty_annotation_data(vault: Vault, rel_path: str) -> dict:
         "annotation_schema": ANNOTATION_SCHEMA,
         "doc": source_rel,
         "doc_sha": doc_sha(source),
+        "version_token": compute_version_token(source),
         "annotations": [],
     }
 
@@ -79,6 +80,13 @@ def read_annotation_data(vault: Vault, rel_path: str) -> dict:
         raise VaultError(f"Annotation file does not match document: {rel_path}")
     if not isinstance(data.get("annotations"), list):
         raise VaultError(f"Invalid annotation list: {rel_path}")
+
+    source = annotation_document_path(vault, rel_path)
+    current_token = compute_version_token(source)
+    data["version_token"] = current_token
+    for item in data["annotations"]:
+        if not item.get("document_version"):
+            item["document_version"] = current_token
     return data
 
 
@@ -87,6 +95,7 @@ def annotation_result(data: dict) -> AnnotationListResult:
         annotation_schema=str(data.get("annotation_schema", ANNOTATION_SCHEMA)),
         doc=str(data.get("doc", "")),
         doc_sha=str(data.get("doc_sha", "")),
+        version_token=str(data.get("version_token", "")),
         annotations=[Annotation(**item) for item in data.get("annotations", [])],
     )
 
@@ -96,6 +105,7 @@ def write_annotation_data(vault: Vault, rel_path: str, data: dict) -> Annotation
     data["doc"] = source.relative_to(vault.root).as_posix()
     data["doc_sha"] = doc_sha(source)
     data["annotation_schema"] = ANNOTATION_SCHEMA
+    data["version_token"] = compute_version_token(source)
     data["annotations"] = [Annotation(**item).model_dump(mode="json") for item in data.get("annotations", [])]
     path = annotations_path_for(vault, rel_path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -112,6 +122,33 @@ def validate_offsets(request: AnnotationCreateRequest) -> None:
         raise VaultError("Annotation comment is required")
 
 
+def read_vault_annotations(vault: Vault, paths: list[str] | None = None) -> VaultAnnotationListResult:
+    """Return all annotations across the vault, optionally filtered to given doc paths."""
+    root = annotations_root(vault)
+    if not root.exists():
+        return VaultAnnotationListResult(total=0, items=[])
+    path_set = set(paths) if paths is not None else None
+    items: list[VaultAnnotation] = []
+    for sidecar in sorted(root.rglob("*.annotations.json")):
+        try:
+            data = json.loads(sidecar.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            continue
+        if not isinstance(data, dict):
+            continue
+        if data.get("annotation_schema") != ANNOTATION_SCHEMA:
+            continue
+        doc = data.get("doc", "")
+        if path_set is not None and doc not in path_set:
+            continue
+        for raw in data.get("annotations", []):
+            try:
+                items.append(VaultAnnotation(doc=doc, annotation=Annotation(**raw)))
+            except Exception:
+                continue
+    return VaultAnnotationListResult(total=len(items), items=items)
+
+
 def read_annotations(vault: Vault, rel_path: str) -> AnnotationListResult:
     return annotation_result(read_annotation_data(vault, rel_path))
 
@@ -120,6 +157,9 @@ def create_annotation(vault: Vault, request: AnnotationCreateRequest) -> Annotat
     validate_offsets(request)
     source = annotation_document_path(vault, request.path)
     rel_path = source.relative_to(vault.root).as_posix()
+    current_token = compute_version_token(source)
+    if request.document_version is not None and request.document_version != current_token:
+        raise VaultConflictError(current_token, current_token, "annotation_version_mismatch")
     data = read_annotation_data(vault, rel_path)
     now = utc_timestamp()
     annotation = Annotation(
@@ -136,12 +176,17 @@ def create_annotation(vault: Vault, request: AnnotationCreateRequest) -> Annotat
         created_at=now,
         updated_at=now,
         resolved=False,
+        document_version=current_token,
     )
     data["annotations"] = [*data.get("annotations", []), annotation.model_dump(mode="json")]
     return write_annotation_data(vault, rel_path, data)
 
 
 def patch_annotation(vault: Vault, rel_path: str, annotation_id: str, request: AnnotationUpdateRequest) -> AnnotationListResult:
+    source = annotation_document_path(vault, rel_path)
+    current_token = compute_version_token(source)
+    if request.document_version is not None and request.document_version != current_token:
+        raise VaultConflictError(current_token, current_token, "annotation_version_mismatch")
     data = read_annotation_data(vault, rel_path)
     updated = False
     annotations: list[dict] = []
@@ -156,6 +201,7 @@ def patch_annotation(vault: Vault, rel_path: str, annotation_id: str, request: A
             if request.resolved is not None:
                 annotation.resolved = request.resolved
             annotation.updated_at = utc_timestamp()
+            annotation.document_version = current_token
             updated = True
         annotations.append(annotation.model_dump(mode="json"))
     if not updated:
@@ -164,7 +210,11 @@ def patch_annotation(vault: Vault, rel_path: str, annotation_id: str, request: A
     return write_annotation_data(vault, rel_path, data)
 
 
-def delete_annotation(vault: Vault, rel_path: str, annotation_id: str) -> AnnotationListResult:
+def delete_annotation(vault: Vault, rel_path: str, annotation_id: str, document_version: str | None = None) -> AnnotationListResult:
+    source = annotation_document_path(vault, rel_path)
+    current_token = compute_version_token(source)
+    if document_version is not None and document_version != current_token:
+        raise VaultConflictError(current_token, current_token, "annotation_version_mismatch")
     data = read_annotation_data(vault, rel_path)
     annotations = [Annotation(**item).model_dump(mode="json") for item in data.get("annotations", []) if item.get("id") != annotation_id]
     if len(annotations) == len(data.get("annotations", [])):

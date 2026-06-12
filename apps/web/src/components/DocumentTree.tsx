@@ -1,4 +1,5 @@
 import { ChevronDown, ChevronRight, FileCode2, FileSpreadsheet, FileText, FileType2, Folder, Minus, Plus } from "lucide-react";
+import { useLayoutEffect, useMemo } from "react";
 
 import { DocumentTypePill } from "@/components/DocumentTypePill";
 import type { TreeNode } from "@/lib/workbench";
@@ -12,9 +13,28 @@ function DocumentIcon({ renderer }: { renderer?: string }) {
   return <FileText className="mt-0.5 h-4 w-4 shrink-0" />;
 }
 
-function nodeContainsPath(node: TreeNode, path: string): boolean {
-  if (node.path === path) return true;
-  return node.children.some((child) => nodeContainsPath(child, path));
+function markTreeDocumentActive(button: HTMLButtonElement) {
+  document.querySelectorAll<HTMLElement>('[data-tree-document-active="true"]').forEach((activeButton) => {
+    if (activeButton !== button) activeButton.removeAttribute("data-tree-document-active");
+  });
+  button.setAttribute("data-tree-document-active", "true");
+}
+
+function collectActiveAncestorKeys(nodes: TreeNode[], currentPath: string, parentKey: string, keys: Set<string>): boolean {
+  let containsPath = false;
+  nodes.forEach((node) => {
+    if (node.path === currentPath) {
+      containsPath = true;
+      return;
+    }
+    if (node.path) return;
+    const key = folderKey(parentKey, node.name);
+    if (collectActiveAncestorKeys(node.children, currentPath, key, keys)) {
+      keys.add(key);
+      containsPath = true;
+    }
+  });
+  return containsPath;
 }
 
 export function TreeItems({
@@ -25,6 +45,7 @@ export function TreeItems({
   onToggleFolder,
   onOpen,
   onPrefetch,
+  activeAncestorKeys,
 }: {
   nodes: TreeNode[];
   currentPath?: string;
@@ -33,33 +54,56 @@ export function TreeItems({
   onToggleFolder: (key: string) => void;
   onOpen: (path: string) => void;
   onPrefetch?: (path: string) => void;
+  activeAncestorKeys?: Set<string>;
 }) {
+  const activeKeys = useMemo(() => {
+    if (activeAncestorKeys) return activeAncestorKeys;
+    const keys = new Set<string>();
+    if (currentPath) collectActiveAncestorKeys(nodes, currentPath, parentKey, keys);
+    return keys;
+  }, [activeAncestorKeys, currentPath, nodes, parentKey]);
+
+  // Sync DOM data attribute to currentPath for non-click activations (URL deep link,
+  // command palette). Click-driven activation is handled imperatively in onPointerDown
+  // so the highlight commits within the click frame, before React rerenders.
+  useLayoutEffect(() => {
+    document.querySelectorAll<HTMLElement>("[data-tree-document-path]").forEach((button) => {
+      const isActive = button.getAttribute("data-tree-document-path") === currentPath;
+      if (isActive) {
+        button.setAttribute("data-tree-document-active", "true");
+      } else if (button.hasAttribute("data-tree-document-active")) {
+        button.removeAttribute("data-tree-document-active");
+      }
+    });
+  }, [currentPath]);
+
   return (
     <div className="space-y-1">
       {nodes.map((node) => {
         if (node.path) {
           const label = node.document?.display_title || node.name;
           const pathLabel = node.document?.path || node.name;
-          const active = currentPath === node.path;
           return (
             <button
               key={node.path}
-              className={cn(
-                "flex w-full min-w-0 items-start gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted",
-                active && "bg-primary text-primary-foreground hover:bg-primary",
-              )}
+              className="group flex w-full min-w-0 items-start gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted data-[tree-document-active=true]:bg-primary data-[tree-document-active=true]:text-primary-foreground data-[tree-document-active=true]:hover:bg-primary"
               title={node.document?.path || node.name}
               type="button"
-              onClick={() => onOpen(node.path as string)}
+              data-tree-document-path={node.path}
+              onClick={(event) => {
+                markTreeDocumentActive(event.currentTarget);
+                onOpen(node.path as string);
+              }}
               onFocus={() => onPrefetch?.(node.path as string)}
               onMouseEnter={() => onPrefetch?.(node.path as string)}
+              onPointerDown={(event) => markTreeDocumentActive(event.currentTarget)}
             >
               <DocumentIcon renderer={node.document?.renderer} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate">{label}</span>
                 <span className="mt-1 flex min-w-0 items-center gap-1.5">
                   {node.document && <DocumentTypePill document={node.document} />}
-                  <span className={cn("min-w-0 truncate text-xs text-muted-foreground", active && "text-white/75")}>
+                  <span className="min-w-0 truncate text-xs text-muted-foreground group-data-[tree-document-active=true]:text-white/75">
                     {pathLabel}
                   </span>
                 </span>
@@ -69,7 +113,7 @@ export function TreeItems({
         }
         const key = folderKey(parentKey, node.name);
         const isClosed = closedKeys[key];
-        const containsActivePath = Boolean(currentPath && nodeContainsPath(node, currentPath));
+        const containsActivePath = activeKeys.has(key);
         return (
           <div
             key={key}
@@ -119,6 +163,7 @@ export function TreeItems({
                   onToggleFolder={onToggleFolder}
                   onOpen={onOpen}
                   onPrefetch={onPrefetch}
+                  activeAncestorKeys={activeKeys}
                 />
               </div>
             )}

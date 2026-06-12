@@ -11,19 +11,21 @@ export type CommandPaletteItem = {
   run: () => void;
 };
 
+export type CommandPaletteProps = {
+  items: CommandPaletteItem[];
+  onClose: () => void;
+  open: boolean;
+  query: string;
+  onQueryChange: (value: string) => void;
+};
+
 export function CommandPalette({
   items,
   onClose,
   open,
   query,
   onQueryChange,
-}: {
-  items: CommandPaletteItem[];
-  onClose: () => void;
-  open: boolean;
-  query: string;
-  onQueryChange: (value: string) => void;
-}) {
+}: CommandPaletteProps) {
   if (!open) return null;
   const cleanQuery = query.trim().toLowerCase();
   const visibleItems = items
@@ -92,4 +94,3 @@ export function CommandPalette({
     </div>
   );
 }
-

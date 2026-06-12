@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import {
   createContext,
   useCallback,
@@ -8,9 +9,18 @@ import {
   type ReactNode,
 } from "react";
 
-import type { PathEntry, ScanResult, VaultFingerprintResult } from "@/lib/api";
+import { scan, type PathEntry, type ScanResult, type VaultFingerprintResult } from "@/lib/api";
+import { qk } from "@/lib/queryKeys";
 import type { ScanStatus } from "@/lib/workbench";
 import { useVaultFingerprintWatch } from "@/features/vault/useVaultFingerprintWatch";
+
+const SCAN_RESULT_STALE_TIME_MS = 30 * 1000;
+
+export type ScanRunRequest = {
+  path: string;
+  preferAiDocs: boolean;
+  fresh?: boolean;
+};
 
 type VaultState = {
   pathInput: string;
@@ -46,6 +56,7 @@ type VaultContextValue = VaultState & {
   failScan: () => void;
   finishScan: (result: ScanResult) => void;
   loadValidPaths: (paths: PathEntry[], options?: { preserveOrder?: boolean }) => void;
+  runScan: (request: ScanRunRequest) => Promise<ScanResult>;
   setChangedFileCount: (value: number) => void;
   setChangedFiles: (count: number, paths: string[] | null) => void;
   setOpeningFilePath: (path: string) => void;
@@ -142,6 +153,7 @@ function vaultReducer(state: VaultState, action: VaultAction): VaultState {
 
 export function VaultProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(vaultReducer, initialVaultState);
+  const queryClient = useQueryClient();
   const vaultFingerprintRef = useRef<VaultFingerprintResult | null>(null);
 
   useVaultFingerprintWatch({
@@ -155,6 +167,22 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     vaultFingerprintRef.current = fingerprint;
   }, []);
 
+  const runScan = useCallback(
+    async ({ path, preferAiDocs, fresh = true }: ScanRunRequest) => {
+      const scanPath = path.trim();
+      const queryKey = qk.scan.result(scanPath, preferAiDocs);
+      if (fresh) {
+        await queryClient.invalidateQueries({ queryKey, refetchType: "none" });
+      }
+      return queryClient.fetchQuery({
+        queryKey,
+        queryFn: () => scan(scanPath, preferAiDocs),
+        staleTime: SCAN_RESULT_STALE_TIME_MS,
+      });
+    },
+    [queryClient],
+  );
+
   const value = useMemo<VaultContextValue>(
     () => ({
       ...state,
@@ -163,6 +191,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
       finishScan: (result) => dispatch({ type: "scan/finished", result }),
       loadValidPaths: (paths, options = {}) =>
         dispatch({ type: "validPaths/loaded", paths, preserveOrder: Boolean(options.preserveOrder) }),
+      runScan,
       setChangedFileCount: (value) => dispatch({ type: "changedFiles/changed", count: value, paths: value > 0 ? null : [] }),
       setChangedFiles: (count, paths) => dispatch({ type: "changedFiles/changed", count, paths }),
       setOpeningFilePath: (path) => dispatch({ type: "file/openingChanged", path }),
@@ -174,7 +203,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
       setVaultFingerprint,
       setWatchRefresh: (value) => dispatch({ type: "watchRefresh/changed", value }),
     }),
-    [state, setVaultFingerprint],
+    [runScan, state, setVaultFingerprint],
   );
 
   return <VaultContext.Provider value={value}>{children}</VaultContext.Provider>;

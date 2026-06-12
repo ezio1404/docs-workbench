@@ -1,8 +1,11 @@
+import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useMemo, useReducer, useRef, type ReactNode } from "react";
 
 import { type Annotation, type Bookmark, type ReadResult } from "@/lib/api";
 import { useReaderResourceCache } from "@/features/reader-cache/ReaderResourceCacheProvider";
 import { emitReaderPerf } from "@/features/reader-cache/readerPerf";
+import { clearMarksQueries } from "@/features/reader-cache/readerSidecarQueryBridge";
+import { qk } from "@/lib/queryKeys";
 import { isTextContextDocument } from "@/lib/workbench";
 import type { ReaderSelection } from "@/components/ReaderWorkspace";
 
@@ -28,6 +31,11 @@ type MarksState = {
 type MarksCacheEntry = {
   annotations: Annotation[];
   bookmarks: Bookmark[];
+};
+
+type MarksQueryEntry = {
+  annotations?: Annotation[];
+  bookmarks?: Bookmark[];
 };
 
 type SettledMarksOutcome = {
@@ -207,6 +215,22 @@ function marksReducer(state: MarksState, action: MarksAction): MarksState {
 
 const MARKS_REQUEST_REFERRER = "marks-provider";
 
+function getMarksQueryEntry(queryClient: QueryClient, vaultId: string, path: string): MarksQueryEntry {
+  return {
+    annotations: queryClient.getQueryData<Annotation[]>(qk.reader.annotations(vaultId, path)),
+    bookmarks: queryClient.getQueryData<Bookmark[]>(qk.reader.bookmarks(vaultId, path)),
+  };
+}
+
+function writeMarksQueryEntry(queryClient: QueryClient, vaultId: string, path: string, entry: MarksQueryEntry) {
+  if (entry.annotations !== undefined) {
+    queryClient.setQueryData(qk.reader.annotations(vaultId, path), entry.annotations);
+  }
+  if (entry.bookmarks !== undefined) {
+    queryClient.setQueryData(qk.reader.bookmarks(vaultId, path), entry.bookmarks);
+  }
+}
+
 export function MarksProvider({
   activeDocument,
   children,
@@ -217,6 +241,7 @@ export function MarksProvider({
   vaultId: string;
 }) {
   const [state, dispatch] = useReducer(marksReducer, initialMarksState);
+  const queryClient = useQueryClient();
   const readerCache = useReaderResourceCache();
   const marksRequestRef = useRef<{ id: number; path: string; vaultId: string } | null>(null);
   const marksRequestIdRef = useRef(0);
@@ -233,14 +258,35 @@ export function MarksProvider({
       return undefined;
     }
 
-    const cachedMarks = readerCache.getMarks(vaultId, activeDocument.path);
+    let cachedMarks = readerCache.getMarks(vaultId, activeDocument.path);
+    const queryEntry = getMarksQueryEntry(queryClient, vaultId, activeDocument.path);
+    const missingQueryEntry = {
+      annotations: cachedMarks.annotations.hit ? undefined : queryEntry.annotations,
+      bookmarks: cachedMarks.bookmarks.hit ? undefined : queryEntry.bookmarks,
+    };
+    if (missingQueryEntry.annotations !== undefined || missingQueryEntry.bookmarks !== undefined) {
+      readerCache.setMarks(vaultId, activeDocument.path, missingQueryEntry);
+      cachedMarks = readerCache.getMarks(vaultId, activeDocument.path);
+    }
+
     if (cachedMarks.annotations.hit && cachedMarks.bookmarks.hit) {
+      writeMarksQueryEntry(queryClient, vaultId, activeDocument.path, {
+        annotations: cachedMarks.annotations.value,
+        bookmarks: cachedMarks.bookmarks.value,
+      });
       dispatch({
         type: "marks/loadSucceeded",
         annotations: cachedMarks.annotations.value,
         bookmarks: cachedMarks.bookmarks.value,
       });
       let cancelled = false;
+      emitReaderPerf({
+        kind: "sidecar_hydration_started",
+        path: activeDocument.path,
+        reason: "revalidate",
+        resource: "marks",
+        vaultId,
+      });
       readerCache
         .revalidateMarks(vaultId, activeDocument.path)
         .then((outcome) => {
@@ -255,6 +301,10 @@ export function MarksProvider({
               error: outcome.bookmarks.error ? hydrationErrorMessage(outcome.bookmarks.error, "bookmarks") : "",
             },
           };
+          writeMarksQueryEntry(queryClient, vaultId, activeDocument.path, {
+            annotations: outcome.annotations.error ? undefined : settledOutcome.annotations.data,
+            bookmarks: outcome.bookmarks.error ? undefined : settledOutcome.bookmarks.data,
+          });
           if (outcome.annotations.error) {
             emitReaderPerf({
               kind: "sidecar_hydration_error",
@@ -288,6 +338,13 @@ export function MarksProvider({
     marksRequestIdRef.current = requestId;
     marksRequestRef.current = { id: requestId, path: activeDocument.path, vaultId };
     const hydrationStartedAt = performance.now();
+    emitReaderPerf({
+      kind: "sidecar_hydration_started",
+      path: activeDocument.path,
+      reason: "load",
+      resource: "marks",
+      vaultId,
+    });
 
     readerCache
       .loadMarks(vaultId, activeDocument.path, { referrer: MARKS_REQUEST_REFERRER })
@@ -309,6 +366,10 @@ export function MarksProvider({
             error: outcome.bookmarks.error ? hydrationErrorMessage(outcome.bookmarks.error, "bookmarks") : "",
           },
         };
+        writeMarksQueryEntry(queryClient, vaultId, activeDocument.path, {
+          annotations: outcome.annotations.error ? undefined : settledOutcome.annotations.data,
+          bookmarks: outcome.bookmarks.error ? undefined : settledOutcome.bookmarks.data,
+        });
         emitReaderPerf({
           kind: "marks_hydration_ms",
           path: activeDocument.path,
@@ -348,11 +409,12 @@ export function MarksProvider({
         marksRequestRef.current = null;
       }
     };
-  }, [activeDocument?.path, activeDocument?.renderer, readerCache, vaultId]);
+  }, [activeDocument?.path, activeDocument?.renderer, queryClient, readerCache, vaultId]);
 
   const updateActiveMarksCache = (entry: Partial<MarksCacheEntry>) => {
     if (!vaultId || !activeDocument || !isTextContextDocument(activeDocument)) return;
     readerCache.setMarks(vaultId, activeDocument.path, entry);
+    writeMarksQueryEntry(queryClient, vaultId, activeDocument.path, entry);
   };
 
   const value = useMemo<MarksContextValue>(
@@ -362,6 +424,7 @@ export function MarksProvider({
       cancelPendingSelection: () => dispatch({ type: "pendingSelection/cancelled" }),
       primeMarksCache: (targetVaultId, path, entry) => {
         readerCache.setMarks(targetVaultId, path, entry);
+        writeMarksQueryEntry(queryClient, targetVaultId, path, entry);
       },
       resetMarks: () => {
         if (marksRequestRef.current) {
@@ -369,6 +432,7 @@ export function MarksProvider({
         }
         marksRequestRef.current = null;
         readerCache.clearMarks();
+        clearMarksQueries(queryClient);
         dispatch({ type: "marks/reset" });
       },
       setActiveAnnotationId: (value) => dispatch({ type: "activeAnnotationId/changed", value }),
@@ -399,7 +463,7 @@ export function MarksProvider({
         dispatch({ type: "bookmark/saveSucceeded", bookmarks, savedId });
       },
     }),
-    [activeDocument, readerCache, state, vaultId],
+    [activeDocument, queryClient, readerCache, state, vaultId],
   );
 
   return <MarksContext.Provider value={value}>{children}</MarksContext.Provider>;

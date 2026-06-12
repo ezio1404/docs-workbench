@@ -31,6 +31,9 @@ export type ReaderPerfSummary = {
   measurements: {
     clickToDocumentPaint: NumericSummary;
     coldDocumentFirstPaint: NumericSummary;
+    highlightRepaint: NumericSummary;
+    markdownDomCommit: NumericSummary;
+    markdownRender: NumericSummary;
     marksHydration: NumericSummary;
     swrDocumentRepaint: NumericSummary;
     warmCacheDocumentPaint: NumericSummary;
@@ -44,6 +47,7 @@ export type ReaderPerfSummary = {
     wasteRate: number | null;
   };
   sidecarHydrationErrors: number;
+  sidecarHydrationStarted: number;
   swr: {
     notModified: number;
     revalidated: number;
@@ -179,6 +183,9 @@ export function summarizeReaderPerf(events: ReaderPerfEvent[]): ReaderPerfSummar
     measurements: {
       clickToDocumentPaint: numericSummary(valuesFor(events, "click_to_document_paint_ms")),
       coldDocumentFirstPaint: numericSummary(valuesFor(events, "click_to_document_paint_ms", "read")),
+      highlightRepaint: numericSummary(valuesFor(events, "highlight_repaint_ms")),
+      markdownDomCommit: numericSummary(valuesFor(events, "markdown_dom_commit_ms")),
+      markdownRender: numericSummary(valuesFor(events, "markdown_render_ms")),
       marksHydration: numericSummary(valuesFor(events, "marks_hydration_ms")),
       swrDocumentRepaint: numericSummary(valuesFor(events, "click_to_document_paint_ms", "swr")),
       warmCacheDocumentPaint: numericSummary(valuesFor(events, "click_to_document_paint_ms", "cache")),
@@ -192,6 +199,7 @@ export function summarizeReaderPerf(events: ReaderPerfEvent[]): ReaderPerfSummar
       wasteRate: prefetchCompleted > 0 ? prefetchWaste / prefetchCompleted : null,
     },
     sidecarHydrationErrors: countFor(events, "sidecar_hydration_error"),
+    sidecarHydrationStarted: countFor(events, "sidecar_hydration_started"),
     swr: {
       notModified: countFor(events, "swr_not_modified"),
       revalidated: countFor(events, "swr_revalidated"),

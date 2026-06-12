@@ -4,8 +4,20 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const appShellPath = path.join(root, "apps/web/src/app/AppShell.tsx");
-const source = fs.readFileSync(appShellPath, "utf8");
+const policyPaths = [
+  "apps/web/src/app/AppShell.tsx",
+  "apps/web/src/components/AppShellHeader.tsx",
+  "apps/web/src/components/WorkspacePageTabs.tsx",
+  "apps/web/src/components/reader/ReaderPage.tsx",
+  "apps/web/src/features/reader/useReaderPrefetch.ts",
+  "apps/web/src/features/workspace/useAppShellController.ts",
+  "apps/web/src/features/workspace/useWorkspaceRouting.ts",
+  "apps/web/src/routes/routePreload.ts",
+];
+const source = policyPaths
+  .map((relativePath) => fs.readFileSync(path.join(root, relativePath), "utf8"))
+  .join("\n");
+const readerPrefetchHook = fs.readFileSync(path.join(root, "apps/web/src/features/reader/useReaderPrefetch.ts"), "utf8");
 
 const forbidden = [
   "VISIBLE_TREE_PREFETCH_LIMIT",
@@ -16,6 +28,13 @@ const forbidden = [
 ];
 
 const required = [
+  "routePreloadTargetForReaderDocument",
+  "prefetchBody: isTextContextDocument",
+  "runRoutePreload",
+  "onPrefetchPage",
+  "preloadWorkspacePage",
+  "onPrefetchAsk",
+  "onPrefetchSearch",
   '"reader-pagination"',
   '"adjacent-reader-tab"',
   '"document-tree-intent"',
@@ -37,6 +56,23 @@ for (const token of required) {
   if (!source.includes(token)) {
     failures.push(`required high-intent prefetch token is missing: ${token}`);
   }
+}
+
+const intentBranchCount = (readerPrefetchHook.match(/if \(priority === "intent"\)/g) || []).length;
+if (intentBranchCount !== 1) {
+  failures.push(`expected one intent prefetch branch, found ${intentBranchCount}`);
+}
+
+if (!readerPrefetchHook.includes('function canPrerenderMarkdown(document: Pick<DocumentSummary, "renderer">)')) {
+  failures.push("markdown prerender eligibility must be checkable from the document summary before scheduling");
+}
+
+if (!readerPrefetchHook.includes('if (!vaultId || !document || !canPrerenderMarkdown(document)) return;')) {
+  failures.push("markdown prerender scheduling must short-circuit non-renderable documents before allocating a job");
+}
+
+if (!readerPrefetchHook.includes('if (activePage !== "reader") return;\n    visibleLibraryPrefetchPaths.forEach')) {
+  failures.push("visible library prefetch effect must keep an explicit reader-page guard");
 }
 
 if (failures.length > 0) {

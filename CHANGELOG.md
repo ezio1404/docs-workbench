@@ -10,13 +10,50 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- <!-- new features not yet released -->
+- Reader performance track phases 1-9: document-first reader paint, optional
+  marks hydration, shared reader resource cache behavior, bounded intent
+  prefetch, changed-path invalidation, reader performance events,
+  Server-Timing headers, ETag/SWR behavior, browser-local p95 summaries, CDP
+  measurement tooling, broad-prefetch removal, prefetch reason attribution,
+  and a broad-prefetch smoke guard.
+- View-only browser readers for PDF, DOCX, XLSX, CSV, HTML, and HTM files.
+- UX flow MVP around the Reader / Compare / Search / Ask tab model, including
+  shared subject context, lineage notices, reader handoff actions, and the Ask
+  context tray.
+- AI chat sessions, memory sidecars, prompt pack preview, and local CLI agent
+  streaming support.
+- Search-hit reader highlight URL state for keeping clicked search results
+  highlighted after opening them in Reader.
+- SQLite FTS5 search index foundation keyed by vault fingerprint and warmed
+  during scan.
+- Stable Search result payload and UI rendering for snippet highlights, heading
+  context, line context, match kind, and score.
+- Search scope chips for vault, current-folder, current-document, and active
+  compare selection set filtering.
+- Component line-count lint gate for `apps/web/src/components/**/*.ts(x)`.
+- Generated-type-aware OpenAPI client helper for JSON API requests.
 
 ### Changed
-- <!-- changes to existing features -->
+- Compare selection state now routes through reducer-owned intent actions.
+- Ask workspace presentation now uses a compact context summary and
+  composer-owned controls.
+- Oversized Reader, view-only reader, Compare, AI chat, and reader-cache
+  surfaces were split into smaller component, feature, and service modules.
+- AI chat provider effects now live under `features/ai`, and component effects
+  are audited as browser/viewer bridges.
+- `/api/read-bundle` remains deferred until reason-attributed cold-open p95
+  exceeds the documented 250 ms gate.
+- Search now delegates to a fingerprint-keyed FTS5 index while preserving the
+  existing result contract and view-only / `.airead` exclusions.
+- Reader-to-Search handoff now defaults to current-document scope.
 
 ### Fixed
-- <!-- bug fixes -->
+- Compare folder/file selection now preserves intentional empty selections and
+  avoids stale base-source or selected-file combinations.
+- Search-result handoff now preserves the active hit highlight in Reader.
+- Search-to-Reader handoff now records workspace lineage and scrolls to the
+  matched heading or match line.
+- Reader switching keeps the mounted reading area stable during loading.
 
 ---
 

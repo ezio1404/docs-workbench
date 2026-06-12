@@ -11,6 +11,7 @@ type MarkdownRenderEnv = {
   headingIndex: number;
   headings: Heading[];
   linkCloseStack: LinkClose[];
+  renderOptions: MarkdownRenderOptions;
 };
 
 type TaskListMeta = {
@@ -29,6 +30,12 @@ export type MarkdownRenderContext = {
   currentPath: string;
   documentsByPath: Record<string, DocumentSummary>;
   vaultId: string;
+};
+
+export type MarkdownRenderOptions = {
+  diagramControls?: boolean;
+  mermaid?: boolean;
+  mermaidControls?: boolean;
 };
 
 const EXTERNAL_LINK_RE = /^(https?:|mailto:|tel:)/i;
@@ -88,6 +95,52 @@ function codeBlockHtml(content: string, language = "") {
     "code",
     "Copy code block",
   )}<pre><code${className}>${escapeHtml(content)}</code></pre></div>`;
+}
+
+type MarkdownDiagramDefinition = {
+  codeLanguage: string;
+  kind: "mermaid";
+  label: string;
+};
+
+function diagramDefinitionForLanguage(language: string): MarkdownDiagramDefinition | null {
+  const normalized = language.trim().toLowerCase();
+  if (normalized === "mermaid") return { codeLanguage: "mermaid", kind: "mermaid", label: "Mermaid" };
+  return null;
+}
+
+function shouldRenderDiagram(options: MarkdownRenderOptions) {
+  return Boolean(options.mermaid);
+}
+
+function shouldShowDiagramControls(options: MarkdownRenderOptions) {
+  if (options.diagramControls) return true;
+  return Boolean(options.mermaidControls);
+}
+
+function diagramModeButton(mode: "source" | "diagram", active: boolean, label: string) {
+  return `<button class="markdown-diagram-mode-button" type="button" data-diagram-render-mode="${mode}" data-diagram-mode-label="${escapeAttribute(
+    label,
+  )}" aria-label="${escapeAttribute(label)}" aria-selected="${active ? "true" : "false"}" role="tab" title="${escapeAttribute(label)}"></button>`;
+}
+
+function diagramBlockHtml(content: string, diagram: MarkdownDiagramDefinition, renderDiagram: boolean, controls: boolean) {
+  const attrs = `data-diagram-block data-diagram-kind="${diagram.kind}" data-diagram-status="${renderDiagram ? "pending" : "source"}"`;
+  const sourceButton = diagramModeButton("source", !renderDiagram, "Code");
+  const diagramButton = diagramModeButton("diagram", renderDiagram, "Diagram");
+  const output = `<div class="markdown-diagram-output" data-diagram-output aria-label="${escapeAttribute(diagram.label)} diagram" role="img"></div>`;
+  const source = `<pre class="markdown-diagram-source"><code class="language-${escapeAttribute(diagram.codeLanguage)}" data-diagram-source>${escapeHtml(
+    content,
+  )}</code></pre>`;
+  const toolbar = controls
+    ? `<div class="markdown-diagram-toolbar" role="tablist" aria-label="${escapeAttribute(
+        diagram.label,
+      )} rendering">${sourceButton}${diagramButton}${markdownCopyButton(
+        "code",
+        `Copy ${diagram.label} source`,
+      )}</div>`
+    : markdownCopyButton("code", `Copy ${diagram.label} source`);
+  return `<div class="markdown-diagram-container" data-copy-surface="code" ${attrs}>${toolbar}${output}${source}</div>`;
 }
 
 function taskListCheckboxHtml(checked: boolean) {
@@ -638,6 +691,7 @@ function sanitizeHtml(html: string) {
     ADD_ATTR: [
       "aria-label",
       "aria-hidden",
+      "aria-selected",
       "checked",
       "class",
       "data-doc-path",
@@ -650,11 +704,20 @@ function sanitizeHtml(html: string) {
       "data-image-src",
       "data-copy-state",
       "data-copy-surface",
+      "data-diagram-block",
+      "data-diagram-error",
+      "data-diagram-kind",
+      "data-diagram-mode-label",
+      "data-diagram-output",
+      "data-diagram-render-mode",
+      "data-diagram-source",
+      "data-diagram-status",
       "data-markdown-copy",
       "data-slot",
       "disabled",
       "loading",
       "rel",
+      "role",
       "scope",
       "target",
       "title",
@@ -709,9 +772,15 @@ function configureMarkdown() {
     return imageHtmlFor(src, altText, env.context);
   };
 
-  markdown.renderer.rules.fence = (tokens, idx) => {
+  markdown.renderer.rules.fence = (tokens, idx, _options, env: MarkdownRenderEnv) => {
     const token = tokens[idx];
     const language = token.info.trim().split(/\s+/)[0] || "";
+    const diagram = diagramDefinitionForLanguage(language);
+    if (diagram) {
+      const renderDiagram = shouldRenderDiagram(env.renderOptions);
+      const controls = shouldShowDiagramControls(env.renderOptions);
+      if (renderDiagram || controls) return diagramBlockHtml(token.content, diagram, renderDiagram, controls);
+    }
     return codeBlockHtml(token.content, language);
   };
 
@@ -734,13 +803,107 @@ function configureMarkdown() {
 
 const markdown = configureMarkdown();
 
-export function renderMarkdown(content: string, obsidian = false, headings: Heading[] = [], context?: MarkdownRenderContext) {
+const RENDER_CACHE_LIMIT = 30;
+const renderCache = new Map<string, string>();
+
+export type MarkdownRenderResult = {
+  cacheHit: boolean;
+  durationMs: number;
+  html: string;
+  key: string;
+};
+
+function nowMs() {
+  return typeof performance !== "undefined" && typeof performance.now === "function" ? performance.now() : Date.now();
+}
+
+function stableHash(value: string) {
+  let hash = 2166136261;
+  for (let index = 0; index < value.length; index += 1) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(36);
+}
+
+function headingsCachePart(headings: Heading[]) {
+  return headings.map((heading) => `${heading.level}:${heading.slug}:${heading.title}`).join("\u0001");
+}
+
+function renderCacheKey(
+  content: string,
+  obsidian: boolean,
+  headings: Heading[],
+  context?: MarkdownRenderContext,
+  options: MarkdownRenderOptions = {},
+) {
+  const ctxKey = context ? `${context.vaultId}|${context.currentPath}` : "";
+  return `${obsidian ? 1 : 0}|${options.diagramControls ? 1 : 0}|${options.mermaid ? 1 : 0}|${
+    options.mermaidControls ? 1 : 0
+  }|${ctxKey}|${stableHash(headingsCachePart(headings))}|${
+    content.length
+  }:${stableHash(content)}`;
+}
+
+export function renderMarkdownWithMetadata(
+  content: string,
+  obsidian = false,
+  headings: Heading[] = [],
+  context?: MarkdownRenderContext,
+  options: MarkdownRenderOptions = {},
+): MarkdownRenderResult {
+  const key = renderCacheKey(content, obsidian, headings, context, options);
+  const startedAt = nowMs();
+  const cached = renderCache.get(key);
+  if (cached !== undefined) {
+    renderCache.delete(key);
+    renderCache.set(key, cached);
+    return {
+      cacheHit: true,
+      durationMs: nowMs() - startedAt,
+      html: cached,
+      key,
+    };
+  }
   const env: MarkdownRenderEnv = {
     context,
     headingIndex: 0,
     headings,
     linkCloseStack: [],
+    renderOptions: options,
   };
   const source = preprocessMarkdownLinks(content, obsidian);
-  return sanitizeHtml(markdown.render(source, env));
+  const html = sanitizeHtml(markdown.render(source, env));
+  if (renderCache.size >= RENDER_CACHE_LIMIT) {
+    const oldestKey = renderCache.keys().next().value;
+    if (oldestKey !== undefined) renderCache.delete(oldestKey);
+  }
+  renderCache.set(key, html);
+  return {
+    cacheHit: false,
+    durationMs: nowMs() - startedAt,
+    html,
+    key,
+  };
+}
+
+export function preRenderMarkdown(
+  content: string,
+  obsidian = false,
+  headings: Heading[] = [],
+  context?: MarkdownRenderContext,
+  options: MarkdownRenderOptions = {},
+) {
+  return renderMarkdownWithMetadata(content, obsidian, headings, context, options);
+}
+
+export function renderMarkdown(
+  content: string,
+  obsidian = false,
+  headings: Heading[] = [],
+  context?: MarkdownRenderContext,
+  options: MarkdownRenderOptions = {},
+) {
+  const { html } = renderMarkdownWithMetadata(content, obsidian, headings, context, options);
+  return html;
 }

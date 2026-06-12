@@ -47,6 +47,42 @@ Local URLs:
 - FastAPI backend: `http://127.0.0.1:8787`
 - API docs: `http://127.0.0.1:8787/docs`
 
+Optional trusted local HTTPS for the React dev server:
+
+```bash
+WEB_HTTPS=1 ./docs-workbench-run
+```
+
+This keeps the FastAPI backend on `http://127.0.0.1:8787` and continues to
+reach it through the frontend `/api` proxy. The first HTTPS run may install or
+trust a local mkcert certificate authority on the machine.
+
+Optional local HTTP/2 frontend dev server:
+
+```bash
+./docs-workbench-http2-run
+```
+
+This enables Vite HTTPS, disables the Vite `/api` proxy, sets
+`VITE_API_BASE_URL` to the FastAPI backend, and opens backend CORS for the
+HTTPS frontend origin. HTTP/2 applies to the Vite frontend server; FastAPI stays
+on local HTTP.
+
+Production-like web preview:
+
+```bash
+./docs-workbench-preview
+```
+
+This builds `apps/web` and then runs:
+
+```bash
+pnpm --dir apps/web exec vite preview --host 127.0.0.1 --port 4173
+```
+
+The preview host and port can be overridden with `WEB_HOST` and
+`WEB_PREVIEW_PORT`.
+
 Optional local AI CLI command overrides:
 
 ```bash

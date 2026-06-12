@@ -1,7 +1,11 @@
 import type { components } from "@/lib/generated/api-types";
+import {
+  openApiJson,
+  openApiJsonConditional,
+  openApiUrl,
+  type OpenApiConditionalResult,
+} from "@/lib/openapiClient";
 export type { components, operations, paths } from "@/lib/generated/api-types";
-
-const API_BASE = import.meta.env.VITE_API_BASE_URL || "";
 
 type Schema = components["schemas"];
 type WithRequired<T, K extends keyof T> = T & Required<Pick<T, K>>;
@@ -17,6 +21,18 @@ export type PathRegistryResult = Schema["PathRegistryResult"];
 export type ReadResult = Schema["ReadResult"];
 export type SearchHighlight = Schema["SearchHighlight"];
 export type SearchMatch = Omit<Schema["SearchMatch"], "highlights"> & { highlights: SearchHighlight[] };
+export type SearchResultPage = Omit<Schema["SearchResultPage"], "items"> & { items: SearchMatch[] };
+export type SearchDocsOptions = {
+  limit?: number;
+  offset?: number;
+  scope?: "vault" | "folder" | "document" | "saved-set";
+  scopePath?: string | null;
+  scopeFolder?: string | null;
+  paths?: string[];
+  source?: string | null;
+  extension?: string | null;
+  matchKind?: string | null;
+};
 export type Annotation = Schema["Annotation"];
 export type AnnotationListResult = WithRequired<Schema["AnnotationListResult"], "annotations">;
 export type AnnotationCreateRequest = Schema["AnnotationCreateRequest"];
@@ -65,9 +81,7 @@ export type FolderPickResult = Schema["FolderPickResult"];
 export type FileOpenResult = { path: string; opener: string };
 export type VaultFingerprintFile = { path: string; mtime_ns: number; size: number };
 export type VaultFingerprintResult = { fingerprint: string; files: VaultFingerprintFile[] };
-export type ConditionalApiResult<T> =
-  | { status: "fresh"; data: T; etag: string | null }
-  | { status: "not_modified"; etag: string | null };
+export type ConditionalApiResult<T> = OpenApiConditionalResult<T>;
 
 export type AIRunStreamEvent =
   | { type: "pack"; pack: AIPackResult }
@@ -77,80 +91,49 @@ export type AIRunStreamEvent =
 
 export type AIMemoryReadResult = Schema["AIMemoryReadResult"];
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...(init?.headers || {}),
-    },
-  });
-  const data = await response.json();
-  if (!response.ok) {
-    throw new Error(data.detail || data.error || response.statusText);
-  }
-  return data as T;
+function requestSignal(init?: Pick<RequestInit, "signal">) {
+  return init?.signal || undefined;
 }
 
-async function conditionalRequest<T>(
-  path: string,
-  init?: Pick<RequestInit, "signal"> & { etag?: string | null },
-): Promise<ConditionalApiResult<T>> {
-  const response = await fetch(`${API_BASE}${path}`, {
-    signal: init?.signal,
-    headers: {
-      "Content-Type": "application/json",
-      ...(init?.etag ? { "If-None-Match": init.etag } : {}),
-    },
-  });
-  const etag = response.headers.get("ETag");
-  if (response.status === 304) {
-    return { status: "not_modified", etag };
-  }
-  const data = await response.json();
-  if (!response.ok) {
-    throw new Error(data.detail || data.error || response.statusText);
-  }
-  return { status: "fresh", data: data as T, etag };
+function packRequestBody(body: AIPackRequest): Schema["AIPackRequest"] {
+  return {
+    ...body,
+    include_memory: body.include_memory ?? false,
+    include_session: body.include_session ?? true,
+  };
 }
 
-function withVault(path: string, vaultId: string) {
-  const separator = path.includes("?") ? "&" : "?";
-  return `${path}${separator}vault_id=${encodeURIComponent(vaultId)}`;
+function runRequestBody(body: AIRunRequest): Schema["AIRunRequest"] {
+  return {
+    ...packRequestBody(body),
+    agent: body.agent,
+    save_memory: body.save_memory ?? true,
+    save_session: body.save_session ?? true,
+  };
 }
 
 export function scan(path: string, preferAiDocs = true) {
-  return request<ScanResult>("/api/scan", {
-    method: "POST",
-    body: JSON.stringify({ path, prefer_ai_docs: preferAiDocs }),
-  });
+  return openApiJson("post", "/api/scan", { body: { path, prefer_ai_docs: preferAiDocs } }) as Promise<ScanResult>;
 }
 
 export function getValidPaths() {
-  return request<PathRegistryResult>("/api/paths");
+  return openApiJson("get", "/api/paths", {}) as Promise<PathRegistryResult>;
 }
 
 export function deleteValidPath(path: string, vaultRoot: string) {
-  const params = new URLSearchParams({ path, vault_root: vaultRoot });
-  return request<PathRegistryResult>(`/api/paths?${params.toString()}`, { method: "DELETE" });
+  return openApiJson("delete", "/api/paths", { query: { path, vault_root: vaultRoot } }) as Promise<PathRegistryResult>;
 }
 
 export function openFolder(path: string) {
-  return request<FolderOpenResult>("/api/folders/open", {
-    method: "POST",
-    body: JSON.stringify({ path }),
-  });
+  return openApiJson("post", "/api/folders/open", { body: { path } }) as Promise<FolderOpenResult>;
 }
 
 export function pickFolder(startPath?: string) {
-  return request<FolderPickResult>("/api/folders/pick", {
-    method: "POST",
-    body: JSON.stringify({ start_path: startPath || null }),
-  });
+  return openApiJson("post", "/api/folders/pick", { body: { start_path: startPath || null } }) as Promise<FolderPickResult>;
 }
 
 export function readDocument(vaultId: string, path: string, init?: Pick<RequestInit, "signal">) {
-  return request<ReadResult>(withVault(`/api/read?path=${encodeURIComponent(path)}`, vaultId), init);
+  return openApiJson("get", "/api/read", { query: { path, vault_id: vaultId }, signal: requestSignal(init) }) as Promise<ReadResult>;
 }
 
 export function readDocumentConditional(
@@ -158,34 +141,52 @@ export function readDocumentConditional(
   path: string,
   init?: Pick<RequestInit, "signal"> & { etag?: string | null },
 ) {
-  return conditionalRequest<ReadResult>(withVault(`/api/read?path=${encodeURIComponent(path)}`, vaultId), init);
+  return openApiJsonConditional("get", "/api/read", {
+    query: { path, vault_id: vaultId },
+    etag: init?.etag,
+    signal: requestSignal(init),
+  }) as Promise<ConditionalApiResult<ReadResult>>;
 }
 
 export function getVaultFingerprint(vaultId: string) {
-  return request<VaultFingerprintResult>(withVault("/api/fingerprint", vaultId));
+  return openApiJson("get", "/api/fingerprint", { query: { vault_id: vaultId } }) as Promise<VaultFingerprintResult>;
 }
 
 export function assetUrl(vaultId: string, path: string) {
-  return `${API_BASE}${withVault(`/api/assets?path=${encodeURIComponent(path)}`, vaultId)}`;
+  return openApiUrl<"/api/assets", "get">("/api/assets", { query: { path, vault_id: vaultId } });
 }
 
 export function documentFileUrl(vaultId: string, path: string) {
-  return `${API_BASE}${withVault(`/api/files?path=${encodeURIComponent(path)}`, vaultId)}`;
+  return openApiUrl<"/api/files", "get">("/api/files", { query: { path, vault_id: vaultId } });
 }
 
 export function openFile(vaultId: string, path: string) {
-  return request<FileOpenResult>(withVault("/api/files/open", vaultId), {
-    method: "POST",
-    body: JSON.stringify({ path }),
-  });
+  return openApiJson("post", "/api/files/open", { query: { vault_id: vaultId }, body: { path } }) as Promise<FileOpenResult>;
 }
 
-export function searchDocs(vaultId: string, query: string) {
-  return request<SearchMatch[]>(withVault(`/api/search?q=${encodeURIComponent(query)}`, vaultId));
+export function searchDocs(vaultId: string, query: string, options: SearchDocsOptions = {}) {
+  return openApiJson("get", "/api/search", {
+    query: {
+      q: query,
+      vault_id: vaultId,
+      limit: options.limit,
+      offset: options.offset,
+      scope: options.scope,
+      scope_path: options.scopePath || undefined,
+      scope_folder: options.scopeFolder || undefined,
+      paths: options.paths?.length ? options.paths : undefined,
+      source: options.source || undefined,
+      extension: options.extension || undefined,
+      match_kind: options.matchKind || undefined,
+    },
+  }) as Promise<SearchResultPage>;
 }
 
 export function getAnnotations(vaultId: string, path: string, init?: Pick<RequestInit, "signal">) {
-  return request<AnnotationListResult>(withVault(`/api/annotations?path=${encodeURIComponent(path)}`, vaultId), init);
+  return openApiJson("get", "/api/annotations", {
+    query: { path, vault_id: vaultId },
+    signal: requestSignal(init),
+  }) as Promise<AnnotationListResult>;
 }
 
 export function getAnnotationsConditional(
@@ -193,37 +194,37 @@ export function getAnnotationsConditional(
   path: string,
   init?: Pick<RequestInit, "signal"> & { etag?: string | null },
 ) {
-  return conditionalRequest<AnnotationListResult>(withVault(`/api/annotations?path=${encodeURIComponent(path)}`, vaultId), init);
+  return openApiJsonConditional("get", "/api/annotations", {
+    query: { path, vault_id: vaultId },
+    etag: init?.etag,
+    signal: requestSignal(init),
+  }) as Promise<ConditionalApiResult<AnnotationListResult>>;
 }
 
 export function createAnnotation(vaultId: string, body: AnnotationCreateRequest) {
-  return request<AnnotationListResult>(withVault("/api/annotations", vaultId), {
-    method: "POST",
-    body: JSON.stringify(body),
-  });
+  return openApiJson("post", "/api/annotations", { query: { vault_id: vaultId }, body }) as Promise<AnnotationListResult>;
 }
 
 export function updateAnnotation(vaultId: string, path: string, id: string, body: AnnotationUpdateRequest) {
-  return request<AnnotationListResult>(
-    withVault(`/api/annotations/${encodeURIComponent(id)}?path=${encodeURIComponent(path)}`, vaultId),
-    {
-      method: "PATCH",
-      body: JSON.stringify(body),
-    },
-  );
+  return openApiJson("patch", "/api/annotations/{annotation_id}", {
+    pathParams: { annotation_id: id },
+    query: { path, vault_id: vaultId },
+    body,
+  }) as Promise<AnnotationListResult>;
 }
 
 export function deleteAnnotation(vaultId: string, path: string, id: string) {
-  return request<AnnotationListResult>(
-    withVault(`/api/annotations/${encodeURIComponent(id)}?path=${encodeURIComponent(path)}`, vaultId),
-    {
-      method: "DELETE",
-    },
-  );
+  return openApiJson("delete", "/api/annotations/{annotation_id}", {
+    pathParams: { annotation_id: id },
+    query: { path, vault_id: vaultId },
+  }) as Promise<AnnotationListResult>;
 }
 
 export function getBookmarks(vaultId: string, path: string, init?: Pick<RequestInit, "signal">) {
-  return request<BookmarkListResult>(withVault(`/api/bookmarks?path=${encodeURIComponent(path)}`, vaultId), init);
+  return openApiJson("get", "/api/bookmarks", {
+    query: { path, vault_id: vaultId },
+    signal: requestSignal(init),
+  }) as Promise<BookmarkListResult>;
 }
 
 export function getBookmarksConditional(
@@ -231,68 +232,54 @@ export function getBookmarksConditional(
   path: string,
   init?: Pick<RequestInit, "signal"> & { etag?: string | null },
 ) {
-  return conditionalRequest<BookmarkListResult>(withVault(`/api/bookmarks?path=${encodeURIComponent(path)}`, vaultId), init);
+  return openApiJsonConditional("get", "/api/bookmarks", {
+    query: { path, vault_id: vaultId },
+    etag: init?.etag,
+    signal: requestSignal(init),
+  }) as Promise<ConditionalApiResult<BookmarkListResult>>;
 }
 
 export function createBookmark(vaultId: string, body: BookmarkCreateRequest) {
-  return request<BookmarkListResult>(withVault("/api/bookmarks", vaultId), {
-    method: "POST",
-    body: JSON.stringify(body),
-  });
+  return openApiJson("post", "/api/bookmarks", { query: { vault_id: vaultId }, body }) as Promise<BookmarkListResult>;
 }
 
 export function updateBookmark(vaultId: string, path: string, id: string, body: BookmarkUpdateRequest) {
-  return request<BookmarkListResult>(
-    withVault(`/api/bookmarks/${encodeURIComponent(id)}?path=${encodeURIComponent(path)}`, vaultId),
-    {
-      method: "PATCH",
-      body: JSON.stringify(body),
-    },
-  );
+  return openApiJson("patch", "/api/bookmarks/{bookmark_id}", {
+    pathParams: { bookmark_id: id },
+    query: { path, vault_id: vaultId },
+    body,
+  }) as Promise<BookmarkListResult>;
 }
 
 export function deleteBookmark(vaultId: string, path: string, id: string) {
-  return request<BookmarkListResult>(
-    withVault(`/api/bookmarks/${encodeURIComponent(id)}?path=${encodeURIComponent(path)}`, vaultId),
-    {
-      method: "DELETE",
-    },
-  );
+  return openApiJson("delete", "/api/bookmarks/{bookmark_id}", {
+    pathParams: { bookmark_id: id },
+    query: { path, vault_id: vaultId },
+  }) as Promise<BookmarkListResult>;
 }
 
 export function compareSiblings(vaultId: string, path: string, syncScroll = true, maxPanes = 3, mode: CompareMode = "side-by-side") {
-  return request<CompareResult>(
-    withVault(
-      `/api/compare?path=${encodeURIComponent(path)}&sync_scroll=${syncScroll ? "true" : "false"}&max_panes=${maxPanes}&mode=${encodeURIComponent(mode)}`,
-      vaultId,
-    ),
-  );
+  return openApiJson("get", "/api/compare", {
+    query: { path, sync_scroll: syncScroll, max_panes: maxPanes, mode, vault_id: vaultId },
+  }) as Promise<CompareResult>;
 }
 
 export function compareSelected(vaultId: string, paths: string[], mode: CompareMode = "side-by-side", syncScroll = true) {
-  const params = new URLSearchParams();
-  params.set("mode", mode);
-  params.set("sync_scroll", syncScroll ? "true" : "false");
-  paths.forEach((path) => params.append("files", path));
-  return request<CompareResult>(withVault(`/api/compare?${params.toString()}`, vaultId));
+  return openApiJson("get", "/api/compare", {
+    query: { files: paths, mode, sync_scroll: syncScroll, vault_id: vaultId },
+  }) as Promise<CompareResult>;
 }
 
 export function getAiAgents() {
-  return request<AgentInfo[]>("/api/ai/agents");
+  return openApiJson("get", "/api/ai/agents", {}) as Promise<AgentInfo[]>;
 }
 
 export function packAiContext(vaultId: string, body: AIPackRequest) {
-  return request<AIPackResult>(withVault("/api/ai/pack", vaultId), {
-    method: "POST",
-    body: JSON.stringify(body),
-  });
+  return openApiJson("post", "/api/ai/pack", { query: { vault_id: vaultId }, body: packRequestBody(body) }) as Promise<AIPackResult>;
 }
 
 export function runAiAgent(vaultId: string, body: AIRunRequest) {
-  return request<AIRunResult>(withVault("/api/ai/run", vaultId), {
-    method: "POST",
-    body: JSON.stringify(body),
-  });
+  return openApiJson("post", "/api/ai/run", { query: { vault_id: vaultId }, body: runRequestBody(body) }) as Promise<AIRunResult>;
 }
 
 function parseSseBlock(block: string): { event: string; data: string } | null {
@@ -314,10 +301,10 @@ export async function runAiAgentStream(
   body: AIRunRequest,
   onEvent: (event: AIRunStreamEvent) => void,
 ) {
-  const response = await fetch(`${API_BASE}${withVault("/api/ai/run/stream", vaultId)}`, {
+  const response = await fetch(openApiUrl<"/api/ai/run/stream", "post">("/api/ai/run/stream", { query: { vault_id: vaultId } }), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+    body: JSON.stringify(runRequestBody(body)),
   });
   if (!response.ok) {
     const data = await response.json().catch(() => null);
@@ -365,22 +352,25 @@ export async function runAiAgentStream(
 }
 
 export function listAiSessions(vaultId: string) {
-  return request<AISessionListResult>(withVault("/api/ai/sessions", vaultId));
+  return openApiJson("get", "/api/ai/sessions", { query: { vault_id: vaultId } }) as Promise<AISessionListResult>;
 }
 
 export function createAiSession(vaultId: string, body: AISessionCreateRequest) {
-  return request<AISessionReadResult>(withVault("/api/ai/sessions", vaultId), {
-    method: "POST",
-    body: JSON.stringify(body),
-  });
+  return openApiJson("post", "/api/ai/sessions", { query: { vault_id: vaultId }, body }) as Promise<AISessionReadResult>;
 }
 
 export function getAiSession(vaultId: string, sessionId: string) {
-  return request<AISessionReadResult>(withVault(`/api/ai/sessions/${encodeURIComponent(sessionId)}`, vaultId));
+  return openApiJson("get", "/api/ai/sessions/{session_id}", {
+    pathParams: { session_id: sessionId },
+    query: { vault_id: vaultId },
+  }) as Promise<AISessionReadResult>;
 }
 
 export function getAiMemory(vaultId: string, path: string, init?: Pick<RequestInit, "signal">) {
-  return request<AIMemoryReadResult>(withVault(`/api/ai/memory?path=${encodeURIComponent(path)}`, vaultId), init);
+  return openApiJson("get", "/api/ai/memory", {
+    query: { path, vault_id: vaultId },
+    signal: requestSignal(init),
+  }) as Promise<AIMemoryReadResult>;
 }
 
 export function getAiMemoryConditional(
@@ -388,5 +378,9 @@ export function getAiMemoryConditional(
   path: string,
   init?: Pick<RequestInit, "signal"> & { etag?: string | null },
 ) {
-  return conditionalRequest<AIMemoryReadResult>(withVault(`/api/ai/memory?path=${encodeURIComponent(path)}`, vaultId), init);
+  return openApiJsonConditional("get", "/api/ai/memory", {
+    query: { path, vault_id: vaultId },
+    etag: init?.etag,
+    signal: requestSignal(init),
+  }) as Promise<ConditionalApiResult<AIMemoryReadResult>>;
 }

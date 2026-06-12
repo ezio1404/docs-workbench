@@ -15,7 +15,7 @@ Status: Complete
 
 ## Changed Files
 
-- `ai_docs/2026-05-17-path-to-4-and-5-per-dimension.md` - added the phase
+- `ai_docs/discussions/2026-05-17-path-to-4-and-5-per-dimension.md` - added the phase
   tracker, status key, policy gate, and per-dimension phase rows.
 - `docs/context/current.md` - added the phase tracker as the current source of
   truth for dimension roadmap status.
@@ -27,12 +27,12 @@ Status: Complete
 - `sed -n '1,260p' docs/3-dev/ai-documentation-policy.md` - confirmed closeout
   routing and minimum fields.
 - `wc -l apps/web/src/components/ReaderWorkspace.tsx apps/web/src/components/ViewOnlyReaders.tsx apps/web/src/features/reader-cache/ReaderResourceCacheProvider.tsx apps/web/src/components/AIChatProvider.tsx` - verified current implementation-quality line counts.
-- `rg -c "^### Phase tracker" ai_docs/2026-05-17-path-to-4-and-5-per-dimension.md` - passed; 10 dimension phase trackers are present.
-- `rg -n "Phase tracker|Completion Tracking Protocol|Policy gate|Required before" ai_docs/2026-05-17-path-to-4-and-5-per-dimension.md` - verified the tracker and policy gates are present.
+- `rg -c "^### Phase tracker" ai_docs/discussions/2026-05-17-path-to-4-and-5-per-dimension.md` - passed; 10 dimension phase trackers are present.
+- `rg -n "Phase tracker|Completion Tracking Protocol|Policy gate|Required before" ai_docs/discussions/2026-05-17-path-to-4-and-5-per-dimension.md` - verified the tracker and policy gates are present.
 
 ## Source Of Truth
 
-- `ai_docs/2026-05-17-path-to-4-and-5-per-dimension.md` is the source of truth
+- `ai_docs/discussions/2026-05-17-path-to-4-and-5-per-dimension.md` is the source of truth
   for dimension phase status.
 - `docs/3-dev/ai-documentation-policy.md` remains the source of truth for
   when a completed phase needs a closeout, current-context update, decision,

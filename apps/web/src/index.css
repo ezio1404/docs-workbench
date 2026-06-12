@@ -224,6 +224,14 @@
   --reader-highlight-active-outline: hsl(var(--warning-foreground) / 0.32);
 }
 
+.reader-highlight-search {
+  background: rgb(250 204 21 / 0.88);
+  color: rgb(24 24 27);
+  pointer-events: none;
+  --reader-highlight-active-bg: rgb(250 204 21 / 0.92);
+  --reader-highlight-active-outline: rgb(234 88 12 / 0.86);
+}
+
 .reader-highlight-bookmark {
   box-shadow: inset 0 -2px 0 var(--reader-bookmark-border, rgb(180 83 9 / 0.2));
 }
@@ -392,6 +400,151 @@
 .markdown-code-container {
   margin: 0.95rem 0;
   position: relative;
+}
+
+.markdown-diagram-container {
+  background: hsl(var(--muted));
+  border: 1px solid hsl(var(--border));
+  border-radius: 8px;
+  margin: 0.95rem 0;
+  overflow: hidden;
+  position: relative;
+}
+
+.markdown-diagram-toolbar {
+  align-items: center;
+  border-bottom: 1px solid hsl(var(--border));
+  display: flex;
+  gap: 0.25rem;
+  justify-content: flex-end;
+  padding: 0.4rem;
+}
+
+.markdown-diagram-mode-button {
+  align-items: center;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: hsl(var(--muted-foreground));
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 0.75rem;
+  font-weight: 600;
+  height: 1.7rem;
+  justify-content: center;
+  padding: 0 0.55rem;
+}
+
+.markdown-diagram-mode-button::before {
+  content: attr(data-diagram-mode-label);
+}
+
+.markdown-diagram-mode-button[aria-selected="true"] {
+  background: hsl(var(--primary));
+  border-color: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+
+.markdown-diagram-mode-button:not([aria-selected="true"]):hover,
+.markdown-diagram-mode-button:not([aria-selected="true"]):focus-visible {
+  background: hsl(var(--background));
+  border-color: hsl(var(--border));
+  color: hsl(var(--foreground));
+}
+
+.markdown-diagram-toolbar .markdown-copy-button {
+  height: 1.7rem;
+  opacity: 1;
+  position: static;
+  width: 1.7rem;
+}
+
+.markdown-diagram-output {
+  --diagram-output-max-height: min(58vh, 34rem);
+  align-items: flex-start;
+  background: hsl(var(--background));
+  display: none;
+  justify-content: center;
+  max-height: var(--diagram-output-max-height);
+  min-height: 0;
+  overscroll-behavior: contain;
+  overflow: auto;
+  padding: 0.75rem;
+}
+
+.markdown-diagram-container[data-diagram-status="loading"] .markdown-diagram-output,
+.markdown-diagram-container[data-diagram-status="rendered"] .markdown-diagram-output,
+.markdown-diagram-container[data-diagram-status="error"] .markdown-diagram-output {
+  display: flex;
+}
+
+.markdown-diagram-container[data-diagram-status="loading"] .markdown-diagram-output::before {
+  color: hsl(var(--muted-foreground));
+  content: "Rendering diagram...";
+  font-size: 0.875rem;
+}
+
+.markdown-diagram-container[data-diagram-status="loading"] .markdown-diagram-output {
+  align-items: center;
+  min-height: 8rem;
+}
+
+.markdown-diagram-container[data-diagram-status="error"] .markdown-diagram-output {
+  align-items: flex-start;
+  background: hsl(var(--warning) / 0.4);
+  justify-content: flex-start;
+  min-height: 0;
+}
+
+.markdown-diagram-container[data-diagram-status="error"] .markdown-diagram-output::before {
+  color: hsl(var(--warning-foreground));
+  content: attr(data-diagram-error);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.markdown-diagram-container[data-diagram-status="rendered"] .markdown-diagram-source {
+  display: none;
+}
+
+.markdown-diagram-container[data-diagram-status="rendered"] [data-diagram-render-mode="diagram"],
+.markdown-diagram-container[data-diagram-status="loading"] [data-diagram-render-mode="diagram"],
+.markdown-diagram-container[data-diagram-status="error"] [data-diagram-render-mode="diagram"] {
+  background: hsl(var(--primary));
+  border-color: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+
+.markdown-diagram-container[data-diagram-status="rendered"] [data-diagram-render-mode="source"],
+.markdown-diagram-container[data-diagram-status="loading"] [data-diagram-render-mode="source"],
+.markdown-diagram-container[data-diagram-status="error"] [data-diagram-render-mode="source"] {
+  background: transparent;
+  border-color: transparent;
+  color: hsl(var(--muted-foreground));
+}
+
+.markdown-diagram-source {
+  margin: 0;
+}
+
+.markdown-diagram-svg {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  width: 100%;
+}
+
+.markdown-diagram-svg-node {
+  display: block;
+  height: auto;
+  max-height: calc(var(--diagram-output-max-height) - 1.5rem);
+  max-width: 100%;
+  width: min(100%, 52rem);
+}
+
+.markdown-diagram-svg--tall .markdown-diagram-svg-node {
+  height: calc(var(--diagram-output-max-height) - 1.5rem);
+  width: auto;
 }
 
 .markdown-code-container pre,

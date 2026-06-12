@@ -20,6 +20,10 @@ Write one when you:
 |---|----------|--------|------|
 | [001](./001-example.md) | Example: Choose FastAPI over Django | Accepted | <!-- date --> |
 | [002](./002-reader-resource-etag-swr.md) | Reader Resource ETag And SWR | Accepted | 2026-05-16 |
+| [003](./003-compare-selection-reducer-consolidation.md) | Compare Selection Reducer Consolidation | Accepted | 2026-05-18 |
+| [004](./004-extraction-lane.md) | Extraction Lane for View-Only Formats | Accepted | 2026-05-22 |
+| [005](./005-editor-workspace-codemirror.md) | Markdown-Only Editing in a Separate Editor Workspace (CodeMirror 6) | Accepted | 2026-06-12 |
+| [006](./006-electron-shell.md) | Desktop Shell: Electron Wrapping the Existing Web + API Pair | Accepted | 2026-06-12 |
 
 ## Statuses
 

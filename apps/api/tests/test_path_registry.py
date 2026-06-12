@@ -390,9 +390,9 @@ def test_reader_resource_endpoints_emit_server_timing(tmp_path: Path) -> None:
     document.parent.mkdir(parents=True)
     document.write_text("# Note\n\nText.\n", encoding="utf-8")
 
-    from apps.api.docs_workbench_api.vault_tokens import vault_id_for
+    from apps.api.docs_workbench_api.vault_tokens import vault_from_id, vault_id_for
 
-    vault_id = vault_id_for(root)
+    vault = vault_from_id(vault_id_for(root))
     endpoints = [
         (main.read, "read"),
         (main.annotations, "annotations"),
@@ -402,7 +402,7 @@ def test_reader_resource_endpoints_emit_server_timing(tmp_path: Path) -> None:
 
     for endpoint, timing_name in endpoints:
         response = Response()
-        endpoint(response=response, path="reads/note.md", vault_id=vault_id)
+        endpoint(vault=vault, response=response, path="reads/note.md")
         assert response.headers["server-timing"].startswith(f"{timing_name};dur=")
 
 
@@ -416,9 +416,9 @@ def test_reader_resource_endpoints_emit_etag_and_honor_if_none_match(tmp_path: P
     document.parent.mkdir(parents=True)
     document.write_text("# Note\n\nText.\n", encoding="utf-8")
 
-    from apps.api.docs_workbench_api.vault_tokens import vault_id_for
+    from apps.api.docs_workbench_api.vault_tokens import vault_from_id, vault_id_for
 
-    vault_id = vault_id_for(root)
+    vault = vault_from_id(vault_id_for(root))
     endpoints = [
         main.read,
         main.annotations,
@@ -428,13 +428,13 @@ def test_reader_resource_endpoints_emit_etag_and_honor_if_none_match(tmp_path: P
 
     for endpoint in endpoints:
         first_response = Response()
-        endpoint(response=first_response, path="reads/note.md", vault_id=vault_id)
+        endpoint(vault=vault, response=first_response, path="reads/note.md")
         etag = first_response.headers["etag"]
         assert etag.startswith('"reader-')
         assert first_response.headers["cache-control"] == main.READER_CACHE_CONTROL
 
         second_response = Response()
-        result = endpoint(response=second_response, path="reads/note.md", vault_id=vault_id, if_none_match=etag)
+        result = endpoint(vault=vault, response=second_response, path="reads/note.md", if_none_match=etag)
         assert isinstance(result, StarletteResponse)
         assert result.status_code == 304
         assert result.headers["etag"] == etag
@@ -451,18 +451,18 @@ def test_read_etag_changes_when_source_file_changes(tmp_path: Path) -> None:
     document.parent.mkdir(parents=True)
     document.write_text("# Note\n\nText.\n", encoding="utf-8")
 
-    from apps.api.docs_workbench_api.vault_tokens import vault_id_for
+    from apps.api.docs_workbench_api.vault_tokens import vault_from_id, vault_id_for
 
-    vault_id = vault_id_for(root)
+    vault = vault_from_id(vault_id_for(root))
     first_response = Response()
-    main.read(response=first_response, path="reads/note.md", vault_id=vault_id)
+    main.read(vault=vault, response=first_response, path="reads/note.md")
 
     document.write_text("# Changed\n\nMore text.\n", encoding="utf-8")
     status = document.stat()
     os.utime(document, ns=(status.st_atime_ns, status.st_mtime_ns + 1_000_000_000))
 
     second_response = Response()
-    main.read(response=second_response, path="reads/note.md", vault_id=vault_id)
+    main.read(vault=vault, response=second_response, path="reads/note.md")
 
     assert first_response.headers["etag"] != second_response.headers["etag"]
 

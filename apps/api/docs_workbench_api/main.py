@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import FastAPI, Header, HTTPException, Query, Response
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 
@@ -20,11 +20,13 @@ from .ai_agents import token_usage_dict
 from .ai_context import build_context_pack
 from .ai_memory import append_memory_turn, memory_path_for, read_memory, should_save_memory, source_document as memory_source_document
 from .ai_sessions import append_session_turn, create_session, list_sessions, read_session
-from .annotations import annotation_document_path, annotations_path_for, create_annotation, delete_annotation, patch_annotation, read_annotations
+from .annotations import annotation_document_path, annotations_path_for, create_annotation, delete_annotation, patch_annotation, read_annotations, read_vault_annotations
 from .bookmarks import bookmark_document_path, bookmarks_path_for, create_bookmark, delete_bookmark, patch_bookmark, read_bookmarks
 from .models import (
     AgentInfo,
     AnnotationCreateRequest,
+    BundleRequest,
+    VaultLogResult,
     AnnotationListResult,
     AnnotationUpdateRequest,
     BookmarkCreateRequest,
@@ -32,6 +34,7 @@ from .models import (
     BookmarkUpdateRequest,
     AIMemoryAppendRequest,
     AIMemoryAppendResult,
+    AIMemoryPromoteResult,
     AIMemoryReadResult,
     AISessionCreateRequest,
     AISessionListResult,
@@ -47,18 +50,45 @@ from .models import (
     FolderOpenResult,
     FolderPickRequest,
     FolderPickResult,
+    BacklinkResult,
+    FrontmatterFieldValuesResult,
+    FrontmatterValueCount,
+    LinkResolveResult,
     PathRegistryResult,
     ReadResult,
     ScanRequest,
+    PinRequest,
+    PinsResult,
+    RecentEntry,
+    GitBlameResult,
+    GitBlameLine,
+    GitCommit,
+    GitHistoryResult,
+    RecentsResult,
+    FileDeleteRequest,
+    FileDeleteResult,
+    FileMoveRequest,
+    FileMoveResult,
+    VaultAnnotation,
+    VaultAnnotationListResult,
     ScanResult,
-    SearchMatch,
+    SearchResultPage,
+    TagCount,
+    TagDocumentsResult,
+    TagListResult,
     VaultFingerprintResult,
 )
 from .file_opener import open_file
 from .folder_opener import open_folder
 from .folder_picker import FolderPickCancelled, pick_folder
 from .path_registry import PathRegistry
-from .vault import Vault, VaultError, normalize_input_path, scan_fingerprint
+from .bundle import build_bundle_html, build_bundle_zip
+from .vault_log import emit as log_emit, read_log
+from .file_ops import delete_file, move_file
+from .search_index import index_single_file
+from .git_history import git_blame, git_log, is_git_repo
+from .recents import RECENTS_MAX, add_pin, read_pins, read_recents, record_recent, remove_pin
+from .vault import Vault, VaultConflictError, VaultError, normalize_input_path, scan_fingerprint
 from .vault_tokens import ensure_token_secret, vault_from_id, vault_id_for
 
 
@@ -213,20 +243,199 @@ HTML_VIEW_ONLY_HEADERS = {
 }
 
 
-def get_vault(vault_id: str) -> Vault:
+def vault_error(exc: VaultError) -> HTTPException:
+    return HTTPException(status_code=400, detail=str(exc))
+
+
+def get_vault(vault_id: str = Query(..., min_length=1)) -> Vault:
     try:
         return vault_from_id(vault_id)
     except VaultError as exc:
         raise vault_error(exc) from exc
 
 
-def vault_error(exc: VaultError) -> HTTPException:
-    return HTTPException(status_code=400, detail=str(exc))
+VaultDep = Annotated[Vault, Depends(get_vault)]
+
+
+def conflict_error(exc: VaultConflictError) -> HTTPException:
+    return HTTPException(status_code=409, detail={
+        "current_version_token": exc.current_version_token,
+        "current_etag": exc.current_etag,
+        "conflict_kind": exc.conflict_kind,
+    })
 
 
 @app.get("/api/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/api/ready")
+def ready() -> dict[str, str]:
+    return {"status": "ready"}
+
+
+@app.get("/api/tags", response_model=TagListResult)
+def tags(vault: VaultDep) -> TagListResult:
+    try:
+        index = vault.tag_index()
+        return TagListResult(
+            tags=sorted(
+                [TagCount(tag=tag, count=len(paths)) for tag, paths in index.items()],
+                key=lambda tc: (-tc.count, tc.tag),
+            )
+        )
+    except VaultError as exc:
+        raise vault_error(exc) from exc
+
+
+@app.get("/api/tags/{tag}/documents", response_model=TagDocumentsResult)
+def tag_documents(tag: str, vault: VaultDep) -> TagDocumentsResult:
+    try:
+        index = vault.tag_index()
+        return TagDocumentsResult(tag=tag, paths=index.get(tag.lower(), []))
+    except VaultError as exc:
+        raise vault_error(exc) from exc
+
+
+@app.get("/api/frontmatter/{field}/values", response_model=FrontmatterFieldValuesResult)
+def frontmatter_field_values(field: str, vault: VaultDep) -> FrontmatterFieldValuesResult:
+    try:
+        index = vault.frontmatter_field_values(field)
+        return FrontmatterFieldValuesResult(
+            field=field,
+            values=sorted(
+                [FrontmatterValueCount(value=v, count=len(paths)) for v, paths in index.items()],
+                key=lambda vc: (-vc.count, vc.value),
+            ),
+        )
+    except VaultError as exc:
+        raise vault_error(exc) from exc
+
+
+@app.get("/api/backlinks", response_model=BacklinkResult)
+def backlinks(
+    vault: VaultDep,
+    path: str = Query(..., min_length=1),
+) -> BacklinkResult:
+    try:
+        index = vault.backlink_index()
+        return BacklinkResult(path=path, backlinks=index.get(path, []))
+    except VaultError as exc:
+        raise vault_error(exc) from exc
+
+
+@app.get("/api/links/resolve", response_model=LinkResolveResult)
+def resolve_link(
+    vault: VaultDep,
+    link: str = Query(..., min_length=1),
+    from_path: str | None = Query(default=None),
+) -> LinkResolveResult:
+    try:
+        resolved = vault.resolve_wikilink(link, from_path=from_path)
+        return LinkResolveResult(link=link, resolved=resolved)
+    except VaultError as exc:
+        raise vault_error(exc) from exc
+
+
+@app.get("/api/recents", response_model=RecentsResult)
+def recents(
+    vault: VaultDep,
+    limit: int = Query(20, ge=1, le=RECENTS_MAX),
+) -> RecentsResult:
+    try:
+        entries = read_recents(vault, limit=limit)
+        return RecentsResult(entries=[RecentEntry(**e) for e in entries])
+    except VaultError as exc:
+        raise vault_error(exc) from exc
+
+
+@app.get("/api/pins", response_model=PinsResult)
+def list_pins(vault: VaultDep) -> PinsResult:
+    try:
+        return PinsResult(pins=read_pins(vault))
+    except VaultError as exc:
+        raise vault_error(exc) from exc
+
+
+@app.post("/api/pins", response_model=PinsResult)
+def pin(request: PinRequest, vault: VaultDep) -> PinsResult:
+    try:
+        return PinsResult(pins=add_pin(vault, request.path))
+    except VaultError as exc:
+        raise vault_error(exc) from exc
+
+
+@app.delete("/api/pins", response_model=PinsResult)
+def unpin(vault: VaultDep, path: str = Query(..., min_length=1)) -> PinsResult:
+    try:
+        return PinsResult(pins=remove_pin(vault, path))
+    except VaultError as exc:
+        raise vault_error(exc) from exc
+
+
+@app.get("/api/git/history", response_model=GitHistoryResult)
+def git_history_route(
+    vault: VaultDep,
+    path: str = Query(..., min_length=1),
+    limit: int = Query(default=50, ge=1, le=500),
+) -> GitHistoryResult:
+    commits = git_log(vault.root, path, limit=limit)
+    return GitHistoryResult(
+        path=path,
+        commits=[GitCommit(**c) for c in commits],
+    )
+
+
+@app.get("/api/git/blame", response_model=GitBlameResult)
+def git_blame_route(
+    vault: VaultDep,
+    path: str = Query(..., min_length=1),
+) -> GitBlameResult:
+    raw_lines = git_blame(vault.root, path)
+    return GitBlameResult(
+        path=path,
+        lines=[
+            GitBlameLine(
+                line_number=ln["line_number"],
+                commit_hash=ln["commit_hash"],
+                author=ln.get("author", ""),
+                date=ln.get("date", ""),
+                content=ln["content"],
+            )
+            for ln in raw_lines
+        ],
+    )
+
+
+@app.post("/api/files/move", response_model=FileMoveResult)
+def files_move(request: FileMoveRequest, vault: VaultDep) -> FileMoveResult:
+    try:
+        result = move_file(vault, request.path, request.new_path)
+        log_emit(vault.root, "move", path=request.path, detail={"new_path": request.new_path})
+        return FileMoveResult(**result)
+    except VaultError as exc:
+        raise vault_error(exc) from exc
+
+
+@app.post("/api/files/rename", response_model=FileMoveResult)
+def files_rename(request: FileMoveRequest, vault: VaultDep) -> FileMoveResult:
+    try:
+        result = move_file(vault, request.path, request.new_path)
+        log_emit(vault.root, "rename", path=request.path, detail={"new_path": request.new_path})
+        return FileMoveResult(**result)
+    except VaultError as exc:
+        raise vault_error(exc) from exc
+
+
+@app.post("/api/files/delete", response_model=FileDeleteResult)
+def files_delete(request: FileDeleteRequest, vault: VaultDep) -> FileDeleteResult:
+    try:
+        result = delete_file(vault, request.path)
+        log_emit(vault.root, "delete", path=request.path)
+        return FileDeleteResult(**result)
+    except VaultError as exc:
+        raise vault_error(exc) from exc
 
 
 @app.post("/api/scan", response_model=ScanResult)
@@ -280,18 +489,16 @@ def folder_pick(request: FolderPickRequest) -> FolderPickResult:
 
 
 @app.get("/api/tree", response_model=ScanResult)
-def tree(vault_id: str = Query(..., min_length=1)) -> ScanResult:
+def tree(vault: VaultDep) -> ScanResult:
     try:
-        vault = get_vault(vault_id)
         return vault.scan().model_copy(update={"vault_id": vault_id_for(vault.root)})
     except VaultError as exc:
         raise vault_error(exc) from exc
 
 
 @app.get("/api/fingerprint", response_model=VaultFingerprintResult)
-def fingerprint(vault_id: str = Query(..., min_length=1)) -> VaultFingerprintResult:
+def fingerprint(vault: VaultDep) -> VaultFingerprintResult:
     try:
-        vault = get_vault(vault_id)
         files = [
             {"path": path, "mtime_ns": mtime_ns, "size": size}
             for path, mtime_ns, size in reader_resource_fingerprint(str(vault.root))
@@ -304,37 +511,40 @@ def fingerprint(vault_id: str = Query(..., min_length=1)) -> VaultFingerprintRes
 
 @app.get("/api/read", response_model=ReadResult)
 def read(
+    vault: VaultDep,
     response: Response,
     path: str = Query(..., min_length=1),
-    vault_id: str = Query(..., min_length=1),
     if_none_match: Annotated[str | None, Header(alias="If-None-Match")] = None,
 ) -> ReadResult | Response:
     started_at = time.perf_counter()
     try:
-        vault = get_vault(vault_id)
         etag = reader_resource_etag(vault, path, "read")
         if etag_matches(if_none_match, etag):
             return not_modified_response(etag, "read", started_at)
         result = vault.read(path)
         set_reader_cache_headers(response, etag)
         set_server_timing(response, "read", started_at)
+        try:
+            record_recent(vault, path)
+        except OSError:
+            pass
         return result
     except VaultError as exc:
         raise vault_error(exc) from exc
 
 
 @app.get("/api/assets")
-def asset(path: str = Query(..., min_length=1), vault_id: str = Query(..., min_length=1)) -> FileResponse:
+def asset(vault: VaultDep, path: str = Query(..., min_length=1)) -> FileResponse:
     try:
-        return FileResponse(get_vault(vault_id).asset_path(path))
+        return FileResponse(vault.asset_path(path))
     except VaultError as exc:
         raise vault_error(exc) from exc
 
 
 @app.get("/api/files")
-def file(path: str = Query(..., min_length=1), vault_id: str = Query(..., min_length=1)) -> FileResponse:
+def file(vault: VaultDep, path: str = Query(..., min_length=1)) -> FileResponse:
     try:
-        target = get_vault(vault_id).document_file_path(path)
+        target = vault.document_file_path(path)
         suffix = target.suffix.lower()
         return FileResponse(
             target,
@@ -348,9 +558,9 @@ def file(path: str = Query(..., min_length=1), vault_id: str = Query(..., min_le
 
 
 @app.post("/api/files/open", response_model=FileOpenResult)
-def file_open(request: FileOpenRequest, vault_id: str = Query(..., min_length=1)) -> FileOpenResult:
+def file_open(request: FileOpenRequest, vault: VaultDep) -> FileOpenResult:
     try:
-        target = get_vault(vault_id).document_path(request.path)
+        target = vault.document_path(request.path)
         result = open_file(target)
         return FileOpenResult(path=result.path, opener=result.opener)
     except VaultError as exc:
@@ -359,24 +569,69 @@ def file_open(request: FileOpenRequest, vault_id: str = Query(..., min_length=1)
         raise HTTPException(status_code=500, detail=f"Could not open file: {exc}") from exc
 
 
-@app.get("/api/search", response_model=list[SearchMatch])
-def search(q: str = Query(..., min_length=1), vault_id: str = Query(..., min_length=1)) -> list[SearchMatch]:
+@app.get("/api/search", response_model=SearchResultPage)
+def search(
+    vault: VaultDep,
+    q: str = Query(..., min_length=1),
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+    scope: str = Query("vault", pattern="^(vault|folder|document|saved-set)$"),
+    scope_path: str | None = Query(default=None, min_length=1),
+    scope_folder: str | None = Query(default=None, min_length=1),
+    paths: list[str] | None = Query(default=None),
+    source: str | None = Query(default=None, min_length=1),
+    extension: str | None = Query(default=None, min_length=1),
+    match_kind: str | None = Query(default=None, pattern="^(title|heading|body|all)$"),
+) -> SearchResultPage:
     try:
-        return get_vault(vault_id).search(q)
+        scope_path_filter = scope_path if scope == "document" else None
+        scope_folder_filter = scope_folder if scope == "folder" else None
+        path_filters = paths if scope == "saved-set" else None
+        return vault.search_page(
+            q,
+            limit=limit,
+            offset=offset,
+            scope_path=scope_path_filter,
+            scope_folder=scope_folder_filter,
+            paths=path_filters,
+            source=source,
+            extension=extension,
+            match_kind=match_kind,
+        )
+    except VaultError as exc:
+        raise vault_error(exc) from exc
+
+
+@app.get("/api/annotations/vault", response_model=VaultAnnotationListResult)
+def annotations_vault(vault: VaultDep) -> VaultAnnotationListResult:
+    try:
+        return read_vault_annotations(vault)
+    except VaultError as exc:
+        raise vault_error(exc) from exc
+
+
+@app.get("/api/annotations/by-tag", response_model=VaultAnnotationListResult)
+def annotations_by_tag(
+    vault: VaultDep,
+    tag: str = Query(..., min_length=1),
+) -> VaultAnnotationListResult:
+    try:
+        tag_map = vault.tag_index()
+        paths = tag_map.get(tag.lower(), [])
+        return read_vault_annotations(vault, paths=paths)
     except VaultError as exc:
         raise vault_error(exc) from exc
 
 
 @app.get("/api/annotations", response_model=AnnotationListResult)
 def annotations(
+    vault: VaultDep,
     response: Response,
     path: str = Query(..., min_length=1),
-    vault_id: str = Query(..., min_length=1),
     if_none_match: Annotated[str | None, Header(alias="If-None-Match")] = None,
 ) -> AnnotationListResult | Response:
     started_at = time.perf_counter()
     try:
-        vault = get_vault(vault_id)
         etag = reader_resource_etag(vault, path, "annotations")
         if etag_matches(if_none_match, etag):
             return not_modified_response(etag, "annotations", started_at)
@@ -389,9 +644,11 @@ def annotations(
 
 
 @app.post("/api/annotations", response_model=AnnotationListResult)
-def annotation_create(request: AnnotationCreateRequest, vault_id: str = Query(..., min_length=1)) -> AnnotationListResult:
+def annotation_create(request: AnnotationCreateRequest, vault: VaultDep) -> AnnotationListResult:
     try:
-        return create_annotation(get_vault(vault_id), request)
+        return create_annotation(vault, request)
+    except VaultConflictError as exc:
+        raise conflict_error(exc) from exc
     except VaultError as exc:
         raise vault_error(exc) from exc
 
@@ -400,11 +657,13 @@ def annotation_create(request: AnnotationCreateRequest, vault_id: str = Query(..
 def annotation_patch(
     annotation_id: str,
     request: AnnotationUpdateRequest,
+    vault: VaultDep,
     path: str = Query(..., min_length=1),
-    vault_id: str = Query(..., min_length=1),
 ) -> AnnotationListResult:
     try:
-        return patch_annotation(get_vault(vault_id), path, annotation_id, request)
+        return patch_annotation(vault, path, annotation_id, request)
+    except VaultConflictError as exc:
+        raise conflict_error(exc) from exc
     except VaultError as exc:
         raise vault_error(exc) from exc
 
@@ -412,25 +671,27 @@ def annotation_patch(
 @app.delete("/api/annotations/{annotation_id}", response_model=AnnotationListResult)
 def annotation_delete(
     annotation_id: str,
+    vault: VaultDep,
     path: str = Query(..., min_length=1),
-    vault_id: str = Query(..., min_length=1),
+    document_version: str | None = Query(default=None),
 ) -> AnnotationListResult:
     try:
-        return delete_annotation(get_vault(vault_id), path, annotation_id)
+        return delete_annotation(vault, path, annotation_id, document_version)
+    except VaultConflictError as exc:
+        raise conflict_error(exc) from exc
     except VaultError as exc:
         raise vault_error(exc) from exc
 
 
 @app.get("/api/bookmarks", response_model=BookmarkListResult)
 def bookmarks(
+    vault: VaultDep,
     response: Response,
     path: str = Query(..., min_length=1),
-    vault_id: str = Query(..., min_length=1),
     if_none_match: Annotated[str | None, Header(alias="If-None-Match")] = None,
 ) -> BookmarkListResult | Response:
     started_at = time.perf_counter()
     try:
-        vault = get_vault(vault_id)
         etag = reader_resource_etag(vault, path, "bookmarks")
         if etag_matches(if_none_match, etag):
             return not_modified_response(etag, "bookmarks", started_at)
@@ -443,9 +704,11 @@ def bookmarks(
 
 
 @app.post("/api/bookmarks", response_model=BookmarkListResult)
-def bookmark_create(request: BookmarkCreateRequest, vault_id: str = Query(..., min_length=1)) -> BookmarkListResult:
+def bookmark_create(request: BookmarkCreateRequest, vault: VaultDep) -> BookmarkListResult:
     try:
-        return create_bookmark(get_vault(vault_id), request)
+        return create_bookmark(vault, request)
+    except VaultConflictError as exc:
+        raise conflict_error(exc) from exc
     except VaultError as exc:
         raise vault_error(exc) from exc
 
@@ -454,11 +717,13 @@ def bookmark_create(request: BookmarkCreateRequest, vault_id: str = Query(..., m
 def bookmark_patch(
     bookmark_id: str,
     request: BookmarkUpdateRequest,
+    vault: VaultDep,
     path: str = Query(..., min_length=1),
-    vault_id: str = Query(..., min_length=1),
 ) -> BookmarkListResult:
     try:
-        return patch_bookmark(get_vault(vault_id), path, bookmark_id, request)
+        return patch_bookmark(vault, path, bookmark_id, request)
+    except VaultConflictError as exc:
+        raise conflict_error(exc) from exc
     except VaultError as exc:
         raise vault_error(exc) from exc
 
@@ -466,26 +731,28 @@ def bookmark_patch(
 @app.delete("/api/bookmarks/{bookmark_id}", response_model=BookmarkListResult)
 def bookmark_delete(
     bookmark_id: str,
+    vault: VaultDep,
     path: str = Query(..., min_length=1),
-    vault_id: str = Query(..., min_length=1),
+    document_version: str | None = Query(default=None),
 ) -> BookmarkListResult:
     try:
-        return delete_bookmark(get_vault(vault_id), path, bookmark_id)
+        return delete_bookmark(vault, path, bookmark_id, document_version)
+    except VaultConflictError as exc:
+        raise conflict_error(exc) from exc
     except VaultError as exc:
         raise vault_error(exc) from exc
 
 
 @app.get("/api/compare", response_model=CompareResult)
 def compare(
+    vault: VaultDep,
     path: str | None = Query(default=None, min_length=1),
     files: list[str] | None = Query(default=None),
-    vault_id: str = Query(..., min_length=1),
     mode: str = "side-by-side",
     sync_scroll: bool = True,
     max_panes: int = Query(3, ge=2, le=12),
 ) -> CompareResult:
     try:
-        vault = get_vault(vault_id)
         if files:
             return vault.compare_selected(files, mode=mode, sync_scroll=sync_scroll)
         if not path:
@@ -501,47 +768,46 @@ def ai_agents() -> list[AgentInfo]:
 
 
 @app.post("/api/ai/pack", response_model=AIPackResult)
-def ai_pack(request: AIPackRequest, vault_id: str = Query(..., min_length=1)) -> AIPackResult:
+def ai_pack(request: AIPackRequest, vault: VaultDep) -> AIPackResult:
     try:
-        return build_context_pack(get_vault(vault_id), request)
+        return build_context_pack(vault, request)
     except VaultError as exc:
         raise vault_error(exc) from exc
 
 
 @app.get("/api/ai/sessions", response_model=AISessionListResult)
-def ai_sessions(vault_id: str = Query(..., min_length=1)) -> AISessionListResult:
+def ai_sessions(vault: VaultDep) -> AISessionListResult:
     try:
-        return list_sessions(get_vault(vault_id))
+        return list_sessions(vault)
     except VaultError as exc:
         raise vault_error(exc) from exc
 
 
 @app.post("/api/ai/sessions", response_model=AISessionReadResult)
-def ai_session_create(request: AISessionCreateRequest, vault_id: str = Query(..., min_length=1)) -> AISessionReadResult:
+def ai_session_create(request: AISessionCreateRequest, vault: VaultDep) -> AISessionReadResult:
     try:
-        return create_session(get_vault(vault_id), request)
+        return create_session(vault, request)
     except VaultError as exc:
         raise vault_error(exc) from exc
 
 
 @app.get("/api/ai/sessions/{session_id}", response_model=AISessionReadResult)
-def ai_session_read(session_id: str, vault_id: str = Query(..., min_length=1)) -> AISessionReadResult:
+def ai_session_read(session_id: str, vault: VaultDep) -> AISessionReadResult:
     try:
-        return read_session(get_vault(vault_id), session_id)
+        return read_session(vault, session_id)
     except VaultError as exc:
         raise vault_error(exc) from exc
 
 
 @app.get("/api/ai/memory", response_model=AIMemoryReadResult)
 def ai_memory(
+    vault: VaultDep,
     response: Response,
     path: str = Query(..., min_length=1),
-    vault_id: str = Query(..., min_length=1),
     if_none_match: Annotated[str | None, Header(alias="If-None-Match")] = None,
 ) -> AIMemoryReadResult | Response:
     started_at = time.perf_counter()
     try:
-        vault = get_vault(vault_id)
         etag = reader_resource_etag(vault, path, "ai_memory")
         if etag_matches(if_none_match, etag):
             return not_modified_response(etag, "ai_memory", started_at)
@@ -553,11 +819,34 @@ def ai_memory(
         raise vault_error(exc) from exc
 
 
+@app.post("/api/ai/memory/promote", response_model=AIMemoryPromoteResult)
+def ai_memory_promote(request: AIMemoryAppendRequest, vault: VaultDep) -> AIMemoryPromoteResult:
+    try:
+        saved = append_memory_turn(
+            vault,
+            request.path,
+            request.agent,
+            request.user_prompt,
+            request.assistant_response,
+            request.current_section,
+        )
+        indexed = index_single_file(vault.root, saved.memory_path)
+        log_emit(vault.root, "memory_promote", path=request.path, detail={"indexed": indexed})
+        return AIMemoryPromoteResult(
+            path=saved.path,
+            memory_path=saved.memory_path,
+            saved=saved.saved,
+            indexed=indexed,
+        )
+    except VaultError as exc:
+        raise vault_error(exc) from exc
+
+
 @app.post("/api/ai/memory", response_model=AIMemoryAppendResult)
-def ai_memory_append(request: AIMemoryAppendRequest, vault_id: str = Query(..., min_length=1)) -> AIMemoryAppendResult:
+def ai_memory_append(request: AIMemoryAppendRequest, vault: VaultDep) -> AIMemoryAppendResult:
     try:
         return append_memory_turn(
-            get_vault(vault_id),
+            vault,
             request.path,
             request.agent,
             request.user_prompt,
@@ -569,11 +858,11 @@ def ai_memory_append(request: AIMemoryAppendRequest, vault_id: str = Query(..., 
 
 
 @app.post("/api/ai/run", response_model=AIRunResult)
-def ai_run(request: AIRunRequest, vault_id: str = Query(..., min_length=1)) -> AIRunResult:
+def ai_run(request: AIRunRequest, vault: VaultDep) -> AIRunResult:
     try:
-        vault = get_vault(vault_id)
         pack = build_context_pack(vault, request)
         result = run_agent(request.agent, pack.context_markdown, cwd=str(vault.root))
+        log_emit(vault.root, "ask", detail={"agent": request.agent, "mode": pack.mode})
         return finalize_run(vault, request, pack, result)
     except VaultError as exc:
         raise vault_error(exc) from exc
@@ -672,10 +961,9 @@ async def stream_agent_async(alias: str, context_markdown: str, cwd: str) -> Asy
 
 
 @app.post("/api/ai/run/stream")
-async def ai_run_stream(request: AIRunRequest, vault_id: str = Query(..., min_length=1)) -> StreamingResponse:
+async def ai_run_stream(request: AIRunRequest, vault: VaultDep) -> StreamingResponse:
     async def events():
         try:
-            vault = get_vault(vault_id)
             pack = build_context_pack(vault, request)
             yield sse_event("pack", pack.model_dump(mode="json"))
             final_result = None
@@ -696,3 +984,32 @@ async def ai_run_stream(request: AIRunRequest, vault_id: str = Query(..., min_le
             yield sse_event("error", {"detail": str(exc)})
 
     return StreamingResponse(events(), media_type="text/event-stream")
+
+
+@app.get("/api/log", response_model=VaultLogResult)
+def vault_log(
+    vault: VaultDep,
+    limit: int = Query(100, ge=1, le=1000),
+) -> VaultLogResult:
+    entries = read_log(vault.root, limit=limit)
+    return VaultLogResult(entries=entries, total=len(entries))
+
+
+@app.post("/api/bundle")
+def bundle(request: BundleRequest, vault: VaultDep) -> Response:
+    try:
+        if request.format == "zip":
+            data = build_bundle_zip(vault, request.paths, title=request.title)
+            return Response(
+                content=data,
+                media_type="application/zip",
+                headers={"Content-Disposition": 'attachment; filename="bundle.zip"'},
+            )
+        data = build_bundle_html(vault, request.paths, title=request.title)
+        return Response(
+            content=data,
+            media_type="text/html; charset=utf-8",
+            headers={"Content-Disposition": 'attachment; filename="bundle.html"'},
+        )
+    except VaultError as exc:
+        raise vault_error(exc) from exc

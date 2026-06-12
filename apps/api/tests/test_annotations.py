@@ -174,3 +174,127 @@ def test_annotation_paths_reject_traversal_and_sidecar_reads(tmp_path: Path) -> 
 
     assert traversal.status_code == 400
     assert sidecar.status_code == 400
+
+
+# ── GET /api/annotations/vault ────────────────────────────────────────────────
+
+def make_tagged_project(tmp_path: Path) -> Path:
+    project = tmp_path / "project"
+    write(project / "ai_docs" / "reads" / "alpha.md", "---\ntags: [bug, review]\n---\n# Alpha\n\nContent.\n")
+    write(project / "ai_docs" / "reads" / "beta.md", "---\ntags: [review]\n---\n# Beta\n\nContent.\n")
+    write(project / "ai_docs" / "reads" / "gamma.md", "# Gamma\n\nNo tags.\n")
+    return project
+
+
+def test_vault_annotations_empty_when_none_created(tmp_path: Path) -> None:
+    project = make_tagged_project(tmp_path)
+    client = TestClient(main.app)
+    vault_id = scan_project(client, project)
+
+    response = client.get("/api/annotations/vault", params={"vault_id": vault_id})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["total"] == 0
+    assert data["items"] == []
+
+
+def test_vault_annotations_returns_all_annotations(tmp_path: Path) -> None:
+    project = make_tagged_project(tmp_path)
+    client = TestClient(main.app)
+    vault_id = scan_project(client, project)
+
+    client.post("/api/annotations", params={"vault_id": vault_id}, json={
+        "path": "reads/alpha.md", "comment": "todo here", "selected_text": "Content",
+        "start_offset": 0, "end_offset": 7,
+    })
+    client.post("/api/annotations", params={"vault_id": vault_id}, json={
+        "path": "reads/beta.md", "comment": "note this", "selected_text": "Content",
+        "start_offset": 0, "end_offset": 7,
+    })
+
+    response = client.get("/api/annotations/vault", params={"vault_id": vault_id})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["total"] == 2
+    docs = {item["doc"] for item in data["items"]}
+    assert "reads/alpha.md" in docs
+    assert "reads/beta.md" in docs
+
+
+def test_vault_annotations_items_have_annotation_fields(tmp_path: Path) -> None:
+    project = make_tagged_project(tmp_path)
+    client = TestClient(main.app)
+    vault_id = scan_project(client, project)
+
+    client.post("/api/annotations", params={"vault_id": vault_id}, json={
+        "path": "reads/alpha.md", "comment": "check this", "selected_text": "Alpha",
+        "start_offset": 0, "end_offset": 5,
+    })
+
+    response = client.get("/api/annotations/vault", params={"vault_id": vault_id})
+    item = response.json()["items"][0]
+    assert "doc" in item
+    assert "annotation" in item
+    ann = item["annotation"]
+    for field in ("id", "path", "comment", "selected_text", "start_offset", "end_offset"):
+        assert field in ann
+
+
+# ── GET /api/annotations/by-tag ───────────────────────────────────────────────
+
+def test_annotations_by_tag_returns_matching_docs(tmp_path: Path) -> None:
+    project = make_tagged_project(tmp_path)
+    client = TestClient(main.app)
+    vault_id = scan_project(client, project)
+
+    client.post("/api/annotations", params={"vault_id": vault_id}, json={
+        "path": "reads/alpha.md", "comment": "bug note", "selected_text": "Content",
+        "start_offset": 0, "end_offset": 7,
+    })
+    client.post("/api/annotations", params={"vault_id": vault_id}, json={
+        "path": "reads/beta.md", "comment": "review note", "selected_text": "Content",
+        "start_offset": 0, "end_offset": 7,
+    })
+
+    response = client.get("/api/annotations/by-tag", params={"vault_id": vault_id, "tag": "bug"})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["total"] == 1
+    assert data["items"][0]["doc"] == "reads/alpha.md"
+
+
+def test_annotations_by_tag_review_returns_two_docs(tmp_path: Path) -> None:
+    project = make_tagged_project(tmp_path)
+    client = TestClient(main.app)
+    vault_id = scan_project(client, project)
+
+    for path in ("reads/alpha.md", "reads/beta.md"):
+        client.post("/api/annotations", params={"vault_id": vault_id}, json={
+            "path": path, "comment": "note", "selected_text": "Content",
+            "start_offset": 0, "end_offset": 7,
+        })
+
+    response = client.get("/api/annotations/by-tag", params={"vault_id": vault_id, "tag": "review"})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["total"] == 2
+
+
+def test_annotations_by_tag_empty_when_tag_has_no_docs(tmp_path: Path) -> None:
+    project = make_tagged_project(tmp_path)
+    client = TestClient(main.app)
+    vault_id = scan_project(client, project)
+
+    response = client.get("/api/annotations/by-tag", params={"vault_id": vault_id, "tag": "nosuchtag"})
+    assert response.status_code == 200
+    assert response.json()["total"] == 0
+
+
+def test_annotations_by_tag_empty_when_tagged_doc_has_no_annotations(tmp_path: Path) -> None:
+    project = make_tagged_project(tmp_path)
+    client = TestClient(main.app)
+    vault_id = scan_project(client, project)
+
+    response = client.get("/api/annotations/by-tag", params={"vault_id": vault_id, "tag": "bug"})
+    assert response.status_code == 200
+    assert response.json()["total"] == 0

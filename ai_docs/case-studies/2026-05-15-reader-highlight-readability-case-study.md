@@ -245,4 +245,4 @@ width.
 - `apps/web/src/index.css`
 - `apps/web/src/App.tsx`
 - `apps/web/package.json`
-- `ai_docs/markdown-components-table-image-lightbox-strategy.md`
+- `ai_docs/discussions/markdown-components-table-image-lightbox-strategy.md`
