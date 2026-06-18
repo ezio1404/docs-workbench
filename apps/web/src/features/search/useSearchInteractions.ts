@@ -2,7 +2,7 @@ import { type RefObject } from "react";
 
 import type { ReaderSearchHighlight } from "@/components/ReaderWorkspace";
 import { headingDomId, headingKey } from "@/lib/markdown/shared";
-import type { DocumentSummary, ReadResult, SearchDocsOptions, SearchMatch } from "@/lib/api";
+import type { DocumentSummary, ReadResult, SearchDocsOptions, SearchMatch, SearchMode } from "@/lib/api";
 import type { WorkspacePage } from "@/lib/workbench";
 import { isAbortLikeError } from "@/features/reader/readerErrors";
 import { useReader } from "@/features/reader/ReaderProvider";
@@ -35,6 +35,7 @@ export type SearchInteractions = {
   handleSearchSourceFilterChange: (value: string) => void;
   handleSearchExtensionFilterChange: (value: string) => void;
   handleSearchKindFilterChange: (value: string) => void;
+  handleSearchModeChange: (value: SearchMode) => void;
   handleSearchLimitChange: (value: number) => void;
   scrollToSearchMatch: (document: ReadResult, match: SearchMatch) => void;
   openSearchMatch: (match: SearchMatch) => Promise<void>;
@@ -58,10 +59,12 @@ export function useSearchInteractions(bindings: UseSearchInteractionsBindings): 
     setSearchSourceFilter,
     setSearchExtensionFilter,
     setSearchKindFilter,
+    setSearchMode,
     setSearchLimit,
     searchSourceFilter,
     searchExtensionFilter,
     searchKindFilter,
+    searchMode,
     searchLimit,
     clearSearchScope,
   } = useSearch();
@@ -80,6 +83,7 @@ export function useSearchInteractions(bindings: UseSearchInteractionsBindings): 
     const nextSourceFilter = options.sourceFilter ?? searchSourceFilter;
     const nextExtensionFilter = options.extensionFilter ?? searchExtensionFilter;
     const nextKindFilter = options.kindFilter ?? searchKindFilter;
+    const nextMode = options.mode ?? searchMode;
     const searchOptions: SearchDocsOptions = {
       limit: nextLimit,
       offset: nextOffset,
@@ -87,6 +91,7 @@ export function useSearchInteractions(bindings: UseSearchInteractionsBindings): 
       source: nextSourceFilter,
       extension: nextExtensionFilter,
       matchKind: nextKindFilter,
+      mode: nextMode,
     };
     if (nextScopeMode === "document") {
       searchOptions.scopePath = nextScopeSubject?.path || null;
@@ -139,6 +144,11 @@ export function useSearchInteractions(bindings: UseSearchInteractionsBindings): 
   const handleSearchKindFilterChange = (value: string) => {
     setSearchKindFilter(value);
     void handleSearch({ kindFilter: value, offset: 0 });
+  };
+
+  const handleSearchModeChange = (value: SearchMode) => {
+    setSearchMode(value);
+    void handleSearch({ mode: value, offset: 0 });
   };
 
   const handleSearchLimitChange = (value: number) => {
@@ -199,6 +209,7 @@ export function useSearchInteractions(bindings: UseSearchInteractionsBindings): 
     handleSearchSourceFilterChange,
     handleSearchExtensionFilterChange,
     handleSearchKindFilterChange,
+    handleSearchModeChange,
     handleSearchLimitChange,
     scrollToSearchMatch,
     openSearchMatch,

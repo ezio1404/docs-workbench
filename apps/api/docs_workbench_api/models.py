@@ -55,6 +55,22 @@ class Heading(BaseModel):
     slug: str
 
 
+class MetadataField(BaseModel):
+    """One metadata key from the open property bag (ADR-009).
+
+    Layer 1 of the metadata model: schema-free. ``type`` is *inferred* from the
+    value shape, never declared; ``source`` records provenance so the same key
+    from different origins can later reconcile while staying honest about where
+    it came from.
+    """
+
+    key: str
+    values: list[str] = Field(default_factory=list)
+    type: str = "text"  # text | list | date | url | number | bool
+    source: str = "frontmatter"  # frontmatter | sidecar | path
+    raw: str = ""
+
+
 class DocumentPagination(BaseModel):
     label: str | None = None
     next: str | None = None
@@ -73,6 +89,7 @@ class DocumentSummary(BaseModel):
     renderer: str
     line_count: int
     has_obsidian: bool
+    mtime_ns: int = 0
     headings: list[Heading]
     pagination: DocumentPagination | None = None
 
@@ -90,6 +107,9 @@ class ScanResult(BaseModel):
     sources: list[str]
     documents: list[DocumentSummary]
     assets: list[AssetSummary]
+    # Directories with no documents anywhere beneath them, so the explorer can
+    # show folders that exist on disk but hold no docs (e.g. freshly created).
+    empty_directories: list[str] = []
 
 
 class FileFingerprint(BaseModel):
@@ -118,6 +138,13 @@ class ReadResult(BaseModel):
     line_count: int
     pagination: DocumentPagination | None = None
     version_token: str = ""
+    mtime_ns: int = 0
+    metadata: list[MetadataField] = Field(default_factory=list)
+
+
+class MetadataResult(BaseModel):
+    path: str
+    fields: list[MetadataField] = Field(default_factory=list)
 
 
 class SearchHighlight(BaseModel):
@@ -161,6 +188,7 @@ class Annotation(BaseModel):
     updated_at: str
     resolved: bool = False
     document_version: str = ""
+    stale: bool = False
 
 
 class AnnotationListResult(BaseModel):
@@ -435,11 +463,24 @@ class TagDocumentsResult(BaseModel):
 class FrontmatterValueCount(BaseModel):
     value: str
     count: int
+    sources: list[str] = Field(default_factory=list)  # provenance (ADR-009 Phase 6)
+    paths: list[str] = Field(default_factory=list)  # documents carrying this value
 
 
 class FrontmatterFieldValuesResult(BaseModel):
     field: str
     values: list[FrontmatterValueCount]
+
+
+class FacetKey(BaseModel):
+    """A metadata key offered as a facet, with the number of documents carrying it."""
+
+    key: str
+    count: int
+
+
+class FacetListResult(BaseModel):
+    facets: list[FacetKey]
 
 
 class BacklinkResult(BaseModel):
@@ -450,6 +491,26 @@ class BacklinkResult(BaseModel):
 class LinkResolveResult(BaseModel):
     link: str
     resolved: str | None
+
+
+class OutgoingLink(BaseModel):
+    link: str
+    resolved: str | None
+
+
+class DocumentLinksResult(BaseModel):
+    path: str
+    links: list[OutgoingLink]
+
+
+class HtmlStylesheetAsset(BaseModel):
+    href: str
+    local_path: str
+
+
+class HtmlStylesheetMapResult(BaseModel):
+    path: str
+    stylesheets: list[HtmlStylesheetAsset]
 
 
 class RecentEntry(BaseModel):
@@ -523,6 +584,37 @@ class FileDeleteRequest(BaseModel):
 class FileDeleteResult(BaseModel):
     path: str
     deleted: bool
+
+
+class FolderCreateRequest(BaseModel):
+    path: str = Field(..., min_length=1)
+
+
+class FolderCreateResult(BaseModel):
+    path: str
+    created: bool
+
+
+class FileWriteRequest(BaseModel):
+    path: str = Field(..., min_length=1)
+    content: str
+    expected_mtime_ns: int | None = None
+
+
+class FileWriteResult(BaseModel):
+    path: str
+    mtime_ns: int
+    size: int
+    version_token: str
+    created: bool
+    indexed: bool
+
+
+class FileContentResult(BaseModel):
+    path: str
+    content: str
+    mtime_ns: int
+    size: int
 
 
 class BundleRequest(BaseModel):

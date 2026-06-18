@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -89,6 +90,47 @@ def test_files_endpoint_serves_only_view_only_documents_inline(tmp_path: Path) -
     assert "script-src 'none'" in html_response.headers["content-security-policy"]
     assert htm_response.status_code == 200
     assert [response.status_code for response in rejected_responses] == [400, 400, 400, 400, 400, 400, 400]
+
+
+def test_html_stylesheets_maps_snapshot_links_to_local_assets(tmp_path: Path) -> None:
+    project = tmp_path / "project"
+    snapshot = project / "ai_docs" / "snapshots"
+    write(
+        snapshot / "page.html",
+        '<!doctype html><html><head>'
+        '<link rel="stylesheet" href="/media/css/bootstrap.css">'
+        '<link rel="stylesheet" href="https://cdn.example/remote.css">'
+        "</head><body>hi</body></html>",
+    )
+    write(snapshot / "assets" / "style-001.css", "body{color:red}")
+    write(snapshot / "assets" / "style-002.css", "body{color:blue}")
+    index = [
+        {"href": "/media/css/bootstrap.css", "local_path": "assets/style-001.css", "status": "downloaded"},
+        {"href": "https://cdn.example/remote.css", "local_path": "assets/style-002.css", "status": "downloaded"},
+        {"href": "/media/css/failed.css", "local_path": "assets/missing.css", "status": "failed"},
+        {"href": "/media/logo.png", "local_path": "assets/logo.png", "status": "downloaded"},
+    ]
+    # The capture tool writes a UTF-8 BOM; the endpoint must tolerate it.
+    (snapshot / "stylesheets.index.json").write_text("﻿" + json.dumps(index), encoding="utf-8")
+    write(project / "ai_docs" / "reads" / "plain.md", "# Plain\n")
+    client = TestClient(main.app)
+
+    vault_id = client.post("/api/scan", json={"path": str(project)}).json()["vault_id"]
+    mapped = client.get("/api/html-stylesheets", params={"path": "snapshots/page.html", "vault_id": vault_id})
+    no_sidecar = client.get("/api/html-stylesheets", params={"path": "reads/plain.md", "vault_id": vault_id})
+    css = client.get("/api/assets", params={"path": "snapshots/assets/style-001.css", "vault_id": vault_id})
+
+    assert mapped.status_code == 200
+    # Only downloaded .css entries, in index order; failed status + non-css excluded.
+    assert mapped.json()["stylesheets"] == [
+        {"href": "/media/css/bootstrap.css", "local_path": "assets/style-001.css"},
+        {"href": "https://cdn.example/remote.css", "local_path": "assets/style-002.css"},
+    ]
+    # The mapped local asset is then fetchable through /api/assets.
+    assert css.status_code == 200 and css.text == "body{color:red}"
+    # A document without a sidecar returns an empty map (not an error).
+    assert no_sidecar.status_code == 200
+    assert no_sidecar.json()["stylesheets"] == []
 
 
 def test_reader_endpoints_require_valid_vault_id(tmp_path: Path) -> None:

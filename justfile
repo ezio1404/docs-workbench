@@ -32,3 +32,22 @@ security:
 smoke:
   @if [ -f package.json ]; then pnpm run smoke --if-present; fi
   @if [ -f src/template_contract.py ]; then python -c 'from src.template_contract import project_contract; contract = project_contract(); assert contract["status"] == "template"; print("smoke ok")'; else echo "No Python smoke target found."; fi
+
+# Run the desktop shell in dev (Phase 5, Stage A). Starts the Vite dev server,
+# then launches Electron, which spawns the API on a free port and gates the
+# window on /api/health, killing the backend on quit. The browser flow is
+# unchanged; this is additive.
+desktop:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  pnpm --filter @docs-workbench/web dev > /tmp/dw-web-dev.log 2>&1 &
+  WEB_PID=$!
+  trap 'kill "$WEB_PID" 2>/dev/null || true' EXIT
+  export DW_DEV_SERVER_URL="${DW_DEV_SERVER_URL:-http://127.0.0.1:5173}"
+  pnpm --filter @docs-workbench/desktop start
+
+# Build the renderer bundle the desktop shell will package. electron-builder
+# packaging + the Python sidecar are Stage B; for now this confirms the web
+# build the shell depends on is clean.
+desktop-build:
+  pnpm --filter @docs-workbench/web build

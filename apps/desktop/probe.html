@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Docs Workbench — WSLg probe</title>
+    <style>
+      html, body { margin: 0; height: 100%; }
+      body {
+        display: flex; align-items: center; justify-content: center;
+        font-family: system-ui, sans-serif; color: #fff;
+        background: linear-gradient(135deg, #1e3a8a 0%, #7c3aed 100%);
+      }
+      .card { text-align: center; }
+      .big { font-size: 42px; font-weight: 700; letter-spacing: -0.02em; }
+      .sub { font-size: 18px; opacity: 0.85; margin-top: 8px; }
+      .stamp { font-size: 14px; opacity: 0.7; margin-top: 24px; font-family: monospace; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="big">WSLg Electron probe ✓</div>
+      <div class="sub">If you can read this rendered in a window, WSLg works.</div>
+      <div class="stamp" id="stamp">booting…</div>
+    </div>
+    <script>
+      var v = (typeof process !== "undefined" && process.versions) || {};
+      document.getElementById("stamp").textContent =
+        "electron " + (v.electron || "n/a") +
+        " · chrome " + (v.chrome || "n/a") +
+        " · " + new Date().toISOString();
+    </script>
+  </body>
+</html>

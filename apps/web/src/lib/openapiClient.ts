@@ -1,6 +1,13 @@
+import { getDesktopBridge } from "@/lib/desktop";
 import type { paths } from "@/lib/generated/api-types";
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || "";
+// In the Electron shell the preload injects an absolute base URL (random API
+// port); the browser build falls back to the build-time env (empty → relative,
+// proxied by Vite in dev). Resolved per call so the shell's runtime value is
+// always honored regardless of module-eval order.
+function apiBase(): string {
+  return getDesktopBridge()?.apiBaseUrl ?? (import.meta.env.VITE_API_BASE_URL || "");
+}
 
 type OpenApiMethod = "get" | "put" | "post" | "delete" | "patch";
 type Operation<P extends keyof paths, M extends OpenApiMethod> = NonNullable<paths[P][M]>;
@@ -55,7 +62,7 @@ export function openApiUrl<P extends keyof paths, M extends OpenApiMethod>(
     queryValueEntries(value).forEach((entry) => params.append(key, entry));
   });
   const queryString = params.toString();
-  return `${API_BASE}${resolvedPath}${queryString ? `?${queryString}` : ""}`;
+  return `${apiBase()}${resolvedPath}${queryString ? `?${queryString}` : ""}`;
 }
 
 async function parseResponseJson(response: Response) {

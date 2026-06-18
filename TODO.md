@@ -51,6 +51,8 @@ follow ./RULES.MD
 [x] 2026-05-21 — Continue the FE Phase 6 follow-on with sidecar Query consumer migration. `MarksProvider` and `AIChatProvider` now read loader-seeded sidecar Query keys when present while keeping provider-owned sidecar fetch/revalidation; reader-cache invalidation clears mirrored sidecar Query keys. Closeout: `ai_docs/performance/2026-05-21-fe-sidecar-query-consumer-migration.md`.
 
 [ ] 2026-05-21 — Start BE/DB foundation Phase 0 from `ai_docs/_ONGOING/upgrade-plan/BE-DB-FOUNDATION-PLAN.md`. Recommended first implementation slice: P0.1 API package manifest or P0.2 Search-4 durable SQLite FTS5. Additional product features stay separate.
+
+[ ] 2026-06-13 — Start the ZenNotes visual-parity track. Plan: `ai_docs/_ONGOING/zennotes-polish/MASTER-PLAN.md` (0 / 8). Phase 0 blocks all coding: ratify (or amend) the 5 recommended defaults with the owner, then write the PRD must-haves (`docs/1-product/prd.md`), acceptance criteria (`docs/1-product/acceptance-criteria.md`), and 2 ADRs (theme architecture via `data-theme`/`data-variant`; highlight.js in markdown-it + CM6). Phase 1 (large-resolution layout fix) is independent and can ship first.
 ## Priority 2
 [ ] 2026-05-20 — Rerun `tools/runtime-metrics-cdp-measure.cjs` against a real representative vault before making product-level performance claims. Synthetic numbers are sufficient for the local Phase 4 start gate only.
 

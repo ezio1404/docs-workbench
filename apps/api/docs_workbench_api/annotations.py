@@ -122,6 +122,54 @@ def validate_offsets(request: AnnotationCreateRequest) -> None:
         raise VaultError("Annotation comment is required")
 
 
+def _relocate_anchor(content: str, annotation: Annotation) -> tuple[int, int] | None:
+    """Find new offsets for an anchor whose stored offsets no longer match."""
+    anchored = annotation.prefix + annotation.selected_text + annotation.suffix
+    if annotation.prefix or annotation.suffix:
+        index = content.find(anchored)
+        if index != -1 and content.find(anchored, index + 1) == -1:
+            start = index + len(annotation.prefix)
+            return start, start + len(annotation.selected_text)
+    index = content.find(annotation.selected_text)
+    if index != -1 and content.find(annotation.selected_text, index + 1) == -1:
+        return index, index + len(annotation.selected_text)
+    return None
+
+
+def revalidate_annotations(vault: Vault, rel_path: str, content: str) -> None:
+    """After a document write, flag orphaned anchors as stale (never delete).
+
+    Anchors still valid at their offsets are kept; anchors whose text moved to
+    a uniquely identifiable spot are rebased. Best-effort: a broken sidecar
+    must never fail the write that triggered revalidation.
+    """
+    try:
+        if not annotations_path_for(vault, rel_path).exists():
+            return
+        data = read_annotation_data(vault, rel_path)
+        changed = False
+        annotations: list[dict] = []
+        for item in data.get("annotations", []):
+            annotation = Annotation(**item)
+            if content[annotation.start_offset:annotation.end_offset] != annotation.selected_text:
+                relocated = _relocate_anchor(content, annotation)
+                if relocated is not None:
+                    annotation.start_offset, annotation.end_offset = relocated
+                    annotation.stale = False
+                else:
+                    annotation.stale = True
+                changed = True
+            elif annotation.stale:
+                annotation.stale = False
+                changed = True
+            annotations.append(annotation.model_dump(mode="json"))
+        if changed:
+            data["annotations"] = annotations
+            write_annotation_data(vault, rel_path, data)
+    except (VaultError, OSError, ValueError):
+        pass
+
+
 def read_vault_annotations(vault: Vault, paths: list[str] | None = None) -> VaultAnnotationListResult:
     """Return all annotations across the vault, optionally filtered to given doc paths."""
     root = annotations_root(vault)

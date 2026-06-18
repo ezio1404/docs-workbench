@@ -1,6 +1,6 @@
 import type { ReaderSearchHighlight } from "@/components/ReaderWorkspace";
 import type { SearchScopeMode } from "@/features/search/SearchProvider";
-import type { ReadResult, SearchMatch } from "@/lib/api";
+import type { ReadResult, SearchMatch, SearchMode } from "@/lib/api";
 import type { SearchHitUrlState } from "@/lib/urlState";
 import type { CurrentSubject } from "@/lib/workbench";
 
@@ -96,6 +96,7 @@ export type SearchRunOptions = {
   sourceFilter?: string;
   extensionFilter?: string;
   kindFilter?: string;
+  mode?: SearchMode;
   scopeMode?: SearchScopeMode;
   scopeSubject?: CurrentSubject | null;
   savedSetPaths?: string[];

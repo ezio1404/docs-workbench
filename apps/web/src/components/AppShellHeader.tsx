@@ -1,24 +1,18 @@
-import {
-  Folder,
-  FolderOpen,
-  Moon,
-  RefreshCw,
-  ScanLine,
-  Sun,
-} from "lucide-react";
-import type { RefObject } from "react";
+import { FolderOpen, FolderPlus, RefreshCw } from "lucide-react";
 
+import { AddVaultDialog } from "@/components/AddVaultDialog";
 import { AIChatTrigger } from "@/components/AIChatProvider";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { SettingsDialog } from "@/features/settings/SettingsDialog";
+import { ThemePicker } from "@/features/theme/ThemePicker";
 import { WorkspacePageTabs } from "@/components/WorkspacePageTabs";
+import { WorkspaceSwitcher } from "@/components/WorkspaceSwitcher";
 import type { PathEntry } from "@/lib/api";
 import type { ScanStatus, WorkspacePage } from "@/lib/workbench";
 
 export function AppShellHeader({
   activePage,
   changedFileCount,
-  dark,
   headerFolderTarget,
   onActivatePage,
   onOpenFolder,
@@ -27,25 +21,21 @@ export function AppShellHeader({
   onRefreshChangedFiles,
   onRemoveValidPath,
   onScan,
-  onScrollSavedPathTabs,
   openingFolderPath,
   pathInput,
   pickingFolder,
   preferAiDocs,
-  savedPathsRef,
   scanRoot,
   scanStatus,
   setPathInput,
   setPreferAiDocs,
   setWatchRefresh,
-  toggleTheme,
   validPaths,
   vaultId,
   watchRefresh,
 }: {
   activePage: WorkspacePage;
   changedFileCount: number;
-  dark: boolean;
   headerFolderTarget: string;
   onActivatePage: (page: WorkspacePage) => void;
   onOpenFolder: (path: string) => void;
@@ -54,18 +44,15 @@ export function AppShellHeader({
   onRefreshChangedFiles: () => void;
   onRemoveValidPath: (entry: PathEntry) => void;
   onScan: (path?: string, options?: { preserveSavedPathOrder?: boolean; preferAiDocs?: boolean }) => void;
-  onScrollSavedPathTabs: (direction: "left" | "right") => void;
   openingFolderPath: string;
   pathInput: string;
   pickingFolder: boolean;
   preferAiDocs: boolean;
-  savedPathsRef: RefObject<HTMLDivElement | null>;
   scanRoot?: string;
   scanStatus: ScanStatus;
   setPathInput: (value: string) => void;
   setPreferAiDocs: (value: boolean) => void;
   setWatchRefresh: (value: boolean) => void;
-  toggleTheme: () => void;
   validPaths: PathEntry[];
   vaultId: string;
   watchRefresh: boolean;
@@ -73,46 +60,43 @@ export function AppShellHeader({
   return (
     <header className="border-b bg-background">
       <div className="flex flex-wrap items-center gap-2 px-3 py-2">
-        <div className="mr-2 whitespace-nowrap text-sm font-bold">Docs Workbench</div>
-        <div className="flex min-w-[280px] flex-1 items-center gap-2">
-          <Input
-            list="valid-scan-paths"
-            className="min-w-0 flex-1"
-            placeholder="/path/to/project, C:/Users/.../docs, or an ai_docs folder"
-            value={pathInput}
-            onChange={(event) => setPathInput(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") onScan();
-            }}
-          />
-          <Button
-            variant="secondary"
-            disabled={pickingFolder || scanStatus === "scanning"}
-            onClick={onPickFolder}
-            title="Get folder path"
-          >
-            {pickingFolder ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Folder className="h-4 w-4" />}
-            {pickingFolder ? "Getting path..." : "Get folder path"}
-          </Button>
-        </div>
-        <datalist id="valid-scan-paths">
-          {validPaths.map((entry) => (
-            <option key={`${entry.path}-${entry.vault_root}`} label={entry.vault_root} value={entry.path} />
-          ))}
-        </datalist>
-        <label className="inline-flex h-9 items-center gap-2 rounded-md border bg-background px-3 text-xs font-medium text-muted-foreground">
-          <input
-            checked={preferAiDocs}
-            className="h-4 w-4 accent-primary"
-            type="checkbox"
-            onChange={(event) => setPreferAiDocs(event.target.checked)}
-          />
-          Prefer ai_docs
-        </label>
-        <Button disabled={scanStatus === "scanning" || !pathInput.trim()} onClick={() => onScan()} title="Scan selected folder">
-          {scanStatus === "scanning" ? <RefreshCw className="h-4 w-4 animate-spin" /> : <ScanLine className="h-4 w-4" />}
-          Scan
-        </Button>
+        <WorkspaceSwitcher
+          validPaths={validPaths}
+          scanRoot={scanRoot}
+          onScan={(path, options) => onScan(path, options)}
+          onOpenFolder={onOpenFolder}
+          onRemoveValidPath={onRemoveValidPath}
+          openingFolderPath={openingFolderPath}
+          addWorkspaceSlot={
+            <AddVaultDialog
+              pathInput={pathInput}
+              setPathInput={setPathInput}
+              onPickFolder={onPickFolder}
+              pickingFolder={pickingFolder}
+              preferAiDocs={preferAiDocs}
+              setPreferAiDocs={setPreferAiDocs}
+              onScan={() => onScan()}
+              scanStatus={scanStatus}
+              validPaths={validPaths}
+              trigger={
+                <button
+                  type="button"
+                  className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                >
+                  <FolderPlus className="h-4 w-4 shrink-0" />
+                  Add workspace
+                </button>
+              }
+            />
+          }
+        />
+        <div className="flex-1" />
+        <WorkspacePageTabs
+          activePage={activePage}
+          onActivatePage={onActivatePage}
+          onPrefetchPage={onPrefetchPage}
+        />
+        <div className="flex-1" />
         <label className="inline-flex h-9 items-center gap-2 rounded-md border bg-background px-3 text-xs font-medium text-muted-foreground">
           <input
             checked={watchRefresh}
@@ -144,23 +128,9 @@ export function AppShellHeader({
           )}
         </Button>
         <AIChatTrigger />
-        <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label="Toggle theme">
-          {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-        </Button>
+        <ThemePicker />
+        <SettingsDialog />
       </div>
-      <WorkspacePageTabs
-        activePage={activePage}
-        onActivatePage={onActivatePage}
-        onOpenFolder={onOpenFolder}
-        onPrefetchPage={onPrefetchPage}
-        onRemoveValidPath={onRemoveValidPath}
-        onScan={(path, options) => onScan(path, options)}
-        onScrollSavedPathTabs={onScrollSavedPathTabs}
-        openingFolderPath={openingFolderPath}
-        savedPathsRef={savedPathsRef}
-        scanRoot={scanRoot}
-        validPaths={validPaths}
-      />
     </header>
   );
 }

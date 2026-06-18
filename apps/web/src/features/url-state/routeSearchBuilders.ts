@@ -13,6 +13,7 @@ const PANEL_TO_PARAM: Record<ReaderUrlPanel, string> = {
   annotations: "a",
   bookmarks: "b",
   library: "l",
+  connections: "c",
 };
 
 const MODE_TO_PARAM: Record<CompareMode, string> = {

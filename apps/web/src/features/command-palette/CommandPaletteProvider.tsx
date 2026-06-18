@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 
 type CommandPaletteContextValue = {
   commandPaletteOpen: boolean;
@@ -22,17 +22,8 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
     setCommandPaletteOpen((value) => !value);
   }, []);
 
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        toggleCommandPalette();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [toggleCommandPalette]);
-
+  // Mod+K dispatch lives in the global keyboard registry
+  // (features/keyboard/useAppShortcuts.ts) — no per-component listeners.
   const value = useMemo(
     () => ({
       commandPaletteOpen,

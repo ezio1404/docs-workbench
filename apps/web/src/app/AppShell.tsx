@@ -6,6 +6,7 @@ import { AppShellRightAside } from "@/components/AppShellRightAside";
 import { AppShellSourceColumn } from "@/components/AppShellSourceColumn";
 import { AppShellWorkspaceMain } from "@/components/AppShellWorkspaceMain";
 import { ImageLightbox } from "@/components/ImageLightbox";
+import { ShortcutsSheet } from "@/features/keyboard/ShortcutsSheet";
 import { useAppShellController } from "@/features/workspace/useAppShellController";
 import type { CompactUrlState } from "@/lib/urlState";
 
@@ -26,13 +27,15 @@ export function AppShell({ initialUrlState }: { initialUrlState: CompactUrlState
             <CommandPalette {...shell.commandPalette} />
           </Suspense>
         ) : null}
-        <AppShellHeader {...shell.header} />
+        {/* Focus/zen mode drops the top nav + page tabs for a distraction-free read. */}
+        {!shell.main.readerLayoutFocused && <AppShellHeader {...shell.header} />}
         <div className={shell.layoutClassName}>
           <AppShellSourceColumn {...shell.sourceColumn} />
           <AppShellWorkspaceMain {...shell.main} />
           <AppShellRightAside {...shell.rightAside} />
         </div>
         <AIChatDrawerHost />
+        <ShortcutsSheet {...shell.shortcutsSheet} />
         <ImageLightbox {...shell.imageLightbox} />
       </div>
     </AIChatProvider>

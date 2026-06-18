@@ -160,7 +160,17 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     vaultId: state.vaultId,
     enabled: state.watchRefresh,
     fingerprintRef: vaultFingerprintRef,
-    onChanged: (result) => dispatch({ type: "changedFiles/changed", count: result.count, paths: result.paths }),
+    onChanged: (result) => {
+      dispatch({ type: "changedFiles/changed", count: result.count, paths: result.paths });
+      // Connections (backlinks/links/tags/facets) use staleTime: Infinity, so they
+      // only refresh when files actually change. A backlink for doc A can change when
+      // *any* doc that links to A changes, so invalidate the whole `connections`
+      // prefix rather than a per-path key. `count > 0` means the watch saw real
+      // filesystem changes (null = poll error, 0 = no change → no refetch).
+      if (result.count > 0) {
+        void queryClient.invalidateQueries({ queryKey: ["connections"] });
+      }
+    },
   });
 
   const setVaultFingerprint = useCallback((fingerprint: VaultFingerprintResult | null) => {

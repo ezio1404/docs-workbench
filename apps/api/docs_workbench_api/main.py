@@ -20,7 +20,7 @@ from .ai_agents import token_usage_dict
 from .ai_context import build_context_pack
 from .ai_memory import append_memory_turn, memory_path_for, read_memory, should_save_memory, source_document as memory_source_document
 from .ai_sessions import append_session_turn, create_session, list_sessions, read_session
-from .annotations import annotation_document_path, annotations_path_for, create_annotation, delete_annotation, patch_annotation, read_annotations, read_vault_annotations
+from .annotations import annotation_document_path, annotations_path_for, create_annotation, delete_annotation, patch_annotation, read_annotations, read_vault_annotations, revalidate_annotations
 from .bookmarks import bookmark_document_path, bookmarks_path_for, create_bookmark, delete_bookmark, patch_bookmark, read_bookmarks
 from .models import (
     AgentInfo,
@@ -51,9 +51,16 @@ from .models import (
     FolderPickRequest,
     FolderPickResult,
     BacklinkResult,
+    DocumentLinksResult,
+    FacetKey,
+    FacetListResult,
     FrontmatterFieldValuesResult,
     FrontmatterValueCount,
+    MetadataResult,
     LinkResolveResult,
+    HtmlStylesheetAsset,
+    HtmlStylesheetMapResult,
+    OutgoingLink,
     PathRegistryResult,
     ReadResult,
     ScanRequest,
@@ -69,6 +76,11 @@ from .models import (
     FileDeleteResult,
     FileMoveRequest,
     FileMoveResult,
+    FolderCreateRequest,
+    FolderCreateResult,
+    FileWriteRequest,
+    FileWriteResult,
+    FileContentResult,
     VaultAnnotation,
     VaultAnnotationListResult,
     ScanResult,
@@ -84,11 +96,20 @@ from .folder_picker import FolderPickCancelled, pick_folder
 from .path_registry import PathRegistry
 from .bundle import build_bundle_html, build_bundle_zip
 from .vault_log import emit as log_emit, read_log
-from .file_ops import delete_file, move_file
-from .search_index import index_single_file
+from .file_ops import WriteConflictError, copy_file, create_directory, delete_file, move_file, read_text_file, write_file
+from .search_index import index_single_file, remove_file_from_index
+from .rg_search import RgUnavailable, rg_available, rg_search
 from .git_history import git_blame, git_log, is_git_repo
 from .recents import RECENTS_MAX, add_pin, read_pins, read_recents, record_recent, remove_pin
-from .vault import Vault, VaultConflictError, VaultError, normalize_input_path, scan_fingerprint
+from .vault import (
+    Vault,
+    VaultConflictError,
+    VaultError,
+    compute_version_token,
+    invalidate_scan_fingerprint,
+    normalize_input_path,
+    scan_fingerprint,
+)
 from .vault_tokens import ensure_token_secret, vault_from_id, vault_id_for
 
 
@@ -267,7 +288,7 @@ def conflict_error(exc: VaultConflictError) -> HTTPException:
 
 @app.get("/api/health")
 def health() -> dict[str, str]:
-    return {"status": "ok"}
+    return {"status": "ok", "regex_search": "available" if rg_available() else "unavailable"}
 
 
 @app.get("/api/ready")
@@ -298,6 +319,20 @@ def tag_documents(tag: str, vault: VaultDep) -> TagDocumentsResult:
         raise vault_error(exc) from exc
 
 
+@app.get("/api/facets", response_model=FacetListResult)
+def facets(vault: VaultDep) -> FacetListResult:
+    try:
+        counts = vault.facet_keys()
+        return FacetListResult(
+            facets=sorted(
+                [FacetKey(key=key, count=count) for key, count in counts.items()],
+                key=lambda fk: (-fk.count, fk.key),
+            )
+        )
+    except VaultError as exc:
+        raise vault_error(exc) from exc
+
+
 @app.get("/api/frontmatter/{field}/values", response_model=FrontmatterFieldValuesResult)
 def frontmatter_field_values(field: str, vault: VaultDep) -> FrontmatterFieldValuesResult:
     try:
@@ -305,10 +340,26 @@ def frontmatter_field_values(field: str, vault: VaultDep) -> FrontmatterFieldVal
         return FrontmatterFieldValuesResult(
             field=field,
             values=sorted(
-                [FrontmatterValueCount(value=v, count=len(paths)) for v, paths in index.items()],
+                [
+                    FrontmatterValueCount(
+                        value=v,
+                        count=len(data["paths"]),
+                        sources=data["sources"],
+                        paths=data["paths"],
+                    )
+                    for v, data in index.items()
+                ],
                 key=lambda vc: (-vc.count, vc.value),
             ),
         )
+    except VaultError as exc:
+        raise vault_error(exc) from exc
+
+
+@app.get("/api/metadata", response_model=MetadataResult)
+def metadata(vault: VaultDep, path: str = Query(..., min_length=1)) -> MetadataResult:
+    try:
+        return MetadataResult(path=path, fields=vault.document_metadata(path))
     except VaultError as exc:
         raise vault_error(exc) from exc
 
@@ -321,6 +372,21 @@ def backlinks(
     try:
         index = vault.backlink_index()
         return BacklinkResult(path=path, backlinks=index.get(path, []))
+    except VaultError as exc:
+        raise vault_error(exc) from exc
+
+
+@app.get("/api/links", response_model=DocumentLinksResult)
+def document_links(
+    vault: VaultDep,
+    path: str = Query(..., min_length=1),
+) -> DocumentLinksResult:
+    try:
+        links = vault.outgoing_links(path)
+        return DocumentLinksResult(
+            path=path,
+            links=[OutgoingLink(link=link, resolved=resolved) for link, resolved in links],
+        )
     except VaultError as exc:
         raise vault_error(exc) from exc
 
@@ -412,6 +478,7 @@ def git_blame_route(
 def files_move(request: FileMoveRequest, vault: VaultDep) -> FileMoveResult:
     try:
         result = move_file(vault, request.path, request.new_path)
+        invalidate_scan_fingerprint(vault.root)
         log_emit(vault.root, "move", path=request.path, detail={"new_path": request.new_path})
         return FileMoveResult(**result)
     except VaultError as exc:
@@ -422,8 +489,31 @@ def files_move(request: FileMoveRequest, vault: VaultDep) -> FileMoveResult:
 def files_rename(request: FileMoveRequest, vault: VaultDep) -> FileMoveResult:
     try:
         result = move_file(vault, request.path, request.new_path)
+        invalidate_scan_fingerprint(vault.root)
         log_emit(vault.root, "rename", path=request.path, detail={"new_path": request.new_path})
         return FileMoveResult(**result)
+    except VaultError as exc:
+        raise vault_error(exc) from exc
+
+
+@app.post("/api/files/copy", response_model=FileMoveResult)
+def files_copy(request: FileMoveRequest, vault: VaultDep) -> FileMoveResult:
+    try:
+        result = copy_file(vault, request.path, request.new_path)
+        invalidate_scan_fingerprint(vault.root)
+        log_emit(vault.root, "copy", path=request.path, detail={"new_path": request.new_path})
+        return FileMoveResult(**result)
+    except VaultError as exc:
+        raise vault_error(exc) from exc
+
+
+@app.post("/api/folders/create", response_model=FolderCreateResult)
+def folders_create(request: FolderCreateRequest, vault: VaultDep) -> FolderCreateResult:
+    try:
+        result = create_directory(vault, request.path)
+        invalidate_scan_fingerprint(vault.root)
+        log_emit(vault.root, "mkdir", path=request.path)
+        return FolderCreateResult(**result)
     except VaultError as exc:
         raise vault_error(exc) from exc
 
@@ -432,10 +522,47 @@ def files_rename(request: FileMoveRequest, vault: VaultDep) -> FileMoveResult:
 def files_delete(request: FileDeleteRequest, vault: VaultDep) -> FileDeleteResult:
     try:
         result = delete_file(vault, request.path)
+        invalidate_scan_fingerprint(vault.root)
+        remove_file_from_index(vault.root, result["path"])
         log_emit(vault.root, "delete", path=request.path)
         return FileDeleteResult(**result)
     except VaultError as exc:
         raise vault_error(exc) from exc
+
+
+@app.get("/api/files/content", response_model=FileContentResult)
+def files_content(vault: VaultDep, path: str = Query(..., min_length=1)) -> FileContentResult:
+    """Raw text read for the Editor workspace (no frontmatter split)."""
+    try:
+        return FileContentResult(**read_text_file(vault, path))
+    except VaultError as exc:
+        raise vault_error(exc) from exc
+
+
+@app.post("/api/files/write", response_model=FileWriteResult)
+def files_write(request: FileWriteRequest, vault: VaultDep) -> FileWriteResult:
+    try:
+        result = write_file(vault, request.path, request.content, request.expected_mtime_ns)
+    except WriteConflictError as exc:
+        raise HTTPException(status_code=409, detail={
+            "conflict_kind": exc.conflict_kind,
+            "current_mtime_ns": exc.current_mtime_ns,
+            "current_sha256": exc.current_sha256,
+        }) from exc
+    except VaultError as exc:
+        raise vault_error(exc) from exc
+    rel_path = result["path"]
+    invalidate_scan_fingerprint(vault.root)
+    revalidate_annotations(vault, rel_path, request.content)
+    indexed = index_single_file(vault.root, rel_path, pin=False)
+    log_emit(vault.root, "write", path=rel_path, detail={
+        "size": result["size"], "created": result["created"], "indexed": indexed,
+    })
+    return FileWriteResult(
+        **result,
+        version_token=compute_version_token(vault.root / rel_path),
+        indexed=indexed,
+    )
 
 
 @app.post("/api/scan", response_model=ScanResult)
@@ -541,6 +668,17 @@ def asset(vault: VaultDep, path: str = Query(..., min_length=1)) -> FileResponse
         raise vault_error(exc) from exc
 
 
+@app.get("/api/html-stylesheets", response_model=HtmlStylesheetMapResult)
+def html_stylesheets(vault: VaultDep, path: str = Query(..., min_length=1)) -> HtmlStylesheetMapResult:
+    return HtmlStylesheetMapResult(
+        path=path,
+        stylesheets=[
+            HtmlStylesheetAsset(href=href, local_path=local_path)
+            for href, local_path in vault.html_stylesheet_map(path)
+        ],
+    )
+
+
 @app.get("/api/files")
 def file(vault: VaultDep, path: str = Query(..., min_length=1)) -> FileResponse:
     try:
@@ -582,11 +720,26 @@ def search(
     source: str | None = Query(default=None, min_length=1),
     extension: str | None = Query(default=None, min_length=1),
     match_kind: str | None = Query(default=None, pattern="^(title|heading|body|all)$"),
+    mode: str = Query("fts", pattern="^(fts|exact|regex)$"),
 ) -> SearchResultPage:
     try:
         scope_path_filter = scope_path if scope == "document" else None
         scope_folder_filter = scope_folder if scope == "folder" else None
         path_filters = paths if scope == "saved-set" else None
+        if mode in ("exact", "regex"):
+            try:
+                return rg_search(
+                    vault.root,
+                    q,
+                    limit=limit,
+                    offset=offset,
+                    mode=mode,
+                    scope_path=scope_path_filter,
+                    scope_folder=scope_folder_filter,
+                    extension=extension,
+                )
+            except RgUnavailable as exc:
+                raise HTTPException(status_code=501, detail=str(exc)) from exc
         return vault.search_page(
             q,
             limit=limit,

@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$ROOT_DIR"
+
+WEB_HOST="${WEB_HOST:-127.0.0.1}"
+WEB_PORT="${WEB_PORT:-5173}"
+
+if ! command -v pnpm >/dev/null 2>&1; then
+  echo "pnpm is required for the desktop shell (Vite renderer + Electron). Install pnpm, then rerun this launcher." >&2
+  exit 1
+fi
+
+if ! command -v uv >/dev/null 2>&1; then
+  echo "uv is required: the Electron main process spawns the FastAPI backend with uv. Install uv, then rerun this launcher." >&2
+  exit 1
+fi
+
+if [ "${1:-}" = "--install" ]; then
+  uv sync
+  pnpm install
+  shift
+fi
+
+export WEB_HOST WEB_PORT
+# The renderer is served by the Vite dev server; the shell loads it via this URL
+# and talks to the API port the main process injects. The shell spawns its own
+# uvicorn on a free port, so it never collides with a separate backend on 8787.
+export DW_DEV_SERVER_URL="${DW_DEV_SERVER_URL:-http://${WEB_HOST}:${WEB_PORT}}"
+
+echo "Docs Workbench desktop shell (Electron around the web + API pair)"
+echo "Renderer dev server: ${DW_DEV_SERVER_URL} (log: /tmp/dw-web-dev.log)"
+echo "The shell spawns the API on a free port and gates the window on /api/health."
+echo "Under WSLg, pass --no-sandbox if the renderer fails to start."
+
+# Start the Vite dev server in the background; kill it when the shell exits.
+pnpm --filter @docs-workbench/web dev > /tmp/dw-web-dev.log 2>&1 &
+WEB_PID=$!
+trap 'kill "$WEB_PID" 2>/dev/null || true' EXIT
+
+# Run (not exec) so the EXIT trap fires and stops Vite when the window closes.
+# Extra args ("$@") pass straight to Electron, e.g. --no-sandbox under WSLg.
+pnpm --filter @docs-workbench/desktop exec electron . "$@"

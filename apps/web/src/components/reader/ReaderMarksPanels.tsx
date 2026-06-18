@@ -1,6 +1,7 @@
 import { Bookmark as BookmarkIcon, Check, FolderOpen, MessageSquareText, Pencil, Trash2, X } from "lucide-react";
 import { useState } from "react";
 
+import { EmptyState } from "@/components/EmptyState";
 import { BookmarkColorPicker } from "@/components/reader/ReaderMenus";
 import {
   bookmarkCardActiveClass,
@@ -119,9 +120,11 @@ export function AnnotationsPanel({
 
       <section className="space-y-2">
         {annotations.length === 0 && !pendingMatchesDocument && (
-          <div className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">
-            Select text in the reader, then right-click to add a comment.
-          </div>
+          <EmptyState
+            icon={MessageSquareText}
+            title="No comments yet"
+            hint="Select text in the reader, then right-click to add a comment."
+          />
         )}
         {annotations.map((annotation) => (
           <article

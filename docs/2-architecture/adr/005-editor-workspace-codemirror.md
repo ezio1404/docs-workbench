@@ -1,7 +1,14 @@
 # ADR-005: Markdown-Only Editing in a Separate Editor Workspace (CodeMirror 6)
 
 **Date:** 2026-06-11
-**Status:** Accepted (2026-06-12)
+**Status:** Superseded by ADR-010 (2026-06-15)
+
+> **Superseded by [ADR-010](./010-unified-reader-editor-workspace.md).** The
+> separate-Editor-workspace decision below — and its "Reader stays read-only
+> forever" invariant — was reversed on 2026-06-15 in favour of a unified
+> Reader/Editor surface with in-place CodeMirror editing. The CM6 component,
+> preview renderer, and API save loop described here are retained and reused;
+> only the Reader/Editor separation is withdrawn. The body is kept as history.
 
 ---
 

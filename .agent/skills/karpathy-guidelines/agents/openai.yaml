@@ -1,0 +1,4 @@
+interface:
+  display_name: "Karpathy Guidelines"
+  short_description: "Keep coding changes simple and verifiable"
+  default_prompt: "Use $karpathy-guidelines to implement this change with explicit assumptions, minimal scope, and verifiable checks."

@@ -59,6 +59,61 @@ touched: no edit toggle, no dirty state, no CM6 import anywhere under
    Reader tab refetches; Search is already fresh via Phase 2 incremental
    indexing.
 
+## CM6 extensions to leverage
+
+CM6's value is its extension ecosystem; prefer leveraging maintained packages
+over hand-rolling. Pull extensions **à la carte** (not `basicSetup`) so the
+`useMemo` array stays explicit and settings-keyed per the CTO decision above.
+Anything reconfigurable at runtime (theme, vim, line-wrap) goes through an
+`@codemirror/state` `Compartment` — reconfigure live, never recreate the view.
+
+Already in `apps/web/package.json` (core; wire à la carte):
+
+- `@codemirror/view` — `lineNumbers`, `highlightActiveLine(Gutter)`,
+  `drawSelection`, `dropCursor`, `rectangularSelection`, `keymap.of([...])`,
+  `EditorView.lineWrapping` (prose), and `EditorView.updateListener.of(...)`
+  (the debounced dirty-flag / word-count out-channel from the CTO decision).
+- `@codemirror/state` — `EditorState`, `Compartment` (runtime reconfig).
+- `@codemirror/language` — `syntaxHighlighting`, `defaultHighlightStyle`,
+  `bracketMatching`, `foldGutter`, `indentOnInput`, `HighlightStyle` (custom
+  markdown token theming, kept independent from preview marks).
+- `@codemirror/lang-markdown` + `@codemirror/language-data` —
+  `markdown({ codeLanguages: languages })` for fenced-code highlighting;
+  `extensions:` for GFM tables/strikethrough/tasklists via `@lezer/markdown`.
+
+Add explicitly (transitive or not yet present), document the why per the
+overall-architecture rule:
+
+- `@codemirror/commands` — `history`/`historyKeymap`, `defaultKeymap`,
+  `indentWithTab`.
+- `@codemirror/search` — `search`, `searchKeymap`, `highlightSelectionMatches`
+  (in-document find/replace).
+- `@codemirror/autocomplete` — `autocompletion`, `closeBrackets`; a custom
+  `CompletionSource` is the natural home for `[[wikilink]]` / `#tag` completion
+  against the vault index (strong fit with the existing backlinks/tags backend).
+
+Feature-specific:
+
+- Vim (Phase 3 follow-up, not v1) — `@replit/codemirror-vim`, wrapped in a
+  `Compartment` for the live toggle.
+- `[[wikilink]]` / `#tag` decorations + click-to-navigate — hand-rolled
+  `ViewPlugin` + `Decoration` (no maintained off-the-shelf plugin).
+- Theme — custom `EditorView.theme()` matching the reader design tokens
+  (preferred over `@codemirror/theme-one-dark`, which is only a quick start).
+
+Cautions:
+
+- **Save binding precedence.** `Mod+S` already routes through the Phase 1
+  keyboard registry (Step 5). Do **not** also register it as a CM6 `keymap`
+  entry, or the conflict dialog fires twice. If it must live in CM6 instead,
+  use `Prec.high` + `preventDefault` and drop the registry binding — pick one.
+- **Source marks stay a decoration layer.** The markdown Lezer tree gives
+  syntax nodes; concealing/styling marks (hiding `**` etc.) is a separate
+  `ViewPlugin` decoration layer, independent from preview marks (deferred
+  "Phase 2 CM6 source marks" work). No maintained Obsidian-style live-preview
+  plugin exists in core — that part is custom, consistent with ADR A's
+  accepted no-live-preview trade-off.
+
 ## Verification
 
 - `pnpm --dir apps/web lint`; `just smoke` (vite build).

@@ -2,8 +2,11 @@ from __future__ import annotations
 
 import difflib
 import hashlib
+import json
 import os
 import re
+import threading
+import time
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -21,6 +24,7 @@ from .file_parsers import (
     parser_for,
     slugify,
 )
+from .metadata import build_frontmatter_metadata, build_path_metadata
 from .models import (
     AssetSummary,
     ComparePane,
@@ -28,6 +32,7 @@ from .models import (
     DocumentPagination,
     DocumentSummary,
     Heading,
+    MetadataField,
     MissingSibling,
     ReadResult,
     ScanResult,
@@ -124,6 +129,32 @@ def iter_scan_files(root: Path):
         base = Path(dir_path)
         for file_name in sorted(file_names):
             yield base / file_name
+
+
+def iter_scan_empty_dirs(root: Path) -> list[str]:
+    """Relative paths of directories whose whole subtree holds no files.
+
+    Top-down walk that prunes ignored dirs (.airead, .git, node_modules, …) the
+    same way ``iter_scan_files`` does, so they never leak into the tree. A dir is
+    "empty" when no file exists anywhere beneath it; this lets freshly created or
+    genuinely empty folders surface even before they hold any documents."""
+    if is_ignored_scan_dir(root):
+        return []
+    all_dirs: list[str] = []
+    dirs_with_files: set[str] = set()
+    for dir_path, dir_names, file_names in os.walk(root):
+        dir_names[:] = sorted(name for name in dir_names if not is_ignored_scan_dir(name))
+        base = Path(dir_path)
+        if base != root:
+            all_dirs.append(base.relative_to(root).as_posix())
+        if file_names:
+            cursor = base
+            while True:
+                dirs_with_files.add("" if cursor == root else cursor.relative_to(root).as_posix())
+                if cursor == root:
+                    break
+                cursor = cursor.parent
+    return sorted(rel for rel in all_dirs if rel not in dirs_with_files)
 
 
 def is_same_named_file_in_sibling_folder(base_path: str, candidate_path: str) -> bool:
@@ -301,6 +332,11 @@ def search_match(
     )
 
 
+# A folder's sidecar metadata document (ADR-009 Phase 2): its frontmatter
+# describes the captured artifact in the same folder, not the file itself.
+SIDECAR_METADATA_NAME = "metadata.md"
+
+
 def frontmatter_scalars(frontmatter: str) -> dict[str, str]:
     fields: dict[str, str] = {}
     for line in frontmatter.splitlines():
@@ -309,6 +345,23 @@ def frontmatter_scalars(frontmatter: str) -> dict[str, str]:
             continue
         fields[match.group(1)] = clean_frontmatter_scalar(match.group(2))
     return fields
+
+
+def is_metadata_doc(rel_path: str, frontmatter: str) -> bool:
+    """Whether a document is a folder-entity metadata facet, not a peer doc.
+
+    The fold rule (ADR-009 Phase 3): a doc named ``metadata.md`` — or one whose
+    frontmatter declares ``kind: metadata`` — describes its *parent folder* (the
+    entity) rather than standing as its own document, so it is folded out of the
+    readable tree and its keys attach to the folder. The rule is explicit and
+    overridable per-doc with ``fold: false`` to keep a false positive visible.
+    """
+    scalars = frontmatter_scalars(frontmatter)
+    if scalars.get("fold", "").strip().lower() == "false":
+        return False
+    if Path(rel_path).name.lower() == SIDECAR_METADATA_NAME:
+        return True
+    return scalars.get("kind", "").strip().lower() == "metadata"
 
 
 FRONTMATTER_LIST_ITEM_RE = re.compile(r"^\s*-\s+(.+)$")
@@ -350,11 +403,6 @@ def frontmatter_list_field(frontmatter: str, key: str) -> list[str]:
                     if v:
                         result.append(v)
     return result
-
-
-def frontmatter_scalar_field(frontmatter: str, key: str) -> str | None:
-    """Return single scalar value for a frontmatter key, or None."""
-    return frontmatter_scalars(frontmatter).get(key)
 
 
 def pagination_metadata(frontmatter: str) -> dict[str, str | bool | None]:
@@ -453,26 +501,130 @@ def parse_document_cached(path_value: str, mtime_ns: int, size: int) -> FilePars
 ScanFingerprint = tuple[tuple[str, int, int], ...]
 
 
+# Statting every vault file is the hot path every read endpoint pays, and on a
+# slow filesystem (a Windows drive over the WSL2 9p mount) one scan can cost
+# hundreds of ms. A brief TTL coalesces the burst a single page load fires
+# (backlinks, links, tags, facets …) and rapid navigation into one scan. Set to 0
+# to disable (tests do this for deterministic freshness). Mutations invalidate the
+# entry so the user's own edits are never stale; external edits surface on the
+# next tick after the TTL (the client also polls the fingerprint every 15s).
+_FINGERPRINT_TTL_S = float(os.environ.get("DOCS_WORKBENCH_FINGERPRINT_TTL_S", "1.0"))
+_fingerprint_cache: dict[str, tuple[float, ScanFingerprint]] = {}
+_fingerprint_cache_lock = threading.Lock()
+
+
+def invalidate_scan_fingerprint(root: Path | str | None = None) -> None:
+    """Drop cached fingerprint(s) so the next scan re-reads the tree.
+
+    Called after a mutation (write/move/rename/copy/delete/mkdir) so the editor
+    reflects the change immediately rather than waiting out the TTL.
+    """
+    with _fingerprint_cache_lock:
+        if root is None:
+            _fingerprint_cache.clear()
+        else:
+            _fingerprint_cache.pop(str(root), None)
+
+
 def scan_fingerprint(root: Path) -> ScanFingerprint:
-    entries: list[tuple[str, int, int]] = []
-    for path in iter_scan_files(root):
+    ttl = _FINGERPRINT_TTL_S
+    if ttl <= 0:
+        return _compute_scan_fingerprint(root)
+    key = str(root)
+    with _fingerprint_cache_lock:
+        cached = _fingerprint_cache.get(key)
+        if cached is not None and time.monotonic() - cached[0] < ttl:
+            return cached[1]
+    # Compute outside the lock: don't serialize distinct roots or hold the lock
+    # through slow I/O. A rare concurrent cold burst may compute twice; harmless.
+    fingerprint = _compute_scan_fingerprint(root)
+    with _fingerprint_cache_lock:
+        _fingerprint_cache[key] = (time.monotonic(), fingerprint)
+    return fingerprint
+
+
+def _compute_scan_fingerprint(root: Path) -> ScanFingerprint:
+    # One ``os.scandir`` pass produces both the file entries and the empty-dir
+    # sentinels. ``DirEntry.stat()`` reuses data fetched by the directory read,
+    # so this avoids a separate ``stat`` syscall per file — a large win on slow
+    # filesystems (e.g. a Windows drive over the WSL2 9p mount), where this is
+    # the hot path every read endpoint pays. Output is byte-for-byte identical to
+    # the previous ``iter_scan_files`` + ``iter_scan_empty_dirs`` walk: files in
+    # DFS pre-order (dirs and files sorted by name), then empty-dir sentinels
+    # (size ``-1``, trailing slash) in sorted order.
+    file_entries: list[tuple[str, int, int]] = []
+    empty_dirs: list[tuple[str, int]] = []  # (rel_path without slash, mtime_ns)
+
+    def visit(dir_path: Path) -> bool:
+        """Append this dir's files, recurse, and return True if the subtree holds
+        any file at all (any name — matching the old ``if file_names`` check)."""
         try:
-            rel_path = path.relative_to(root).as_posix()
-            if is_airead_path(rel_path):
+            with os.scandir(dir_path) as iterator:
+                scanned = list(iterator)
+        except OSError:
+            return False
+        files: list[os.DirEntry[str]] = []
+        subdirs: list[os.DirEntry[str]] = []
+        for entry in scanned:
+            try:
+                is_dir = entry.is_dir(follow_symlinks=False)
+            except OSError:
                 continue
-            suffix = path.suffix.lower()
+            if is_dir:
+                if not is_ignored_scan_dir(entry.name):
+                    subdirs.append(entry)
+            else:
+                files.append(entry)
+        files.sort(key=lambda e: e.name)
+        subdirs.sort(key=lambda e: e.name)
+
+        subtree_has_file = bool(files)
+        for entry in files:
+            suffix = Path(entry.name).suffix.lower()
             if suffix not in SUPPORTED_DOC_EXTENSIONS and suffix not in ASSET_EXTENSIONS:
                 continue
-            status = path.stat()
-        except OSError:
-            continue
-        entries.append((rel_path, status.st_mtime_ns, status.st_size))
+            try:
+                rel_path = Path(entry.path).relative_to(root).as_posix()
+                if is_airead_path(rel_path):
+                    continue
+                status = entry.stat()
+            except OSError:
+                continue
+            file_entries.append((rel_path, status.st_mtime_ns, status.st_size))
+
+        for entry in subdirs:
+            child = Path(entry.path)
+            child_has_file = visit(child)
+            subtree_has_file = subtree_has_file or child_has_file
+            if not child_has_file:
+                try:
+                    status = entry.stat()
+                except OSError:
+                    continue
+                empty_dirs.append((child.relative_to(root).as_posix(), status.st_mtime_ns))
+        return subtree_has_file
+
+    if not is_ignored_scan_dir(root):
+        visit(root)
+
+    # Empty directories are folded in with a sentinel size of -1 and a trailing
+    # slash so the cache key changes when a folder is added/removed and
+    # scan_cached can separate them from files.
+    empty_dirs.sort(key=lambda item: item[0])
+    entries: list[tuple[str, int, int]] = list(file_entries)
+    entries.extend((rel_dir + "/", mtime_ns, -1) for rel_dir, mtime_ns in empty_dirs)
     return tuple(entries)
 
 
-def document_summary_for(root: Path, path: Path, parsed: FileParseResult) -> DocumentSummary:
+def document_summary_for(
+    root: Path, path: Path, parsed: FileParseResult, mtime_ns: int | None = None
+) -> DocumentSummary:
     rel_path = path.relative_to(root).as_posix()
     display_title, title_source = document_display_title(path.name, parsed)
+    # Scan/index callers already hold the fingerprint mtime; only stat as a
+    # fallback for the rare single-document path so we don't re-stat per file.
+    if mtime_ns is None:
+        mtime_ns = path.stat().st_mtime_ns
     return DocumentSummary(
         path=rel_path,
         source=source_for(rel_path),
@@ -483,6 +635,7 @@ def document_summary_for(root: Path, path: Path, parsed: FileParseResult) -> Doc
         renderer=parsed.renderer,
         line_count=parsed.line_count,
         has_obsidian=parsed.has_obsidian,
+        mtime_ns=mtime_ns,
         headings=parsed.headings,
         pagination=document_pagination(parsed.frontmatter),
         **pagination_metadata(parsed.frontmatter),
@@ -504,16 +657,35 @@ def scan_cached(root_value: str, fingerprint: ScanFingerprint) -> ScanResult:
     root = Path(root_value)
     documents: list[DocumentSummary] = []
     assets: list[AssetSummary] = []
+    empty_directories: list[str] = []
     for rel_path, mtime_ns, size in fingerprint:
+        if size == -1 and rel_path.endswith("/"):
+            empty_directories.append(rel_path.rstrip("/"))
+            continue
         path = root / rel_path
         suffix = path.suffix.lower()
         if suffix in SUPPORTED_DOC_EXTENSIONS:
             parsed = parse_document_cached(str(path), mtime_ns, size)
-            documents.append(document_summary_for(root, path, parsed))
+            if is_metadata_doc(rel_path, parsed.frontmatter):
+                continue  # folded into its folder-entity (ADR-009 Phase 3)
+            documents.append(document_summary_for(root, path, parsed, mtime_ns))
         elif suffix in ASSET_EXTENSIONS:
             assets.append(asset_summary_for(root, path))
-    sources = sorted({document.source for document in documents})
-    return ScanResult(root=str(root), sources=sources, documents=documents, assets=assets)
+    # Empty dirs contribute their top-level source so a brand-new top-level
+    # folder still gets a tree column even before it holds documents. A
+    # directory's source is its first path segment (unlike a top-level file,
+    # which belongs to the "." root source).
+    sources = sorted(
+        {document.source for document in documents}
+        | {rel_dir.split("/", 1)[0] for rel_dir in empty_directories}
+    )
+    return ScanResult(
+        root=str(root),
+        sources=sources,
+        documents=documents,
+        assets=assets,
+        empty_directories=empty_directories,
+    )
 
 
 def render_unified_diff(panes: list[ComparePane]) -> str:
@@ -667,6 +839,40 @@ class Vault:
     def document_file_path(self, rel_path: str) -> Path:
         return self.safe_path(rel_path, VIEW_ONLY_DOC_EXTENSIONS)
 
+    def html_stylesheet_map(self, doc_rel_path: str) -> list[tuple[str, str]]:
+        """Map a snapshot page's original stylesheet hrefs to their downloaded
+        local assets, read from the sibling ``stylesheets.index.json`` the
+        capture tool writes (it downloads the CSS but leaves the original site
+        href in ``page.html``). Empty for HTML docs without that sidecar."""
+        clean = str(doc_rel_path).strip().replace("\\", "/").lstrip("/")
+        parent = Path(clean).parent
+        sidecar_rel = str(parent / "stylesheets.index.json") if str(parent) not in ("", ".") else "stylesheets.index.json"
+        try:
+            sidecar = self.safe_path(sidecar_rel, {".json"})
+        except VaultError:
+            return []
+        try:
+            # The capture tool writes a UTF-8 BOM; utf-8-sig strips it.
+            entries = json.loads(sidecar.read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError):
+            return []
+        if not isinstance(entries, list):
+            return []
+        mapping: list[tuple[str, str]] = []
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            if entry.get("status") not in (None, "downloaded"):
+                continue
+            href = entry.get("href")
+            local_path = entry.get("local_path")
+            if not isinstance(href, str) or not isinstance(local_path, str):
+                continue
+            if not local_path.lower().endswith(".css"):
+                continue
+            mapping.append((href, local_path))
+        return mapping
+
     def document_path(self, rel_path: str) -> Path:
         return self.safe_path(rel_path, SUPPORTED_DOC_EXTENSIONS)
 
@@ -697,7 +903,61 @@ class Vault:
             line_count=summary.line_count,
             pagination=summary.pagination,
             version_token=compute_version_token(path),
+            mtime_ns=path.stat().st_mtime_ns,
+            metadata=self._document_metadata_bag(rel_path, parsed),
         )
+
+    def document_metadata(self, rel_path: str) -> list[MetadataField]:
+        path = self.safe_path(rel_path, SUPPORTED_DOC_EXTENSIONS)
+        parsed = self.parse_document(path)
+        return self._document_metadata_bag(rel_path, parsed)
+
+    def entity_metadata(self, folder_rel_path: str) -> list[MetadataField]:
+        """Merged metadata bag a folder-entity owns (ADR-009 Phase 3).
+
+        A folder-entity's own metadata is its folded ``metadata.md`` frontmatter
+        plus the date/slug encoded in the folder name. Files inside the folder
+        are separate (file-)entities; this returns only what the *folder* owns.
+        """
+        rel = Path(folder_rel_path.strip("/"))
+        fields: list[MetadataField] = []
+        sidecar = self.root / rel / SIDECAR_METADATA_NAME
+        if sidecar.is_file():
+            fields.extend(
+                build_frontmatter_metadata(self.parse_document(sidecar).frontmatter)
+            )
+        fields.extend(build_path_metadata(rel.as_posix()))
+        return fields
+
+    def _document_metadata_bag(
+        self, rel_path: str, parsed: FileParseResult
+    ) -> list[MetadataField]:
+        """Merge the open property bag across all sources (ADR-009 Phase 2).
+
+        Frontmatter, then a sibling ``metadata.md`` (``source="sidecar"``), then
+        path-encoded date/slug (``source="path"``) share one key namespace; each
+        field keeps its own provenance.
+        """
+        fields = build_frontmatter_metadata(parsed.frontmatter)
+        sidecar = self._sidecar_frontmatter(rel_path)
+        if sidecar is not None:
+            fields.extend(build_frontmatter_metadata(sidecar, source="sidecar"))
+        fields.extend(build_path_metadata(rel_path))
+        return fields
+
+    def _sidecar_frontmatter(self, rel_path: str) -> str | None:
+        """Frontmatter of the sibling ``metadata.md``, or ``None``.
+
+        A ``metadata.md`` is never its own sidecar — its keys are already in the
+        document's own frontmatter bag.
+        """
+        rel = Path(rel_path)
+        if rel.name.lower() == SIDECAR_METADATA_NAME:
+            return None
+        sibling = self.root / rel.parent / SIDECAR_METADATA_NAME
+        if not sibling.is_file():
+            return None
+        return self.parse_document(sibling).frontmatter
 
     def search(self, query: str) -> list[SearchMatch]:
         from .search_index import search_vault
@@ -841,36 +1101,44 @@ class Vault:
         )
 
     def tag_index(self) -> dict[str, list[str]]:
-        """Return mapping of tag → sorted list of document paths across the vault."""
-        fingerprint = scan_fingerprint(self.root)
-        index: dict[str, list[str]] = {}
-        for rel_path, mtime_ns, size in fingerprint:
-            path = self.root / rel_path
-            if path.suffix.lower() not in SUPPORTED_DOC_EXTENSIONS:
-                continue
-            parsed = parse_document_cached(str(path), mtime_ns, size)
-            for tag in frontmatter_list_field(parsed.frontmatter, "tags"):
-                tag_norm = tag.lower()
-                index.setdefault(tag_norm, []).append(rel_path)
-        for paths in index.values():
-            paths.sort()
-        return index
+        """Return mapping of tag → sorted list of document paths across the vault.
 
-    def frontmatter_field_values(self, field: str) -> dict[str, list[str]]:
-        """Return mapping of value → sorted list of document paths for a scalar frontmatter field."""
-        fingerprint = scan_fingerprint(self.root)
-        index: dict[str, list[str]] = {}
-        for rel_path, mtime_ns, size in fingerprint:
-            path = self.root / rel_path
-            if path.suffix.lower() not in SUPPORTED_DOC_EXTENSIONS:
-                continue
-            parsed = parse_document_cached(str(path), mtime_ns, size)
-            value = frontmatter_scalar_field(parsed.frontmatter, field)
-            if value:
-                index.setdefault(value, []).append(rel_path)
-        for paths in index.values():
-            paths.sort()
-        return index
+        Tags reconcile across sources (ADR-009 Phase 2): a document's own
+        frontmatter ``tags`` are merged with the ``tags`` declared in its folder's
+        sidecar ``metadata.md`` so the same tag from either source shares one
+        namespace. Delegates to :func:`tag_index_cached` (keyed on the fingerprint,
+        mirrors :func:`scan_cached`) so per-request endpoints reuse one build.
+        """
+        return tag_index_cached(str(self.root), scan_fingerprint(self.root))
+
+    def _folded_metadata_paths(self, fingerprint: ScanFingerprint) -> frozenset[str]:
+        """Paths of docs folded into a folder-entity (ADR-009 Phase 3)."""
+        return folded_metadata_paths_cached(str(self.root), fingerprint)
+
+    def facet_keys(self) -> dict[str, int]:
+        """Return mapping of metadata key → number of documents that carry it.
+
+        The payoff of the open metadata model (ADR-009 Phase 6): every key in the
+        merged bag — from frontmatter, a sibling ``metadata.md``, or the path —
+        is a facet with zero per-key code, so new vault keys appear automatically.
+        Folded metadata docs are skipped; their keys still surface on the sibling
+        documents that merge them as ``sidecar`` provenance. Delegates to
+        :func:`facet_keys_cached` (keyed on the fingerprint, mirrors
+        :func:`scan_cached`) so per-request endpoints reuse one build.
+        """
+        return facet_keys_cached(str(self.root), scan_fingerprint(self.root))
+
+    def frontmatter_field_values(self, field: str) -> dict[str, dict[str, list[str]]]:
+        """Return value → ``{paths, sources}`` for any metadata key (ADR-009 Phase 6).
+
+        Generalized from scalar frontmatter to the merged bag: any key, including
+        list-valued ones (each list item is one value), aggregated with
+        provenance. Folded metadata docs are skipped (their keys reach the bag via
+        sibling ``sidecar`` merges). Delegates to
+        :func:`frontmatter_field_values_cached` (keyed on the fingerprint + field,
+        mirrors :func:`scan_cached`) so per-request endpoints reuse one build.
+        """
+        return frontmatter_field_values_cached(str(self.root), scan_fingerprint(self.root), field)
 
     def resolve_wikilink(self, link_target: str, *, from_path: str | None = None) -> str | None:
         """Resolve an Obsidian wiki-link target to a vault-relative path.
@@ -883,44 +1151,213 @@ class Vault:
           components (shortest unique path). Tie-break alphabetically.
         - Return ``None`` if no match.
         """
-        fingerprint = scan_fingerprint(self.root)
-        stem_target = Path(link_target).stem.lower()
-        candidates: list[str] = [
-            rel_path
-            for rel_path, _, _ in fingerprint
-            if Path(rel_path).stem.lower() == stem_target
-            and Path(rel_path).suffix.lower() in TEXT_DOC_EXTENSIONS
-        ]
-        if not candidates:
-            return None
-        if len(candidates) == 1:
-            return candidates[0]
-        if from_path:
-            from_dir = str(Path(from_path).parent)
-            same_folder = [c for c in candidates if str(Path(c).parent) == from_dir]
-            if len(same_folder) == 1:
-                return same_folder[0]
-        return sorted(candidates, key=lambda p: (len(Path(p).parts), p))[0]
+        candidates = wikilink_candidates_cached(str(self.root), scan_fingerprint(self.root))
+        return _resolve_wikilink_with_candidates(candidates, link_target, from_path=from_path)
 
     def backlink_index(self) -> dict[str, list[str]]:
-        """Return mapping of resolved document path → sorted list of paths that link to it."""
-        fingerprint = scan_fingerprint(self.root)
-        forward: dict[str, list[str]] = {}
-        for rel_path, mtime_ns, size in fingerprint:
-            path = self.root / rel_path
-            if path.suffix.lower() not in TEXT_DOC_EXTENSIONS:
-                continue
-            parsed = parse_document_cached(str(path), mtime_ns, size)
-            targets = extract_wikilink_targets(parsed.content)
-            if targets:
-                forward[rel_path] = targets
+        """Return mapping of resolved document path → sorted list of paths that link to it.
 
-        reverse: dict[str, list[str]] = {}
-        for source_path, targets in forward.items():
-            for target in targets:
-                resolved = self.resolve_wikilink(target, from_path=source_path)
-                if resolved:
-                    reverse.setdefault(resolved, []).append(source_path)
-        for paths in reverse.values():
-            paths.sort()
-        return reverse
+        Delegates to :func:`backlink_index_cached`, keyed on the vault fingerprint,
+        so per-document ``/api/backlinks`` calls reuse one whole-vault build instead
+        of rebuilding it on every request (mirrors :func:`scan_cached`).
+        """
+        return backlink_index_cached(str(self.root), scan_fingerprint(self.root))
+
+    def outgoing_links(self, rel_path: str) -> list[tuple[str, str | None]]:
+        """Return (wikilink target, resolved path or None) pairs for a document."""
+        path = self.safe_path(rel_path, TEXT_DOC_EXTENSIONS)
+        from_path = path.relative_to(self.root).as_posix()
+        stat = path.stat()
+        parsed = parse_document_cached(str(path), stat.st_mtime_ns, stat.st_size)
+        return [
+            (target, self.resolve_wikilink(target, from_path=from_path))
+            for target in extract_wikilink_targets(parsed.content)
+        ]
+
+
+def _resolve_wikilink_with_candidates(
+    candidates_by_stem: dict[str, list[str]],
+    link_target: str,
+    *,
+    from_path: str | None = None,
+) -> str | None:
+    """Resolve a wiki-link target against a prebuilt stem → paths map.
+
+    The pure, in-memory core of :meth:`Vault.resolve_wikilink` (Obsidian's
+    shortest-unique-path rule). Shared by ``resolve_wikilink`` and
+    :func:`backlink_index_cached` so both resolve identically without re-walking
+    the tree per call. ``candidates_by_stem`` lists are kept in fingerprint order,
+    matching the original linear scan.
+    """
+    candidates = candidates_by_stem.get(Path(link_target).stem.lower())
+    if not candidates:
+        return None
+    if len(candidates) == 1:
+        return candidates[0]
+    if from_path:
+        from_dir = str(Path(from_path).parent)
+        same_folder = [c for c in candidates if str(Path(c).parent) == from_dir]
+        if len(same_folder) == 1:
+            return same_folder[0]
+    return sorted(candidates, key=lambda p: (len(Path(p).parts), p))[0]
+
+
+@lru_cache(maxsize=128)
+def wikilink_candidates_cached(root_value: str, fingerprint: ScanFingerprint) -> dict[str, list[str]]:
+    """Map filename stem (lowercased) → rel-paths of text docs, keyed on fingerprint.
+
+    Built once per fingerprint (mirrors :func:`scan_cached`) so wiki-link
+    resolution is an in-memory lookup instead of a full tree walk per call.
+    The returned dict is cached and must not be mutated by callers.
+    """
+    candidates_by_stem: dict[str, list[str]] = {}
+    for rel_path, _, _ in fingerprint:
+        if Path(rel_path).suffix.lower() in TEXT_DOC_EXTENSIONS:
+            candidates_by_stem.setdefault(Path(rel_path).stem.lower(), []).append(rel_path)
+    return candidates_by_stem
+
+
+@lru_cache(maxsize=128)
+def backlink_index_cached(root_value: str, fingerprint: ScanFingerprint) -> dict[str, list[str]]:
+    """Reverse wiki-link index (target path → sorted source paths), keyed on fingerprint.
+
+    The heavy part of ``/api/backlinks``: it parses every text doc and resolves
+    every wiki-link. Cached on the fingerprint (self-invalidates when any file
+    changes) and resolved against :func:`wikilink_candidates_cached` in memory, so
+    the whole-vault graph is built once per change instead of per request — and
+    without a tree walk per link. Mirrors :func:`scan_cached`.
+    """
+    root = Path(root_value)
+    folded = Vault(root)._folded_metadata_paths(fingerprint)
+    candidates_by_stem = wikilink_candidates_cached(root_value, fingerprint)
+
+    forward: dict[str, list[str]] = {}
+    for rel_path, mtime_ns, size in fingerprint:
+        path = root / rel_path
+        if path.suffix.lower() not in TEXT_DOC_EXTENSIONS:
+            continue
+        if rel_path in folded:
+            continue  # folded facet, not a navigable source (ADR-009 Phase 3)
+        parsed = parse_document_cached(str(path), mtime_ns, size)
+        targets = extract_wikilink_targets(parsed.content)
+        if targets:
+            forward[rel_path] = targets
+
+    reverse: dict[str, list[str]] = {}
+    for source_path, targets in forward.items():
+        for target in targets:
+            resolved = _resolve_wikilink_with_candidates(candidates_by_stem, target, from_path=source_path)
+            if not resolved:
+                continue
+            if resolved in folded:
+                # A link to a folded metadata doc resolves to its folder-entity.
+                resolved = Path(resolved).parent.as_posix()
+            reverse.setdefault(resolved, []).append(source_path)
+    for paths in reverse.values():
+        paths.sort()
+    return reverse
+
+
+# The whole-vault metadata aggregations below are pure functions of the tree, so
+# they cache on (root, fingerprint) the same way scan_cached/backlink_index_cached
+# do: built once per change and reused by every /api/tags, /api/facets, and
+# /api/frontmatter request instead of re-walking (and re-statting sidecars) per
+# call. The fingerprint changes on any file edit, which self-invalidates the
+# entries. Returned objects are shared and must not be mutated by callers.
+@lru_cache(maxsize=128)
+def folded_metadata_paths_cached(root_value: str, fingerprint: ScanFingerprint) -> frozenset[str]:
+    """Paths of docs folded into a folder-entity (ADR-009 Phase 3), keyed on fingerprint."""
+    root = Path(root_value)
+    folded: set[str] = set()
+    for rel_path, mtime_ns, size in fingerprint:
+        if Path(rel_path).suffix.lower() not in SUPPORTED_DOC_EXTENSIONS:
+            continue
+        parsed = parse_document_cached(str(root / rel_path), mtime_ns, size)
+        if is_metadata_doc(rel_path, parsed.frontmatter):
+            folded.add(rel_path)
+    return frozenset(folded)
+
+
+@lru_cache(maxsize=128)
+def tag_index_cached(root_value: str, fingerprint: ScanFingerprint) -> dict[str, list[str]]:
+    """Tag → sorted doc paths across the vault, keyed on fingerprint."""
+    root = Path(root_value)
+    # First pass: tags each folder's folded metadata doc declares (ADR-009 Phase
+    # 3 — a ``metadata.md`` or ``kind: metadata`` doc owns its folder's metadata;
+    # its tags attach to the folder's siblings, not to itself).
+    folded = folded_metadata_paths_cached(root_value, fingerprint)
+    sidecar_tags: dict[str, list[str]] = {}
+    for rel_path, mtime_ns, size in fingerprint:
+        if rel_path not in folded:
+            continue
+        parsed = parse_document_cached(str(root / rel_path), mtime_ns, size)
+        sidecar_tags.setdefault(str(Path(rel_path).parent), []).extend(
+            frontmatter_list_field(parsed.frontmatter, "tags")
+        )
+    index: dict[str, list[str]] = {}
+    for rel_path, mtime_ns, size in fingerprint:
+        path = root / rel_path
+        if path.suffix.lower() not in SUPPORTED_DOC_EXTENSIONS:
+            continue
+        if rel_path in folded:
+            continue  # folded facet, not its own tagged document
+        parsed = parse_document_cached(str(path), mtime_ns, size)
+        tags = set(frontmatter_list_field(parsed.frontmatter, "tags"))
+        tags |= set(sidecar_tags.get(str(Path(rel_path).parent), []))
+        for tag in tags:
+            index.setdefault(tag.lower(), []).append(rel_path)
+    for paths in index.values():
+        paths.sort()
+    return index
+
+
+@lru_cache(maxsize=128)
+def facet_keys_cached(root_value: str, fingerprint: ScanFingerprint) -> dict[str, int]:
+    """Metadata key → number of documents that carry it, keyed on fingerprint."""
+    root = Path(root_value)
+    vault = Vault(root)
+    folded = folded_metadata_paths_cached(root_value, fingerprint)
+    counts: dict[str, int] = {}
+    for rel_path, mtime_ns, size in fingerprint:
+        path = root / rel_path
+        if path.suffix.lower() not in SUPPORTED_DOC_EXTENSIONS:
+            continue
+        if rel_path in folded:
+            continue
+        parsed = parse_document_cached(str(path), mtime_ns, size)
+        for key in {field.key for field in vault._document_metadata_bag(rel_path, parsed)}:
+            counts[key] = counts.get(key, 0) + 1
+    return counts
+
+
+@lru_cache(maxsize=256)
+def frontmatter_field_values_cached(
+    root_value: str, fingerprint: ScanFingerprint, field: str
+) -> dict[str, dict[str, list[str]]]:
+    """value → ``{paths, sources}`` for one metadata key, keyed on fingerprint + field."""
+    root = Path(root_value)
+    vault = Vault(root)
+    folded = folded_metadata_paths_cached(root_value, fingerprint)
+    # Sets, not lists: the same value can reach one doc from two sources (own
+    # frontmatter + folder sidecar), but it's still one document.
+    paths_by_value: dict[str, set[str]] = {}
+    sources_by_value: dict[str, set[str]] = {}
+    for rel_path, mtime_ns, size in fingerprint:
+        path = root / rel_path
+        if path.suffix.lower() not in SUPPORTED_DOC_EXTENSIONS:
+            continue
+        if rel_path in folded:
+            continue
+        parsed = parse_document_cached(str(path), mtime_ns, size)
+        for entry in vault._document_metadata_bag(rel_path, parsed):
+            if entry.key != field:
+                continue
+            for value in entry.values:
+                if not value:
+                    continue
+                paths_by_value.setdefault(value, set()).add(rel_path)
+                sources_by_value.setdefault(value, set()).add(entry.source)
+    return {
+        value: {"paths": sorted(paths), "sources": sorted(sources_by_value[value])}
+        for value, paths in paths_by_value.items()
+    }

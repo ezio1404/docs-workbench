@@ -42,6 +42,26 @@ export type TreeNode = {
   children: TreeNode[];
 };
 
+// Right-click target for the explorer context menu. `path` is the file's doc
+// path or the folder's relative path; `parentPath` is the containing directory
+// (empty string = vault root). `folderKey` is set for folders so a new-file /
+// new-folder draft can target that folder's tree node.
+export type ExplorerTarget = {
+  kind: "file" | "folder";
+  path: string;
+  name: string;
+  parentPath: string;
+  folderKey?: string;
+};
+
+// Inline-edit draft in the tree. For "rename", `targetKey` is the edited row's
+// key; for "new-file"/"new-folder", it's the parent folder's key (or source key).
+export type TreeEditDraft = {
+  mode: "rename" | "new-file" | "new-folder";
+  targetKey: string;
+  initialName: string;
+};
+
 export type AIContextMode = "reader" | "compare";
 export type DocumentLike = Pick<DocumentSummary, "renderer">;
 
@@ -60,10 +80,19 @@ export type ReaderPaginationLink = {
   source: "frontmatter" | "reading-order";
 };
 
+export type ReaderPaginationPosition = {
+  // 1-based position of the current document within its source reading order.
+  current: number;
+  total: number;
+};
+
 export type ReaderPaginationState = {
   previous: ReaderPaginationLink | null;
   next: ReaderPaginationLink | null;
   warnings: string[];
+  // Place of the current document in the linear reading order, independent of
+  // any frontmatter prev/next overrides. Null when the doc is alone or absent.
+  position: ReaderPaginationPosition | null;
 };
 
 export type AIChatMessage = {
@@ -121,6 +150,18 @@ export function isViewOnlyDocument(document: DocumentLike | null | undefined) {
 
 export function isTextContextDocument(document: DocumentLike | null | undefined) {
   return Boolean(document) && !isViewOnlyDocument(document);
+}
+
+// In-app Editor accepts only what the write endpoint accepts
+// (server-side TEXT_DOC_EXTENSIONS = {.md, .txt}). Entry points gate on this
+// so the action is absent on office/view-only formats and never offers a save
+// the server would reject with 400.
+const EDITABLE_EXTENSIONS = [".md", ".txt"];
+
+export function isEditablePath(path: string | null | undefined): boolean {
+  if (!path) return false;
+  const lower = path.toLowerCase();
+  return EDITABLE_EXTENSIONS.some((ext) => lower.endsWith(ext));
 }
 
 export function rendererLabel(renderer: string) {
@@ -251,7 +292,37 @@ export function bestCommonFileName(sources: string[], documentsBySource: Record<
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] || "";
 }
 
-export function buildTree(documents: DocumentSummary[], source: string): TreeNode[] {
+export type TreeSortMode = "name" | "modified";
+export type TreeSortDir = "asc" | "desc";
+
+// Folders always sort first and alphabetically (they carry no mtime); only file
+// leaves react to the sort mode. The base comparison reads ascending — name A→Z,
+// modified oldest-first — and `dir` flips the leaf result, so "modified" + "desc"
+// is newest-first.
+function compareTreeNodes(a: TreeNode, b: TreeNode, mode: TreeSortMode, dir: TreeSortDir): number {
+  if (!!a.path !== !!b.path) return a.path ? 1 : -1;
+  const flip = dir === "desc" ? -1 : 1;
+  if (mode === "modified" && a.document && b.document) {
+    const diff = (a.document.mtime_ns || 0) - (b.document.mtime_ns || 0);
+    if (diff !== 0) return (diff > 0 ? 1 : -1) * flip;
+  }
+  return a.name.localeCompare(b.name) * flip;
+}
+
+function sortTreeNodes(nodes: TreeNode[], mode: TreeSortMode, dir: TreeSortDir): TreeNode[] {
+  nodes.forEach((node) => {
+    if (node.children.length) sortTreeNodes(node.children, mode, dir);
+  });
+  return nodes.sort((a, b) => compareTreeNodes(a, b, mode, dir));
+}
+
+export function buildTree(
+  documents: DocumentSummary[],
+  source: string,
+  sortMode: TreeSortMode = "name",
+  sortDir: TreeSortDir = "asc",
+  emptyDirectories: string[] = [],
+): TreeNode[] {
   const root: TreeNode[] = [];
 
   documents
@@ -274,10 +345,29 @@ export function buildTree(documents: DocumentSummary[], source: string): TreeNod
       });
     });
 
-  return root.sort((a, b) => {
-    if (!!a.path !== !!b.path) return a.path ? 1 : -1;
-    return a.name.localeCompare(b.name);
-  });
+  // Seed folder nodes for empty directories (no documents beneath) so the
+  // explorer shows them. A directory's source is its first segment, so the
+  // remaining segments are the path under the source section.
+  emptyDirectories
+    .filter((dir) => dir.split("/", 1)[0] === source)
+    .forEach((dir) => {
+      let cursor = root;
+      dir.split("/").slice(1).forEach((part) => {
+        let node = cursor.find((item) => item.name === part);
+        if (!node) {
+          node = { name: part, children: [] };
+          cursor.push(node);
+        }
+        cursor = node.children;
+      });
+    });
+
+  return sortTreeNodes(root, sortMode, sortDir);
+}
+
+// Total document (leaf) count under a folder node, for the tree count badges.
+export function countTreeDocuments(nodes: TreeNode[]): number {
+  return nodes.reduce((total, node) => total + (node.path ? 1 : countTreeDocuments(node.children)), 0);
 }
 
 export function flattenDocumentTree(nodes: TreeNode[]): DocumentSummary[] {
@@ -333,7 +423,7 @@ export function buildReaderPagination(
   context: MarkdownRenderContext | undefined,
   readingOrder: DocumentSummary[],
 ): ReaderPaginationState {
-  if (!document) return { previous: null, next: null, warnings: [] };
+  if (!document) return { previous: null, next: null, warnings: [], position: null };
 
   const warnings: string[] = [];
   const pagination = document.pagination;
@@ -352,7 +442,13 @@ export function buildReaderPagination(
       ? configuredPaginationLink("next", nextTarget, context, warnings)
       : defaultPaginationLink("next", document.path, readingOrder);
 
-  return { previous, next, warnings };
+  const orderIndex = readingOrder.findIndex((entry) => entry.path === document.path);
+  const position =
+    orderIndex >= 0 && readingOrder.length > 1
+      ? { current: orderIndex + 1, total: readingOrder.length }
+      : null;
+
+  return { previous, next, warnings, position };
 }
 
 export function folderKey(parentKey: string, name: string) {

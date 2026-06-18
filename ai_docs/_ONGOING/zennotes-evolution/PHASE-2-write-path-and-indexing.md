@@ -1,6 +1,6 @@
 # Phase 2 — Write Path + Incremental SQLite Indexing
 
-Status: Not started
+Status: Closed 2026-06-13 — see `CHECKLIST.md` and the `CLOSEOUT-HANDOFF.md` entry
 Size: M (backend-first; small frontend surface)
 Depends on: Phase 0
 Blocks: Phase 3 (Editor), Phase 4 write commands

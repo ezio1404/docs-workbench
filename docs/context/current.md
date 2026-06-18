@@ -17,6 +17,17 @@
 - Keep `docs/context/current.md` short and current. Update it only when current
   focus, architecture, workflow, known issues, verification state, or source of
   truth changes.
+- **Active track (2026-06-13): ZenNotes visual parity.** Source of truth:
+  `ai_docs/_ONGOING/zennotes-polish/MASTER-PLAN.md` (one big plan, **3 / 8**).
+  Closes the visual "polish" gap: Family × Mode × Variant theme system (GitHub
+  first), real syntax highlighting, a Settings → Appearance home, a
+  large-resolution scaling fix, and denser chrome — read-only semantics
+  untouched. Phase 0 closed (owner ratified the 5 defaults; PRD/AC + ADR-007/008
+  written). Phase 1 closed and verified in-browser at 1280/2560/3840px (76ch
+  measure cap, no overflow; `playwright/phase-1-layout/`). Phase 2 (theme token
+  architecture) closed and verified: GitHub Light/Dark/Dark-Dimmed + Warm via
+  `data-theme`/`data-variant`, user-level persistence, `dark` boolean retired
+  (`playwright/phase-2-theme/`). Next: Phase 3 (highlight.js). Ledger In Progress.
 - Local frontend dev defaults to `http://127.0.0.1:5173`. Set `WEB_HTTPS=1`
   with `./docs-workbench-run` or `pnpm --dir apps/web run dev:https` for a
   trusted mkcert-backed HTTPS frontend behind Vite's `/api` proxy. Use
@@ -152,6 +163,8 @@
 
 | Date | Check | Result |
 |---|---|---|
+| 2026-06-13 | ZenNotes Phase 5 Stage A (Electron dev shell): `pnpm --dir apps/web lint`; `pnpm smoke`; headless WSLg self-test (`DW_DESKTOP_SELFTEST=1 electron apps/desktop --no-sandbox`) with a manual uvicorn holding `:8787` | Passed. Web lint (line caps + tsc) + smoke (3 policy checks + vite build) green; zero Python changed. Self-test: backend spawned on random port 40155 (port-collision), health-gated window, in-page `fetch(apiBaseUrl + "/api/health")` → `{httpOk:true,status:"ok"}` (injected base + CORS), real app rendered (screenshot 1280×833), exit 0, no orphan uvicorn; `window-state.json` written. GUI interactions (native pick dialog, full read/search/compare/ask, second-launch focus, crash modal) + real renderer sandbox deferred. |
+| 2026-06-13 | ZenNotes Phase 4 (ripgrep backend + `dw` CLI): `python -m pytest apps/api/tests apps/cli/tests`; `pnpm --dir apps/web lint`; `pnpm --dir apps/web smoke`; `pnpm typegen:api` (temp uvicorn :8799); manual `dw` end-to-end against live uvicorn | Passed. 408 API+CLI tests green (8 new `test_rg_search.py`, 10 new `test_cli.py`); web lint + vite build green; `api-types.ts` regenerated with the search `mode` param + health `regex_search` field. Manual: `dw search "^TODO" --regex` line-accurate, `dw append` re-surfaced in `dw search --exact`, server-down → exit 3. |
 | 2026-05-21 | BE/DB foundation planning docs: repo-grounded review of `HANDOFF.md`, `BE-PLAN.md`, `DB-PLAN.md`, current search-index/persistence notes, and `git diff --check` | Passed. Created `ai_docs/_ONGOING/upgrade-plan/BE-DB-FOUNDATION-PLAN.md`, updated handoff and phase ledgers, and kept this as planning only. No BE/DB implementation started. |
 | 2026-05-21 | FE sidecar Query consumer migration: `node tools/reader-sidecar-deferred-policy-check.cjs`; `node --check tools/reader-cache-query-bridge-check.cjs`; `node tools/reader-cache-query-bridge-check.cjs`; `node tools/router-context-seam-policy-check.cjs`; `pnpm --filter @docs-workbench/web lint`; `pnpm run smoke:prefetch`; `pnpm --filter @docs-workbench/web build`; `pnpm run smoke`; precise zlib bundle check; `git diff --check` | Passed. `MarksProvider` and `AIChatProvider` now read loader-seeded sidecar Query keys when present while preserving provider-owned fetch/revalidation. Reader-cache invalidation clears mirrored sidecar Query keys. Initial JS is 721,175 B raw / 230,175 B gzip / 194,394 B brotli. No live CDP sidecar-consumer smoke was run in this session. |
 | 2026-05-21 | FE ReaderRoute loader cached sidecar seed + interaction regression fix: pre-pickup seam gate; `pnpm --filter @docs-workbench/web lint`; `pnpm --filter @docs-workbench/web build`; `pnpm run smoke`; `pnpm run smoke:prefetch`; `node tools/router-context-seam-policy-check.cjs`; `node tools/reader-sidecar-deferred-policy-check.cjs`; live Chrome CDP hit-rate, view-only, sidecar-deferred, reader-cache, router URL compatibility, and clean reader interaction checks; `git diff --check` | Passed. `ReaderRoute` now declares a loader, passes only `{ path }` through `loaderDeps`, resolves `vaultId` via router context, and seeds Query only from cached `getMarks()` / `getMemory()` peeks. Internal markdown links activate `/reader` through route-aware navigation. Search/Compare/Ask remain guarded. Initial JS is 719,515 B raw / 230,252 B gzip / 194,127 B brotli (below the +5 KB stop signal). |
@@ -204,6 +217,31 @@
 
 ## Handoff Notes
 
+- ZenNotes-evolution plan: Phases 0–4 closed (2026-06-13). The in-app Editor
+  workspace (CodeMirror 6) ships behind the `docs-workbench.editor-enabled`
+  localStorage flag (off by default; toggle via the command palette). Phase 4
+  added an exact/regex line-search mode (`GET /api/search?mode=exact|regex` via
+  `apps/api/docs_workbench_api/rg_search.py`, FTS5 stays the ranked default,
+  501 when `rg` is absent, Ranked|Exact|Regex chip in Search) and the `dw` CLI
+  (`apps/cli/`, dependency-free, API-only). Phase 5 **Stage A closed
+  (2026-06-13)**: Electron dev shell in `apps/desktop/` (`main.cjs` +
+  `preload.cjs`) that owns the backend lifecycle (free port → `uv run uvicorn` →
+  gate the window on `/api/health` → kill the child on quit, no orphan), serves
+  the renderer from the Vite dev server with a preload-injected absolute API base
+  URL (`window.__DOCS_WORKBENCH__`), a native folder picker (web keeps
+  `folder_picker.py`), window-state persistence, a `docsworkbench://` stub, and
+  registry-driven menu accelerators; `just desktop`/`desktop-build`. Browser flow
+  unchanged. Status and handoff:
+  `ai_docs/_ONGOING/zennotes-evolution/CHECKLIST.md` and `CLOSEOUT-HANDOFF.md`.
+  Next: finish Stage A GUI verification (native pick, full read/search/compare/ask
+  loop, second-launch focus, crash modal) + real renderer sandbox, then Stage B
+  (electron-builder installers + PyInstaller sidecar, parked).
+- Known gotcha: file `mtime_ns` is epoch-nanoseconds (~1.8e18), past JS
+  `Number.MAX_SAFE_INTEGER`. The web client carries `mtime_ns` /
+  `current_mtime_ns` as decimal strings (`parseJsonPreservingMtime` in
+  `apps/web/src/lib/api.ts`) and sends `expected_mtime_ns` as a string; any new
+  JS caller of `/api/read`, `/api/files/content`, or `/api/files/write` must do
+  the same or optimistic-concurrency saves will spuriously 409.
 - Start with `AGENTS.md`.
 - Read `.agent/specs/SPEC.md` for the docs map.
 - Current performance source of truth is

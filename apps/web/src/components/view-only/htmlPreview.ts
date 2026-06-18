@@ -1,10 +1,12 @@
-import { assetUrl } from "@/lib/api";
+import { assetUrl, getHtmlStylesheetMap } from "@/lib/api";
 import { resolveDocumentPath, type MarkdownRenderContext } from "@/lib/markdown/shared";
 
 const HTML_IMAGE_ASSET_EXTENSIONS = new Set([".avif", ".gif", ".jpeg", ".jpg", ".png", ".svg", ".webp"]);
 const HTML_STYLESHEET_EXTENSIONS = new Set([".css"]);
 const CSS_URL_RE = /url\(\s*(['"]?)([^'")]+)\1\s*\)/gi;
 const CSS_IMPORT_RE = /@import\s+(?:url\()?[^;]+;/gi;
+const CSS_FONT_FACE_RE = /@font-face\s*\{[^}]*\}/gi;
+const CSS_SOURCEMAP_RE = /\/\*#\s*sourceMappingURL=[\s\S]*?\*\//gi;
 
 function firstUrlDelimiterIndex(value: string) {
   const indexes = [value.indexOf("?"), value.indexOf("#")].filter((index) => index >= 0);
@@ -90,7 +92,14 @@ function assetOrigin(vaultId: string) {
 }
 
 function rewriteCssUrls(css: string, cssPath: string, vaultId: string) {
-  return css.replace(CSS_IMPORT_RE, "/* blocked @import */").replace(CSS_URL_RE, (match, _quote: string, rawValue: string) => {
+  return css
+    // Remote web fonts are blocked by the preview CSP (font-src 'none'); drop the
+    // @font-face rules so each one does not log a blocked-font console error.
+    .replace(CSS_FONT_FACE_RE, "")
+    // Inline <style> cannot resolve a stylesheet's sourcemap (connect-src 'none').
+    .replace(CSS_SOURCEMAP_RE, "")
+    .replace(CSS_IMPORT_RE, "/* blocked @import */")
+    .replace(CSS_URL_RE, (match, _quote: string, rawValue: string) => {
     const value = rawValue.trim();
     if (!value || isSafeInlineImageUrl(value)) return match;
 
@@ -124,13 +133,30 @@ function rewriteAssetAttribute(
   element.setAttribute(attributeName, assetUrl(vaultId, relPath));
 }
 
+async function loadSnapshotStylesheetMap(documentPath: string, vaultId: string) {
+  try {
+    const result = await getHtmlStylesheetMap(vaultId, documentPath);
+    return new Map(result.stylesheets.map((entry) => [entry.href, entry.local_path]));
+  } catch (_error) {
+    return new Map<string, string>();
+  }
+}
+
 async function inlineHtmlStylesheets(doc: Document, documentPath: string, vaultId: string) {
   const links = Array.from(doc.querySelectorAll<HTMLLinkElement>("link[rel~='stylesheet'][href]"));
+  if (links.length === 0) return;
+
+  // Page snapshots keep the original site stylesheet href in <link> but ship the
+  // CSS as a local asset; the capture tool's stylesheets.index.json maps the
+  // original href -> the downloaded local_path. Prefer that mapping, then fall
+  // back to resolving the href as a vault-relative path.
+  const localByHref = await loadSnapshotStylesheetMap(documentPath, vaultId);
 
   await Promise.all(
     links.map(async (link) => {
       const href = link.getAttribute("href") || "";
-      const relPath = resolveVaultRelativeUrl(documentPath, href);
+      const mappedLocal = localByHref.get(href);
+      const relPath = resolveVaultRelativeUrl(documentPath, mappedLocal ?? href);
       if (!relPath || !HTML_STYLESHEET_EXTENSIONS.has(extensionForPath(relPath))) {
         link.remove();
         return;

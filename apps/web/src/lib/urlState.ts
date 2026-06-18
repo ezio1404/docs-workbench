@@ -1,7 +1,7 @@
 import type { CompareMode } from "@/lib/api";
 import type { AIContextMode, WorkspacePage } from "@/lib/workbench";
 
-export type ReaderUrlPanel = "outline" | "annotations" | "bookmarks" | "library";
+export type ReaderUrlPanel = "outline" | "annotations" | "bookmarks" | "library" | "connections";
 
 export type CompactUrlState = {
   page?: WorkspacePage;
@@ -103,6 +103,7 @@ function parsePanel(value: string | null): ReaderUrlPanel | undefined {
   if (clean === "a" || clean === "annotations") return "annotations";
   if (clean === "b" || clean === "bookmarks") return "bookmarks";
   if (clean === "l" || clean === "library") return "library";
+  if (clean === "c" || clean === "connections") return "connections";
   return undefined;
 }
 

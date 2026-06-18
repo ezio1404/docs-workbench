@@ -25,7 +25,9 @@ def slugify(title: str) -> str:
 
 def split_frontmatter(content: str) -> tuple[str, str, int]:
     lines = content.splitlines()
-    if not lines or lines[0].strip() != "---":
+    # A leading UTF-8 BOM (﻿) is not stripped by str.strip(), so guard
+    # against it here in case content reaches this helper without BOM handling.
+    if not lines or lines[0].lstrip("﻿").strip() != "---":
         return "", content, 1
 
     for index in range(1, len(lines)):
@@ -156,7 +158,10 @@ class MarkdownParser:
     extension = ".md"
 
     def parse(self, path: Path) -> FileParseResult:
-        raw_content = path.read_text(encoding="utf-8", errors="replace")
+        # utf-8-sig transparently strips a leading BOM (and decodes plain
+        # utf-8 unchanged) so frontmatter detection and the rendered body
+        # are not broken by editors that prepend one.
+        raw_content = path.read_text(encoding="utf-8-sig", errors="replace")
         frontmatter, body, body_start_line = split_frontmatter(raw_content)
         renderer, has_obsidian = detect_renderer(path, raw_content)
         return FileParseResult(

@@ -1,6 +1,6 @@
 # Phase 1 — Reader Borrowables (No Editor Dependency)
 
-Status: Not started
+Status: Closed 2026-06-13 (see `CLOSEOUT-HANDOFF.md`)
 Size: M
 Depends on: Phase 0
 Independent of: Phases 2–5 (touches Reader only)

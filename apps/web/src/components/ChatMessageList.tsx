@@ -1,11 +1,26 @@
 import { Check, Clipboard, Loader2 } from "lucide-react";
-import { useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
+import { memo, useCallback, useMemo, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 
 import { useThinkingClock } from "@/features/ai/useThinkingClock";
 import { renderMarkdown } from "@/lib/markdown";
 import { handleMarkdownCopyClick } from "@/lib/markdown/shared";
 import { agentAccent, type AIChatMessage } from "@/lib/workbench";
 import { cn } from "@/lib/utils";
+
+// Memoized so streaming/list re-renders don't re-run renderMarkdown or hand React
+// a fresh dangerouslySetInnerHTML object — React 19 re-sets innerHTML on any new
+// wrapper object (ignoring __html), rebuilding the message body needlessly (see
+// 2026-06-16 scroll-jank case study).
+const AssistantMarkdown = memo(function AssistantMarkdown({
+  text,
+  onClick,
+}: {
+  text: string;
+  onClick: (event: ReactMouseEvent<HTMLElement>) => void;
+}) {
+  const htmlProps = useMemo(() => ({ __html: renderMarkdown(text) }), [text]);
+  return <div className="markdown-body markdown-chat-body min-w-0" onClick={onClick} dangerouslySetInnerHTML={htmlProps} />;
+});
 
 function agentFromMessage(message: AIChatMessage) {
   if (message.agent) return message.agent;
@@ -40,9 +55,9 @@ export function ChatMessageList({
     }
   };
 
-  const handleMarkdownBodyClick = (event: ReactMouseEvent<HTMLElement>) => {
+  const handleMarkdownBodyClick = useCallback((event: ReactMouseEvent<HTMLElement>) => {
     handleMarkdownCopyClick(event);
-  };
+  }, []);
 
   if (messages.length === 0) {
     return <>{empty}</>;
@@ -89,11 +104,7 @@ export function ChatMessageList({
                 <div className="mb-1 text-[11px] font-semibold uppercase tracking-normal text-[hsl(var(--agent-accent))]">
                   {message.agentLabel || "Assistant"}
                 </div>
-                <div
-                  className="markdown-body markdown-chat-body min-w-0"
-                  onClick={handleMarkdownBodyClick}
-                  dangerouslySetInnerHTML={{ __html: renderMarkdown(message.text) }}
-                />
+                <AssistantMarkdown text={message.text} onClick={handleMarkdownBodyClick} />
                 {message.text.trim() && (
                   <div className="mt-2 flex items-center justify-between gap-2 border-t border-border/70 pt-2 text-xs text-muted-foreground">
                     <div className="min-w-0 truncate">{message.detail || "Assistant response"}</div>

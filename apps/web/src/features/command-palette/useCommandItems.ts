@@ -5,13 +5,14 @@ import { useReader } from "@/features/reader/ReaderProvider";
 import type { ReaderLifecycle } from "@/features/reader/useReaderLifecycle";
 import { useSearch } from "@/features/search/SearchProvider";
 import type { SearchInteractions } from "@/features/search/useSearchInteractions";
+import { useSettings } from "@/features/settings/SettingsProvider";
 import { useTheme } from "@/features/theme/ThemeProvider";
 import { useVault } from "@/features/vault/VaultProvider";
 import type { HandleScan } from "@/features/vault/useScanRestore";
 import type { VaultActions } from "@/features/vault/useVaultActions";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
 import type { DocumentSummary } from "@/lib/api";
-import { isViewOnlyDocument } from "@/lib/workbench";
+import { isEditablePath, isViewOnlyDocument } from "@/lib/workbench";
 
 export type UseCommandItemsBindings = {
   ai: {
@@ -19,7 +20,14 @@ export type UseCommandItemsBindings = {
     aiReady: boolean;
   };
   compare: Pick<CompareInteractions, "startCompareFromReader">;
+  connections: {
+    showConnections: () => void;
+    showTags: () => void;
+  };
   documentsByPath: Record<string, DocumentSummary>;
+  editor: {
+    openInEditor: (path: string) => void;
+  };
   reader: Pick<ReaderLifecycle, "openReaderTab"> & Pick<MarkNavigation, "scrollToHeading">;
   search: Pick<SearchInteractions, "handleSearch">;
   vault: Pick<VaultActions, "handleOpenFile" | "handleOpenFolder"> & {
@@ -31,7 +39,9 @@ export function useCommandItems(bindings: UseCommandItemsBindings): CommandPalet
   const {
     ai,
     compare,
+    connections,
     documentsByPath,
+    editor,
     reader,
     search,
     vault,
@@ -39,6 +49,7 @@ export function useCommandItems(bindings: UseCommandItemsBindings): CommandPalet
   const { activeDocument, pinnedDocs, recentFiles } = useReader();
   const { query } = useSearch();
   const { dark, toggleTheme } = useTheme();
+  const { openSettings } = useSettings();
   const { pathInput, scanResult, scanStatus, vaultId } = useVault();
   const { activatePage } = useWorkspace();
   const headerFolderTarget = (scanResult?.root || pathInput).trim();
@@ -75,8 +86,19 @@ export function useCommandItems(bindings: UseCommandItemsBindings): CommandPalet
       run: () => activatePage("ask"),
     },
     {
+      id: "edit-in-workbench",
+      label: "Edit current file",
+      detail: activeDocument
+        ? isEditablePath(activeDocument.path)
+          ? activeDocument.path
+          : "Only Markdown and text files are editable"
+        : "No reader file selected",
+      disabled: !activeDocument || !isEditablePath(activeDocument?.path),
+      run: () => activeDocument && editor.openInEditor(activeDocument.path),
+    },
+    {
       id: "open-current-editor",
-      label: "Open current file in editor",
+      label: "Open current file in OS editor",
       detail: activeDocument?.path || "No reader file selected",
       disabled: !activeDocument,
       run: () => activeDocument && void vault.handleOpenFile(activeDocument.path),
@@ -89,10 +111,30 @@ export function useCommandItems(bindings: UseCommandItemsBindings): CommandPalet
       run: () => void vault.handleOpenFolder(headerFolderTarget),
     },
     {
+      id: "show-tags",
+      label: "Show tags",
+      detail: vaultId ? "Browse vault tags in the source column" : "Scan a vault first",
+      disabled: !vaultId,
+      run: connections.showTags,
+    },
+    {
+      id: "show-connections",
+      label: "Show connections",
+      detail: activeDocument?.path || "No reader file selected",
+      disabled: !activeDocument,
+      run: connections.showConnections,
+    },
+    {
       id: "toggle-theme",
       label: "Toggle theme",
       detail: dark ? "Switch to light" : "Switch to dark",
       run: toggleTheme,
+    },
+    {
+      id: "open-settings",
+      label: "Open settings",
+      detail: "Appearance, theme, and typography",
+      run: () => openSettings("appearance"),
     },
     ...pinnedDocs
       .filter((path) => documentsByPath[path])

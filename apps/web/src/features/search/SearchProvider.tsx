@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useMemo, useReducer, type ReactNode } from "react";
 
 import { markRuntimeMetric, measureRuntimeMetric } from "@/features/performance/runtimeMarks";
-import { searchDocs, type SearchDocsOptions, type SearchMatch, type SearchResultPage } from "@/lib/api";
+import { searchDocs, type SearchDocsOptions, type SearchMatch, type SearchMode, type SearchResultPage } from "@/lib/api";
 import { qk } from "@/lib/queryKeys";
 import type { CurrentSubject } from "@/lib/workbench";
 
@@ -28,6 +28,7 @@ type SearchState = {
   searchSourceFilter: string;
   searchExtensionFilter: string;
   searchKindFilter: string;
+  searchMode: SearchMode;
   isSearching: boolean;
 };
 
@@ -40,6 +41,7 @@ type SearchAction =
   | { type: "source-filter/changed"; value: string }
   | { type: "extension-filter/changed"; value: string }
   | { type: "kind-filter/changed"; value: string }
+  | { type: "mode/changed"; value: SearchMode }
   | { type: "limit/changed"; value: number }
   | { type: "searching/changed"; value: boolean }
   | { type: "search/reset" };
@@ -54,6 +56,7 @@ type SearchContextValue = SearchState & {
   setSearchSourceFilter: (value: string) => void;
   setSearchExtensionFilter: (value: string) => void;
   setSearchKindFilter: (value: string) => void;
+  setSearchMode: (value: SearchMode) => void;
   setSearchLimit: (value: number) => void;
   setSearchScopeMode: (value: SearchScopeMode) => void;
   setSearchScopeSubject: (value: CurrentSubject | null) => void;
@@ -73,6 +76,7 @@ function createInitialSearchState(initialQuery = ""): SearchState {
     searchSourceFilter: "all",
     searchExtensionFilter: "all",
     searchKindFilter: "all",
+    searchMode: "fts",
     isSearching: false,
   };
 }
@@ -81,6 +85,7 @@ function searchQueryFilters(options: SearchDocsOptions = {}) {
   return {
     extension: options.extension || null,
     kind: options.matchKind || null,
+    mode: options.mode || "fts",
     limit: options.limit ?? DEFAULT_SEARCH_LIMIT,
     offset: options.offset ?? 0,
     paths: [...(options.paths || [])].sort(),
@@ -115,6 +120,8 @@ function searchReducer(state: SearchState, action: SearchAction): SearchState {
       return { ...state, searchExtensionFilter: action.value };
     case "kind-filter/changed":
       return { ...state, searchKindFilter: action.value };
+    case "mode/changed":
+      return { ...state, searchMode: action.value };
     case "limit/changed":
       return { ...state, searchLimit: action.value };
     case "searching/changed":
@@ -130,6 +137,7 @@ function searchReducer(state: SearchState, action: SearchAction): SearchState {
         searchSourceFilter: "all",
         searchExtensionFilter: "all",
         searchKindFilter: "all",
+        searchMode: "fts",
         isSearching: false,
       };
     default:
@@ -181,6 +189,7 @@ export function SearchProvider({
       setSearchSourceFilter: (value) => dispatch({ type: "source-filter/changed", value }),
       setSearchExtensionFilter: (value) => dispatch({ type: "extension-filter/changed", value }),
       setSearchKindFilter: (value) => dispatch({ type: "kind-filter/changed", value }),
+      setSearchMode: (value) => dispatch({ type: "mode/changed", value }),
       setSearchLimit: (value) => dispatch({ type: "limit/changed", value }),
       setSearchScopeMode: (value) => dispatch({ type: "scope-mode/changed", value }),
       setSearchScopeSubject: (value) => dispatch({ type: "scope/changed", value }),

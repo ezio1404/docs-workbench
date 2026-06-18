@@ -103,6 +103,38 @@ If `DOCS_WORKBENCH_VAULT_TOKEN_SECRET` is unset, the backend creates a random
 local token-signing secret on first run in the docs-workbench user data
 directory. On POSIX systems the secret file must be private to the current user.
 
+### Desktop shell (Electron — Phase 5, Stage A)
+
+The desktop shell is an optional native window around the existing web + API
+pair. It is additive: the browser flow above stays first-class and unchanged.
+
+```bash
+just desktop
+# or, without just:
+./docs-workbench-desktop
+```
+
+This starts the Vite dev server, then launches Electron. The shell spawns its
+own `uvicorn` on a random free port, waits for `/api/health` to go green before
+showing the window, and kills that backend on quit. The renderer is served from
+the dev server (`http://127.0.0.1:5173`) and talks straight to the shell's API
+port (injected by the preload), so it does not collide with a separately running
+backend on `8787`.
+
+Notes:
+
+- Requires `uv` on `PATH` and the API deps synced (`uv sync` in `apps/api`), plus
+  `just setup` (the Electron binary is fetched via the `onlyBuiltDependencies`
+  allowlist in `pnpm-workspace.yaml`).
+- Dev environment is WSL2; the shell renders under WSLg. If the renderer fails
+  to start, pass `--no-sandbox` (e.g. `./docs-workbench-desktop --no-sandbox`).
+  Override the renderer origin with `DW_DEV_SERVER_URL` if you run Vite elsewhere.
+- Inside the shell the folder picker is the native OS dialog; in the browser it
+  stays the server-side picker. The menu's shortcut accelerators are generated
+  from the in-app keyboard registry.
+- `just desktop-build` builds the renderer bundle the shell will package.
+  electron-builder packaging and the PyInstaller backend sidecar are Stage B.
+
 ## 5. Run Tests
 
 ```bash

@@ -22,8 +22,12 @@ Write one when you:
 | [002](./002-reader-resource-etag-swr.md) | Reader Resource ETag And SWR | Accepted | 2026-05-16 |
 | [003](./003-compare-selection-reducer-consolidation.md) | Compare Selection Reducer Consolidation | Accepted | 2026-05-18 |
 | [004](./004-extraction-lane.md) | Extraction Lane for View-Only Formats | Accepted | 2026-05-22 |
-| [005](./005-editor-workspace-codemirror.md) | Markdown-Only Editing in a Separate Editor Workspace (CodeMirror 6) | Accepted | 2026-06-12 |
+| [005](./005-editor-workspace-codemirror.md) | Markdown-Only Editing in a Separate Editor Workspace (CodeMirror 6) | Superseded by #010 | 2026-06-12 |
 | [006](./006-electron-shell.md) | Desktop Shell: Electron Wrapping the Existing Web + API Pair | Accepted | 2026-06-12 |
+| [007](./007-theme-family-mode-variant.md) | Theme Architecture: Family × Mode × Variant Token Tables | Proposed | 2026-06-13 |
+| [008](./008-syntax-highlighting-highlightjs.md) | Syntax Highlighting via highlight.js in markdown-it + CM6 | Proposed | 2026-06-13 |
+| [009](./009-open-metadata-model-typed-lenses.md) | Open, Provenance-Tagged Metadata Model with Typed Lenses | Proposed | 2026-06-14 |
+| [010](./010-unified-reader-editor-workspace.md) | Unified Reader/Editor Workspace (CodeMirror 6 in place) | Accepted | 2026-06-15 |
 
 ## Statuses
 

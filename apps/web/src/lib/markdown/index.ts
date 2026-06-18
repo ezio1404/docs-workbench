@@ -1,8 +1,10 @@
 import DOMPurify from "dompurify";
+import hljs from "highlight.js/lib/common";
 import MarkdownIt from "markdown-it";
 import type Token from "markdown-it/lib/token.mjs";
 
 import { assetUrl, type AssetSummary, type DocumentSummary, type Heading } from "@/lib/api";
+import { applyBionicReading } from "@/lib/markdown/bionic";
 
 type LinkClose = string;
 
@@ -36,6 +38,8 @@ export type MarkdownRenderOptions = {
   diagramControls?: boolean;
   mermaid?: boolean;
   mermaidControls?: boolean;
+  // Bold word-prefixes for faster skimming (Settings → Typography → Reading).
+  bionicReading?: boolean;
 };
 
 const EXTERNAL_LINK_RE = /^(https?:|mailto:|tel:)/i;
@@ -43,7 +47,7 @@ const IMAGE_EXTENSION_RE = /\.(avif|gif|jpe?g|png|svg|webp)$/i;
 const DOCUMENT_EXTENSIONS = [".md", ".txt", ".pdf", ".docx", ".xlsx", ".csv"];
 const OBSIDIAN_LINK_SCHEME = "obsidian:";
 const OBSIDIAN_EMBED_SCHEME = "obsidian-embed:";
-const FENCE_LINE_RE = /^\s*(```|~~~)/;
+const FENCE_MARKER_RE = /^\s*(`{3,}|~{3,})(.*)$/;
 const MARKDOWN_TITLE_SUFFIX_RE = /^(.*?)(\s+(?:"[^"]*"|'[^']*'))$/;
 const REFERENCE_DEFINITION_RE = /^(\s{0,3}\[[^\]\n]+\]:\s*)(\S.*)$/;
 const TASK_LIST_MARKER_RE = /^\[([ xX])\](?:\s+|$)/;
@@ -88,13 +92,28 @@ function markdownCopyButton(kind: "code" | "table", label: string) {
   )}" title="${escapeAttribute(label)}"><span class="markdown-copy-icon" aria-hidden="true"></span></button>`;
 }
 
+// highlight.js emits already-escaped <span class="hljs-*"> markup. Token colors
+// are driven from theme CSS vars in index.css (.hljs-* rules), so highlighted
+// code recolors with the active theme without re-rendering. Unknown languages
+// (and the fenceless code_block path) fall back to plain escaped text.
+function highlightCodeHtml(content: string, language: string) {
+  if (language && hljs.getLanguage(language)) {
+    try {
+      return hljs.highlight(content, { ignoreIllegals: true, language }).value;
+    } catch {
+      // Fall through to the escaped plain-text body.
+    }
+  }
+  return escapeHtml(content);
+}
+
 function codeBlockHtml(content: string, language = "") {
   const cleanLanguage = language.replace(/[^\w-]/g, "");
-  const className = cleanLanguage ? ` class="language-${escapeAttribute(cleanLanguage)}"` : "";
+  const languageClass = cleanLanguage ? ` language-${escapeAttribute(cleanLanguage)}` : "";
   return `<div class="markdown-code-container" data-copy-surface="code">${markdownCopyButton(
     "code",
     "Copy code block",
-  )}<pre><code${className}>${escapeHtml(content)}</code></pre></div>`;
+  )}<pre><code class="hljs${languageClass}">${highlightCodeHtml(content, cleanLanguage)}</code></pre></div>`;
 }
 
 type MarkdownDiagramDefinition = {
@@ -124,6 +143,26 @@ function diagramModeButton(mode: "source" | "diagram", active: boolean, label: s
   )}" aria-label="${escapeAttribute(label)}" aria-selected="${active ? "true" : "false"}" role="tab" title="${escapeAttribute(label)}"></button>`;
 }
 
+// Zoom + expand controls only make sense once a diagram is rendered, so they are
+// emitted here but hidden via CSS until the container reaches the rendered state.
+function diagramZoomControls(label: string) {
+  const zoomButton = (direction: "out" | "in", glyph: string, aria: string) =>
+    `<button class="markdown-diagram-zoom-button" type="button" data-diagram-zoom="${direction}" aria-label="${escapeAttribute(
+      aria,
+    )}" title="${escapeAttribute(aria)}">${glyph}</button>`;
+  const zoom = `<div class="markdown-diagram-zoom" data-diagram-zoom-controls role="group" aria-label="${escapeAttribute(
+    `${label} zoom`,
+  )}">${zoomButton("out", "&#8722;", "Zoom out")}<span class="markdown-diagram-zoom-label" data-diagram-zoom-label aria-live="polite">100%</span>${zoomButton(
+    "in",
+    "+",
+    "Zoom in",
+  )}</div>`;
+  const expand = `<button class="markdown-diagram-expand-button" type="button" data-diagram-expand aria-label="${escapeAttribute(
+    `Expand ${label} diagram`,
+  )}" title="Expand diagram">Expand</button>`;
+  return `${zoom}${expand}`;
+}
+
 function diagramBlockHtml(content: string, diagram: MarkdownDiagramDefinition, renderDiagram: boolean, controls: boolean) {
   const attrs = `data-diagram-block data-diagram-kind="${diagram.kind}" data-diagram-status="${renderDiagram ? "pending" : "source"}"`;
   const sourceButton = diagramModeButton("source", !renderDiagram, "Code");
@@ -133,9 +172,11 @@ function diagramBlockHtml(content: string, diagram: MarkdownDiagramDefinition, r
     content,
   )}</code></pre>`;
   const toolbar = controls
-    ? `<div class="markdown-diagram-toolbar" role="tablist" aria-label="${escapeAttribute(
+    ? `<div class="markdown-diagram-toolbar" aria-label="${escapeAttribute(
         diagram.label,
-      )} rendering">${sourceButton}${diagramButton}${markdownCopyButton(
+      )} controls"><div class="markdown-diagram-modes" role="tablist" aria-label="${escapeAttribute(
+        diagram.label,
+      )} rendering">${sourceButton}${diagramButton}</div>${diagramZoomControls(diagram.label)}${markdownCopyButton(
         "code",
         `Copy ${diagram.label} source`,
       )}</div>`
@@ -669,15 +710,27 @@ function transformOutsideInlineCode(value: string, transform: (segment: string) 
 }
 
 function preprocessMarkdownLinks(content: string, obsidian: boolean) {
-  let inFence = false;
+  // Track the active fence by marker char + length so a different fence marker
+  // appearing inside a code block (or a closing fence with an info string) does
+  // not wrongly flip us out of the block and start rewriting code as prose.
+  let activeFence: { char: string; length: number } | null = null;
   return content
     .split("\n")
     .map((line) => {
-      if (FENCE_LINE_RE.test(line)) {
-        inFence = !inFence;
+      const fence = FENCE_MARKER_RE.exec(line);
+      if (fence) {
+        const marker = fence[1];
+        const info = fence[2].trim();
+        if (activeFence) {
+          if (marker[0] === activeFence.char && marker.length >= activeFence.length && !info) {
+            activeFence = null;
+          }
+        } else {
+          activeFence = { char: marker[0], length: marker.length };
+        }
         return line;
       }
-      if (inFence) return line;
+      if (activeFence) return line;
       return transformOutsideInlineCode(line, (segment) => {
         const withObsidianLinks = obsidian ? rewriteObsidianLinks(segment) : segment;
         return rewriteLenientReferenceDefinition(rewriteLenientMarkdownLinks(withObsidianLinks));
@@ -687,42 +740,10 @@ function preprocessMarkdownLinks(content: string, obsidian: boolean) {
 }
 
 function sanitizeHtml(html: string) {
+  // data-* and aria-* attributes pass through via DOMPurify's default
+  // ALLOW_DATA_ATTR / ALLOW_ARIA_ATTR flags, so they don't need listing here.
   return DOMPurify.sanitize(html, {
-    ADD_ATTR: [
-      "aria-label",
-      "aria-hidden",
-      "aria-selected",
-      "checked",
-      "class",
-      "data-doc-path",
-      "data-heading-key",
-      "data-heading-line",
-      "data-heading-slug",
-      "data-heading-title",
-      "data-image-alt",
-      "data-image-path",
-      "data-image-src",
-      "data-copy-state",
-      "data-copy-surface",
-      "data-diagram-block",
-      "data-diagram-error",
-      "data-diagram-kind",
-      "data-diagram-mode-label",
-      "data-diagram-output",
-      "data-diagram-render-mode",
-      "data-diagram-source",
-      "data-diagram-status",
-      "data-markdown-copy",
-      "data-slot",
-      "disabled",
-      "loading",
-      "rel",
-      "role",
-      "scope",
-      "target",
-      "title",
-      "type",
-    ],
+    ADD_ATTR: ["checked", "class", "disabled", "loading", "rel", "role", "scope", "target", "title", "type"],
     ADD_TAGS: ["input"],
     FORBID_TAGS: ["iframe", "script", "style"],
   });
@@ -840,7 +861,7 @@ function renderCacheKey(
   const ctxKey = context ? `${context.vaultId}|${context.currentPath}` : "";
   return `${obsidian ? 1 : 0}|${options.diagramControls ? 1 : 0}|${options.mermaid ? 1 : 0}|${
     options.mermaidControls ? 1 : 0
-  }|${ctxKey}|${stableHash(headingsCachePart(headings))}|${
+  }|${options.bionicReading ? 1 : 0}|${ctxKey}|${stableHash(headingsCachePart(headings))}|${
     content.length
   }:${stableHash(content)}`;
 }
@@ -873,7 +894,10 @@ export function renderMarkdownWithMetadata(
     renderOptions: options,
   };
   const source = preprocessMarkdownLinks(content, obsidian);
-  const html = sanitizeHtml(markdown.render(source, env));
+  let html = sanitizeHtml(markdown.render(source, env));
+  if (options.bionicReading) {
+    html = applyBionicReading(html);
+  }
   if (renderCache.size >= RENDER_CACHE_LIMIT) {
     const oldestKey = renderCache.keys().next().value;
     if (oldestKey !== undefined) renderCache.delete(oldestKey);

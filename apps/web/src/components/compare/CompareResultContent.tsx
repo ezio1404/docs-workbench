@@ -28,6 +28,10 @@ const CompareMarkdownPane = memo(function CompareMarkdownPane({
     const markdownContext: MarkdownRenderContext = { assetsByPath, currentPath: pane.path, documentsByPath, vaultId };
     return renderMarkdown(pane.content, pane.renderer === "obsidian", pane.headings, markdownContext);
   }, [assetsByPath, documentsByPath, pane.content, pane.headings, pane.path, pane.renderer, vaultId]);
+  // Memoize the wrapper: React 19 re-sets innerHTML on any new
+  // dangerouslySetInnerHTML object (ignoring __html), which would rebuild the pane
+  // on every scroll-sync re-render (see 2026-06-16 scroll-jank case study).
+  const htmlProps = useMemo(() => ({ __html: renderedMarkdown }), [renderedMarkdown]);
 
   return (
     <div
@@ -35,7 +39,24 @@ const CompareMarkdownPane = memo(function CompareMarkdownPane({
       className="markdown-body h-[calc(100vh-220px)] overflow-auto p-4"
       onClick={onMarkdownClick}
       onScroll={onScroll}
-      dangerouslySetInnerHTML={{ __html: renderedMarkdown }}
+      dangerouslySetInnerHTML={htmlProps}
+    />
+  );
+});
+
+const CompareUnifiedPane = memo(function CompareUnifiedPane({
+  content,
+  onMarkdownClick,
+}: {
+  content: string;
+  onMarkdownClick: MarkdownClickHandler;
+}) {
+  const htmlProps = useMemo(() => ({ __html: renderMarkdown(content) }), [content]);
+  return (
+    <article
+      className="markdown-body rounded-lg border bg-background p-6"
+      onClick={onMarkdownClick}
+      dangerouslySetInnerHTML={htmlProps}
     />
   );
 });
@@ -179,11 +200,5 @@ export function CompareResultContent({
       </div>
     );
   }
-  return (
-    <article
-      className="markdown-body rounded-lg border bg-background p-6"
-      onClick={onMarkdownClick}
-      dangerouslySetInnerHTML={{ __html: renderMarkdown(result.content) }}
-    />
-  );
+  return <CompareUnifiedPane content={result.content} onMarkdownClick={onMarkdownClick} />;
 }

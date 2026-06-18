@@ -44,9 +44,19 @@ comparing, annotating, and asking about local docs feel resumable and direct.
 - [x] Keep saved annotation/bookmark highlights visible across scrolling and
   file switches, while clearing unsaved temporary selection highlights when the
   user clicks away.
-- [ ] Edit Markdown/text vault files in a separate Editor workspace
-  (CodeMirror 6); the Reader remains read-only as a stated invariant
-  (ADR-005).
+- [ ] Edit Markdown/text vault files in place in the unified document workspace
+  (CodeMirror 6) with an Editor / Split / Preview toggle; office formats stay
+  view-only. Supersedes the separate read-only-Reader split (ADR-010,
+  superseding ADR-005).
+- [ ] Multiple named UI themes (Family × Mode × Variant) — GitHub family
+  (Light/Dark/Dark-Dimmed) plus the existing Warm (Light/Dark) — selectable in
+  Settings and persisted per device (ADR-007).
+- [ ] Syntax-highlighted code blocks in the Reader and the Editor, recoloured
+  with the active theme (ADR-008).
+- [ ] Read and display **all** document metadata — known and unknown keys — from
+  frontmatter, sidecar `metadata.md`, and path conventions as one
+  provenance-tagged property bag; reconcile the same tag across sources into a
+  single namespace; never write metadata back into source files (ADR-009).
 
 ### Should Have
 
@@ -56,12 +66,19 @@ comparing, annotating, and asking about local docs feel resumable and direct.
 - [ ] Browser smoke test covering scan, open, search, compare, and Ask surface
   availability.
 - [ ] App decomposition that reduces `App.tsx` ownership of unrelated state.
+- [ ] An "About this doc" properties panel (attributes) distinct from a
+  "Connections / Related" panel (edges), with tags surfaced in both — as chips
+  in About and as traversable "N other docs tagged #x" edges in Connections
+  (ADR-009).
+- [ ] Faceted filtering over any metadata key (generalizing tag/field-value
+  browsing), and `metadata.md` folded into its folder-entity rather than listed
+  as a separate readable document (ADR-009).
 
 ### Won't Have
 
 - [ ] Hosted authentication or cloud sync.
 - [ ] Direct provider API keys in the browser.
-- ~~Editing source documents inside the app.~~ *(Retired by ADR-005; Markdown/text editing moves to a separate Editor workspace. The Reader itself stays read-only.)*
+- ~~Editing source documents inside the app.~~ *(Retired by ADR-005, then unified by ADR-010; Markdown/text files are edited in place in the unified document workspace. Office formats remain view-only.)*
 - [ ] Editing view-only formats (PDF/DOCX/XLSX/CSV/HTML) — these remain
   view-only permanently.
 - ~~Search, compare, annotations, or AI context for view-only formats.~~ *(Retired by ADR-004; available behind `[docling]`, `[ocr]`, and `[markitdown]` optional extras.)*

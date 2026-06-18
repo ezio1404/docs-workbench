@@ -1,20 +1,148 @@
 {
   "recents": [
     {
-      "path": "refactors/2026-05-18-compare-selection-reducer-consolidation.md",
-      "ts": 1780920248.4620357
+      "path": "reviews/2026-05-22-dev-vs-prod-prefetch-fanout-latency.md",
+      "ts": 1781769040.5126662
+    },
+    {
+      "path": "reviews/2026-05-21-fe-be-implementation-rating/frontend.md",
+      "ts": 1781769039.2884636
+    },
+    {
+      "path": "reviews/2026-06-15-ui-ux-review/README.md",
+      "ts": 1781769039.183705
+    },
+    {
+      "path": "reviews/2026-06-16-gate-review/qa/02-positioning-factcheck.md",
+      "ts": 1781769038.7100856
+    },
+    {
+      "path": "reviews/2026-05-18-ai-documentation-policy-skill-review.md",
+      "ts": 1781769038.3786638
+    },
+    {
+      "path": "reviews/2026-05-14-cto-cpo-cfo-review.md",
+      "ts": 1781769038.3724043
+    },
+    {
+      "path": "reviews/2026-05-14-codex-cto-cpo-cfo-review.md",
+      "ts": 1781769038.3688433
+    },
+    {
+      "path": "reviews/2026-06-16-gate-review/README.md",
+      "ts": 1781769038.2020893
+    },
+    {
+      "path": "reviews/2026-06-16-gate-review/qa/01-implementation-and-feature-verification.md",
+      "ts": 1781769038.1597624
+    },
+    {
+      "path": "reviews/2026-06-16-gate-review/feature-comparison/zennotes-and-competitors.md",
+      "ts": 1781769038.1080346
+    },
+    {
+      "path": "reviews/2026-06-16-gate-review/cto/TECHNICAL-CRITIQUE.md",
+      "ts": 1781769038.0627544
+    },
+    {
+      "path": "reviews/2026-06-16-gate-review/cpo/PRODUCT-CRITIQUE.md",
+      "ts": 1781769037.3746927
+    },
+    {
+      "path": "reviews/2026-06-16-gate-review/ceo/MARKET-CRITIQUE.md",
+      "ts": 1781769037.3235054
+    },
+    {
+      "path": "reviews/2026-06-15-ui-ux-review/ui-critique.md",
+      "ts": 1781769037.125047
+    },
+    {
+      "path": "reviews/2026-05-21-fe-be-implementation-rating/README.md",
+      "ts": 1781769037.08093
+    },
+    {
+      "path": "reviews/2026-05-21-fe-be-implementation-rating/backend.md",
+      "ts": 1781769037.0438378
+    },
+    {
+      "path": "_ONGOING/upgrade-plan/HANDOFF-CLAUDE-2026-05-20.md",
+      "ts": 1781769032.3110564
+    },
+    {
+      "path": "_ONGOING/upgrade-plan/HANDOFF-CLAUDE-2026-05-22.md",
+      "ts": 1781769032.27094
+    },
+    {
+      "path": "_ONGOING/upgrade-plan/HANDOFF-CODEX-2026-05-20.md",
+      "ts": 1781769032.2479157
+    },
+    {
+      "path": "_ONGOING/upgrade-plan/HANDOFF-CODEX-2026-05-21.md",
+      "ts": 1781769032.2104006
+    },
+    {
+      "path": "bugs/README.md",
+      "ts": 1781769031.9682748
+    },
+    {
+      "path": "case-studies/2026-05-15-workspace-qol-search-ask-case-study.md",
+      "ts": 1781769031.7443757
     },
     {
       "path": "_ONGOING/upgrade-plan/BE-DB-FOUNDATION-PLAN.md",
-      "ts": 1780920248.4489202
+      "ts": 1781769030.2039123
     },
     {
-      "path": "_ONGOING/upgrade-plan/AUDIT-2026-05-20-fe-phase-1-4-flags-and-drift.md",
-      "ts": 1780920248.305548
+      "path": "README.md",
+      "ts": 1781756581.755036
     },
     {
-      "path": "validation/2026-05-17-validation-ai-ask.md",
-      "ts": 1779460176.3870914
+      "path": "_ONGOING/zennotes-polish/MASTER-PLAN.md",
+      "ts": 1781755753.8679967
+    },
+    {
+      "path": "_ONGOING/local-knowledge-workbench-roadmap.md",
+      "ts": 1781755753.2963173
+    },
+    {
+      "path": "____Tracking/upgrade-plan-phase-ledger.md",
+      "ts": 1781755685.0181909
+    },
+    {
+      "path": "____Tracking/implementation-ledger.md",
+      "ts": 1781755580.7605352
+    },
+    {
+      "path": "____Tracking/2026-06-18-roadmap-status-snapshot.md",
+      "ts": 1781755580.7273924
+    },
+    {
+      "path": "refactors/2026-05-18-useeffect-audit-and-provider-migration.md",
+      "ts": 1781755571.9175222
+    },
+    {
+      "path": "_ONGOING/upgrade-plan/HANDOFF-CODEX.md",
+      "ts": 1781754894.0099256
+    },
+    {
+      "path": "_ONGOING/metadata-model/CHECKLIST.md",
+      "ts": 1781754886.4673984
+    },
+    {
+      "path": "_ONGOING/metadata-model/CLOSEOUT-HANDOFF.md",
+      "ts": 1781754884.6495273
+    },
+    {
+      "path": "_ONGOING/metadata-model/MASTER-PLAN.md",
+      "ts": 1781754884.6386337
+    },
+    {
+      "path": "_ONGOING/upgrade-plan/DB-PLAN.md",
+      "ts": 1781754884.637267
+    },
+    {
+      "path": "_ONGOING/zennotes-evolution/PHASE-5-electron-shell.md",
+      "ts": 1781754884.6266935
     }
   ]
 }

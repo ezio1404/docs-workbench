@@ -1,3 +1,4 @@
+import { getDesktopBridge } from "@/lib/desktop";
 import type { components } from "@/lib/generated/api-types";
 import {
   openApiJson,
@@ -19,6 +20,7 @@ export type ScanResult = Omit<Schema["ScanResult"], "vault_id"> & { vault_id: st
 export type PathEntry = Schema["PathEntry"];
 export type PathRegistryResult = Schema["PathRegistryResult"];
 export type ReadResult = Schema["ReadResult"];
+export type MetadataField = Schema["MetadataField"];
 export type SearchHighlight = Schema["SearchHighlight"];
 export type SearchMatch = Omit<Schema["SearchMatch"], "highlights"> & { highlights: SearchHighlight[] };
 export type SearchResultPage = Omit<Schema["SearchResultPage"], "items"> & { items: SearchMatch[] };
@@ -32,7 +34,21 @@ export type SearchDocsOptions = {
   source?: string | null;
   extension?: string | null;
   matchKind?: string | null;
+  mode?: SearchMode;
 };
+export type SearchMode = "fts" | "exact" | "regex";
+export type TagCount = Schema["TagCount"];
+export type TagListResult = Schema["TagListResult"];
+export type TagDocumentsResult = Schema["TagDocumentsResult"];
+export type FacetKey = Schema["FacetKey"];
+export type FacetListResult = Schema["FacetListResult"];
+export type FrontmatterValueCount = Schema["FrontmatterValueCount"];
+export type FrontmatterFieldValuesResult = Schema["FrontmatterFieldValuesResult"];
+export type BacklinkResult = Schema["BacklinkResult"];
+export type OutgoingLink = Schema["OutgoingLink"];
+export type DocumentLinksResult = Schema["DocumentLinksResult"];
+export type HtmlStylesheetAsset = Schema["HtmlStylesheetAsset"];
+export type HtmlStylesheetMapResult = Schema["HtmlStylesheetMapResult"];
 export type Annotation = Schema["Annotation"];
 export type AnnotationListResult = WithRequired<Schema["AnnotationListResult"], "annotations">;
 export type AnnotationCreateRequest = Schema["AnnotationCreateRequest"];
@@ -76,6 +92,17 @@ export type AIRunRequest = AIPackRequest & {
   save_session?: boolean;
 };
 export type AIRunResult = Schema["AIRunResult"];
+// mtime_ns is epoch-nanoseconds (~1.8e18), which exceeds JS's safe-integer
+// range, so JSON.parse silently rounds it. We carry these tokens as decimal
+// strings on the client (preserved via parseJsonPreservingMtime below) and
+// send them back as strings; the API's `int` field coerces them losslessly.
+export type FileContentResult = Omit<Schema["FileContentResult"], "mtime_ns"> & { mtime_ns: string };
+export type FileWriteResult = Omit<Schema["FileWriteResult"], "mtime_ns"> & { mtime_ns: string };
+export type FileWriteConflict = {
+  conflict_kind: "file_modified" | "file_exists" | "file_missing";
+  current_mtime_ns: string | null;
+  current_sha256: string | null;
+};
 export type FolderOpenResult = Schema["FolderOpenResult"];
 export type FolderPickResult = Schema["FolderPickResult"];
 export type FileOpenResult = { path: string; opener: string };
@@ -128,7 +155,16 @@ export function openFolder(path: string) {
   return openApiJson("post", "/api/folders/open", { body: { path } }) as Promise<FolderOpenResult>;
 }
 
-export function pickFolder(startPath?: string) {
+export async function pickFolder(startPath?: string): Promise<FolderPickResult> {
+  // In the Electron shell, use the native directory dialog; otherwise fall back
+  // to the server-side picker (folder_picker.py). Same layered pattern as the
+  // DOCS_WORKBENCH_FILE_EDITOR open flow.
+  const bridge = getDesktopBridge();
+  if (bridge?.pickFolder) {
+    const path = await bridge.pickFolder(startPath);
+    if (!path) throw new Error("Folder selection was cancelled");
+    return { path, picker: "electron" };
+  }
   return openApiJson("post", "/api/folders/pick", { body: { start_path: startPath || null } }) as Promise<FolderPickResult>;
 }
 
@@ -148,6 +184,73 @@ export function readDocumentConditional(
   }) as Promise<ConditionalApiResult<ReadResult>>;
 }
 
+// Quote the oversized integer mtime tokens before JSON.parse so they survive
+// as exact decimal strings instead of being rounded to the nearest double.
+const MTIME_TOKEN_FIELDS = /("(?:mtime_ns|current_mtime_ns)"\s*:\s*)(-?\d+)/g;
+
+function parseJsonPreservingMtime<T>(text: string): T {
+  return JSON.parse(text.replace(MTIME_TOKEN_FIELDS, '$1"$2"')) as T;
+}
+
+export async function readFileContent(
+  vaultId: string,
+  path: string,
+  init?: Pick<RequestInit, "signal">,
+): Promise<FileContentResult> {
+  const response = await fetch(
+    openApiUrl<"/api/files/content", "get">("/api/files/content", { query: { path, vault_id: vaultId } }),
+    { signal: requestSignal(init) },
+  );
+  const text = await response.text();
+  if (!response.ok) {
+    let detail: unknown = null;
+    try {
+      detail = (JSON.parse(text) as { detail?: unknown }).detail;
+    } catch {
+      detail = null;
+    }
+    throw new Error(typeof detail === "string" ? detail : `Could not read file (${response.status})`);
+  }
+  return parseJsonPreservingMtime<FileContentResult>(text);
+}
+
+// Save conflicts (409) carry structured detail the conflict dialog needs, so
+// writes bypass openApiJson's flat error-message handling.
+export class FileWriteConflictError extends Error {
+  conflict: FileWriteConflict;
+
+  constructor(conflict: FileWriteConflict) {
+    super(`Write conflict: ${conflict.conflict_kind}`);
+    this.conflict = conflict;
+  }
+}
+
+export async function writeFileContent(
+  vaultId: string,
+  // expected_mtime_ns is the decimal-string token from a prior read/write; the
+  // API's `int` field coerces the string back to a full-precision integer.
+  body: { path: string; content: string; expected_mtime_ns?: string | null },
+): Promise<FileWriteResult> {
+  const response = await fetch(openApiUrl<"/api/files/write", "post">("/api/files/write", { query: { vault_id: vaultId } }), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const text = await response.text();
+  const data = text
+    ? (parseJsonPreservingMtime<{ detail?: unknown } | FileWriteResult>(text))
+    : null;
+  if (response.status === 409 && data && typeof data === "object" && "detail" in data) {
+    const detail = data.detail as FileWriteConflict;
+    throw new FileWriteConflictError(detail);
+  }
+  if (!response.ok) {
+    const detail = data && typeof data === "object" && "detail" in data ? data.detail : null;
+    throw new Error(typeof detail === "string" ? detail : `Save failed (${response.status})`);
+  }
+  return data as FileWriteResult;
+}
+
 export function getVaultFingerprint(vaultId: string) {
   return openApiJson("get", "/api/fingerprint", { query: { vault_id: vaultId } }) as Promise<VaultFingerprintResult>;
 }
@@ -164,6 +267,24 @@ export function openFile(vaultId: string, path: string) {
   return openApiJson("post", "/api/files/open", { query: { vault_id: vaultId }, body: { path } }) as Promise<FileOpenResult>;
 }
 
+// Explorer file operations. The backend is sidecar-aware (rename/move rewrite
+// annotations, bookmarks, recents, pins); callers re-scan to refresh the tree.
+export function renameFile(vaultId: string, path: string, newPath: string) {
+  return openApiJson("post", "/api/files/rename", { query: { vault_id: vaultId }, body: { path, new_path: newPath } });
+}
+
+export function copyFile(vaultId: string, path: string, newPath: string) {
+  return openApiJson("post", "/api/files/copy", { query: { vault_id: vaultId }, body: { path, new_path: newPath } });
+}
+
+export function deleteFile(vaultId: string, path: string) {
+  return openApiJson("post", "/api/files/delete", { query: { vault_id: vaultId }, body: { path } });
+}
+
+export function createFolder(vaultId: string, path: string) {
+  return openApiJson("post", "/api/folders/create", { query: { vault_id: vaultId }, body: { path } });
+}
+
 export function searchDocs(vaultId: string, query: string, options: SearchDocsOptions = {}) {
   return openApiJson("get", "/api/search", {
     query: {
@@ -178,8 +299,60 @@ export function searchDocs(vaultId: string, query: string, options: SearchDocsOp
       source: options.source || undefined,
       extension: options.extension || undefined,
       match_kind: options.matchKind || undefined,
+      mode: options.mode && options.mode !== "fts" ? options.mode : undefined,
     },
   }) as Promise<SearchResultPage>;
+}
+
+export function getTags(vaultId: string, init?: Pick<RequestInit, "signal">) {
+  return openApiJson("get", "/api/tags", {
+    query: { vault_id: vaultId },
+    signal: requestSignal(init),
+  }) as Promise<TagListResult>;
+}
+
+export function getTagDocuments(vaultId: string, tag: string, init?: Pick<RequestInit, "signal">) {
+  return openApiJson("get", "/api/tags/{tag}/documents", {
+    pathParams: { tag },
+    query: { vault_id: vaultId },
+    signal: requestSignal(init),
+  }) as Promise<TagDocumentsResult>;
+}
+
+export function getFacets(vaultId: string, init?: Pick<RequestInit, "signal">) {
+  return openApiJson("get", "/api/facets", {
+    query: { vault_id: vaultId },
+    signal: requestSignal(init),
+  }) as Promise<FacetListResult>;
+}
+
+export function getFacetValues(vaultId: string, field: string, init?: Pick<RequestInit, "signal">) {
+  return openApiJson("get", "/api/frontmatter/{field}/values", {
+    pathParams: { field },
+    query: { vault_id: vaultId },
+    signal: requestSignal(init),
+  }) as Promise<FrontmatterFieldValuesResult>;
+}
+
+export function getBacklinks(vaultId: string, path: string, init?: Pick<RequestInit, "signal">) {
+  return openApiJson("get", "/api/backlinks", {
+    query: { path, vault_id: vaultId },
+    signal: requestSignal(init),
+  }) as Promise<BacklinkResult>;
+}
+
+export function getDocumentLinks(vaultId: string, path: string, init?: Pick<RequestInit, "signal">) {
+  return openApiJson("get", "/api/links", {
+    query: { path, vault_id: vaultId },
+    signal: requestSignal(init),
+  }) as Promise<DocumentLinksResult>;
+}
+
+export function getHtmlStylesheetMap(vaultId: string, path: string, init?: Pick<RequestInit, "signal">) {
+  return openApiJson("get", "/api/html-stylesheets", {
+    query: { path, vault_id: vaultId },
+    signal: requestSignal(init),
+  }) as Promise<HtmlStylesheetMapResult>;
 }
 
 export function getAnnotations(vaultId: string, path: string, init?: Pick<RequestInit, "signal">) {

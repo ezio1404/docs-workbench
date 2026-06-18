@@ -12,15 +12,20 @@ import {
   collectFolderKeys,
   flattenDocumentTree,
   isTextContextDocument,
+  type TreeSortDir,
+  type TreeSortMode,
 } from "@/lib/workbench";
 
 export type UseScannedVaultDerivationsBindings = {
   selectedSourceFilters: string[];
   setSelectedSourceFilters: Dispatch<SetStateAction<string[]>>;
+  sourceOrder: string[];
+  treeSortDir: TreeSortDir;
+  treeSortMode: TreeSortMode;
 };
 
 export function useScannedVaultDerivations(bindings: UseScannedVaultDerivationsBindings) {
-  const { selectedSourceFilters, setSelectedSourceFilters } = bindings;
+  const { selectedSourceFilters, setSelectedSourceFilters, sourceOrder, treeSortDir, treeSortMode } = bindings;
   const readerCache = useReaderResourceCache();
   const {
     activeDocument,
@@ -34,7 +39,17 @@ export function useScannedVaultDerivations(bindings: UseScannedVaultDerivationsB
     vaultId,
   } = useVault();
 
-  const sources = useMemo(() => (scanResult?.sources.length ? scanResult.sources : []), [scanResult]);
+  // Apply the user's saved top-level order first (only names that still exist),
+  // then append any sources the saved order doesn't know about in scan order, so
+  // newly added sources are never dropped.
+  const sources = useMemo(() => {
+    const scanned = scanResult?.sources.length ? scanResult.sources : [];
+    if (!sourceOrder.length) return scanned;
+    const known = new Set(scanned);
+    const ordered = sourceOrder.filter((source) => known.has(source));
+    const remaining = scanned.filter((source) => !ordered.includes(source));
+    return [...ordered, ...remaining];
+  }, [scanResult, sourceOrder]);
   const selectedSourceSet = useMemo(() => new Set(selectedSourceFilters), [selectedSourceFilters]);
   const visibleSources = useMemo(
     () => (selectedSourceFilters.length > 0 ? sources.filter((source) => selectedSourceSet.has(source)) : sources),
@@ -43,8 +58,11 @@ export function useScannedVaultDerivations(bindings: UseScannedVaultDerivationsB
 
   const treesBySource = useMemo(() => {
     if (!scanResult) return {};
-    return Object.fromEntries(sources.map((source) => [source, buildTree(scanResult.documents, source)]));
-  }, [scanResult, sources]);
+    const emptyDirectories = scanResult.empty_directories || [];
+    return Object.fromEntries(
+      sources.map((source) => [source, buildTree(scanResult.documents, source, treeSortMode, treeSortDir, emptyDirectories)]),
+    );
+  }, [scanResult, sources, treeSortDir, treeSortMode]);
 
   useEffect(() => {
     setSelectedSourceFilters((previous) => {

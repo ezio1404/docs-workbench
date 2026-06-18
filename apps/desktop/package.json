@@ -1,0 +1,14 @@
+{
+  "name": "@docs-workbench/desktop",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Electron desktop shell for Docs Workbench (Phase 5, Stage A). Spawns the API on a free port, gates the window on /api/health, and serves the renderer from the Vite dev server.",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "probe:wslg": "electron probe.cjs --no-sandbox"
+  },
+  "devDependencies": {
+    "electron": "^42.4.0"
+  }
+}

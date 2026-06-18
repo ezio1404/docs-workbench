@@ -61,8 +61,11 @@ For non-trivial work, read these before editing:
 | Skill | Trigger |
 |---|---|
 | `ai-documentation-policy` | AI agent makes a meaningful repo change, closes a session, or decides where AI-assisted work notes belong |
+| `awesome-design-md` | User requests a DESIGN.md reference, brand-inspired visual direction, or UI restyling |
 | `docs-grounded-markdown` | User asks to create or update docs, plans, specs, or roadmaps |
+| `karpathy-guidelines` | Coding or review work benefits from explicit assumptions, minimal scope, and verifiable goals |
 | `local-browser-verification` | User asks to inspect localhost, verify UI behavior, or capture screenshots |
+| `ux-function-designer` | Meaningful user-visible UI/UX design, review, or implementation work |
 
 ## Workflows
 

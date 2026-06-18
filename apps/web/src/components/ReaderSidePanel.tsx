@@ -1,4 +1,4 @@
-import { Bookmark as BookmarkIcon, Library, ListTree, MessageSquareText } from "lucide-react";
+import { Bookmark as BookmarkIcon, ChevronsRight, Library, Link2, ListTree, MessageSquareText } from "lucide-react";
 import { lazy, Suspense, type ComponentProps } from "react";
 
 import type { ReaderLibraryPanel as ReaderLibraryPanelComponent } from "@/components/ReaderLibraryPanel";
@@ -7,6 +7,7 @@ import type {
   AnnotationsPanel as AnnotationsPanelComponent,
   BookmarksPanel as BookmarksPanelComponent,
 } from "@/components/reader/ReaderMarksPanels";
+import type { ConnectionsPanel as ConnectionsPanelComponent } from "@/features/connections/ConnectionsPanel";
 import { Outline } from "@/components/reader/ReaderOutline";
 import type { Heading } from "@/lib/api";
 import type { ReaderUrlPanel } from "@/lib/urlState";
@@ -19,12 +20,26 @@ export type ReaderSidePanelProps = {
   annotationsPanelProps: ComponentProps<typeof AnnotationsPanelComponent>;
   bookmarkError: string;
   bookmarksPanelProps: ComponentProps<typeof BookmarksPanelComponent>;
+  connectionsPanelProps: ComponentProps<typeof ConnectionsPanelComponent>;
   libraryPanelProps: ComponentProps<typeof ReaderLibraryPanelComponent>;
+  // When set, render a collapse control in the panel header (reader only); the
+  // collapsed state shows the thin rail in AppShellRightAside.
+  onCollapse?: () => void;
   outlineProps: ComponentProps<typeof Outline>;
   readerLibraryCount: number;
   readerRightPanelTab: ReaderUrlPanel;
   setReaderRightPanelTab: (panel: ReaderUrlPanel) => void;
 };
+
+// Shared tab metadata so the full panel header and the collapsed rail
+// (AppShellRightAside) render the same icon + label set in the same order.
+export const READER_PANEL_TABS: { id: ReaderUrlPanel; label: string; icon: typeof ListTree; countLabel: string }[] = [
+  { id: "outline", label: "Outline", icon: ListTree, countLabel: "headings" },
+  { id: "annotations", label: "Annotations", icon: MessageSquareText, countLabel: "annotations" },
+  { id: "bookmarks", label: "Bookmarks", icon: BookmarkIcon, countLabel: "bookmarks" },
+  { id: "library", label: "Library", icon: Library, countLabel: "library items" },
+  { id: "connections", label: "Connections", icon: Link2, countLabel: "connections" },
+];
 
 const AnnotationsPanel = lazy(() =>
   import("@/components/reader/ReaderMarksPanels").then((module) => ({
@@ -41,6 +56,11 @@ const ReaderLibraryPanel = lazy(() =>
     default: module.ReaderLibraryPanel,
   })),
 );
+const ConnectionsPanel = lazy(() =>
+  import("@/features/connections/ConnectionsPanel").then((module) => ({
+    default: module.ConnectionsPanel,
+  })),
+);
 
 export function ReaderSidePanel({
   activeHeading,
@@ -48,30 +68,48 @@ export function ReaderSidePanel({
   annotationsPanelProps,
   bookmarkError,
   bookmarksPanelProps,
+  connectionsPanelProps,
   libraryPanelProps,
+  onCollapse,
   outlineProps,
   readerLibraryCount,
   readerRightPanelTab,
   setReaderRightPanelTab,
 }: ReaderSidePanelProps) {
-  const tabs = [
-    { id: "outline" as const, label: "Outline", icon: ListTree, count: outlineProps.document?.headings.length || 0, countLabel: "headings" },
-    { id: "annotations" as const, label: "Annotations", icon: MessageSquareText, count: annotationsPanelProps.annotations.length, countLabel: "annotations" },
-    { id: "bookmarks" as const, label: "Bookmarks", icon: BookmarkIcon, count: bookmarksPanelProps.bookmarks.length, countLabel: "bookmarks" },
-    { id: "library" as const, label: "Library", icon: Library, count: readerLibraryCount, countLabel: "library items" },
-  ];
+  const counts: Record<ReaderUrlPanel, number> = {
+    outline: outlineProps.document?.headings.length || 0,
+    annotations: annotationsPanelProps.annotations.length,
+    bookmarks: bookmarksPanelProps.bookmarks.length,
+    library: readerLibraryCount,
+    connections: 0,
+  };
 
   return (
     <>
       <div className="sticky top-0 z-20 mb-3 space-y-2 bg-muted/30 pb-2 backdrop-blur">
+        {onCollapse && (
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase text-muted-foreground">Panel</span>
+            <button
+              aria-label="Collapse side panel"
+              className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-transparent text-muted-foreground hover:border-border hover:bg-background hover:text-foreground"
+              title="Collapse side panel"
+              type="button"
+              onClick={onCollapse}
+            >
+              <ChevronsRight className="h-4 w-4" />
+            </button>
+          </div>
+        )}
         <div className="grid grid-cols-2 gap-1 rounded-md border bg-background/95 p-1 shadow-sm" role="tablist" aria-label="Reader side panel">
-          {tabs.map((tab) => {
+          {READER_PANEL_TABS.map((tab) => {
             const active = readerRightPanelTab === tab.id;
+            const count = counts[tab.id];
             const Icon = tab.icon;
             return (
               <button
                 key={tab.id}
-                aria-label={`${tab.label}${tab.count > 0 ? `, ${tab.count} ${tab.countLabel}` : ""}`}
+                aria-label={`${tab.label}${count > 0 ? `, ${count} ${tab.countLabel}` : ""}`}
                 className={cn(
                   "relative flex h-9 min-w-0 items-center justify-center gap-1.5 rounded px-2 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground",
                   active && "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground",
@@ -83,7 +121,7 @@ export function ReaderSidePanel({
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" />
                 <span className="min-w-0 truncate">{tab.label}</span>
-                {tab.count > 0 && (
+                {count > 0 && (
                   <span
                     className={cn(
                       "absolute right-0.5 top-0.5 min-w-4 rounded-full px-1 text-center text-[10px] leading-4",
@@ -91,7 +129,7 @@ export function ReaderSidePanel({
                     )}
                     aria-hidden="true"
                   >
-                    {compactCount(tab.count)}
+                    {compactCount(count)}
                   </span>
                 )}
               </button>
@@ -124,6 +162,10 @@ export function ReaderSidePanel({
             <BookmarksPanel {...bookmarksPanelProps} />
           </Suspense>
         </>
+      ) : readerRightPanelTab === "connections" ? (
+        <Suspense fallback={<ReaderPanelFallback label="Loading connections..." />}>
+          <ConnectionsPanel {...connectionsPanelProps} />
+        </Suspense>
       ) : (
         <Suspense fallback={<ReaderPanelFallback label="Loading library..." />}>
           <ReaderLibraryPanel {...libraryPanelProps} />

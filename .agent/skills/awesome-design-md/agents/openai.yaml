@@ -1,0 +1,4 @@
+interface:
+  display_name: "Awesome DESIGN.md"
+  short_description: "Use external DESIGN.md style references"
+  default_prompt: "Use $awesome-design-md to select a DESIGN.md reference and apply it to this UI task."

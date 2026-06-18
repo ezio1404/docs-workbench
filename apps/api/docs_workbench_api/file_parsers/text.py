@@ -9,7 +9,9 @@ class TextParser:
     extension = ".txt"
 
     def parse(self, path: Path) -> FileParseResult:
-        content = path.read_text(encoding="utf-8", errors="replace")
+        # utf-8-sig strips a leading BOM so it does not render as a stray
+        # zero-width character at the start of the document.
+        content = path.read_text(encoding="utf-8-sig", errors="replace")
         return FileParseResult(
             renderer="text",
             content=content,

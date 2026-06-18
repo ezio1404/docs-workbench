@@ -7,6 +7,7 @@ import {
 } from "react";
 
 import { useCompare } from "@/features/compare/CompareProvider";
+import { useEditor } from "@/features/editor/EditorProvider";
 import {
   readerResourceKey,
   useReaderResourceCache,
@@ -31,6 +32,9 @@ type ReadDocumentRequest = {
 type ReaderOpenOptions = {
   documentSummary?: DocumentSummary;
   originPage?: WorkspacePage;
+  // Force a permanent (pinned) tab. Omitted/false opens a provisional preview
+  // tab when preview tabs are enabled; ignored (always permanent) when off.
+  pin?: boolean;
 };
 
 type CancelReaderRequestOptions = {
@@ -48,7 +52,7 @@ export type ReaderLifecycle = {
   closeAllReaderTabs: () => void;
   closeReaderTab: (path: string) => void;
   openDocument: (path: string, selectedVaultId?: string, options?: ReaderOpenOptions) => Promise<ReadResult>;
-  openReaderTab: (path: string) => void;
+  openReaderTab: (path: string, options?: { pin?: boolean }) => void;
 };
 
 export function useReaderLifecycle(bindings: UseReaderLifecycleBindings): ReaderLifecycle {
@@ -66,7 +70,9 @@ export function useReaderLifecycle(bindings: UseReaderLifecycleBindings): Reader
     closeReaderTab: closeReaderTabState,
     openDocumentInReader,
     openDocumentTabs,
+    pinReaderTab,
   } = useReader();
+  const { previewTabsEnabled } = useEditor();
   const { focusCompareDocument, setCompareResult, setIsComparing } = useCompare();
   const { activatePage, setAskRemovedPaths, setCurrentSubject } = useWorkspace();
   const activeDocumentRef = useRef<ReadResult | null>(null);
@@ -103,6 +109,9 @@ export function useReaderLifecycle(bindings: UseReaderLifecycleBindings): Reader
     ) => {
       if (!selectedVaultId) throw new Error("Scan a docs folder first");
       const openStartedAt = performance.now();
+      // Preview tabs off => every open is permanent. On => provisional unless
+      // the caller forced a pin (double-click, edit, command palette open).
+      const pinned = !previewTabsEnabled || options.pin === true;
 
       const recordDocumentPaint = (document: ReadResult, reason: string) => {
         window.requestAnimationFrame(() => {
@@ -126,7 +135,7 @@ export function useReaderLifecycle(bindings: UseReaderLifecycleBindings): Reader
       };
 
       const applyOpenedDocument = (document: ReadResult, reason: string) => {
-        openDocumentInReader(document);
+        openDocumentInReader(document, { pinned });
         recordDocumentPaint(document, reason);
         window.requestAnimationFrame(() => updateAuxiliaryReaderState(document));
       };
@@ -190,6 +199,7 @@ export function useReaderLifecycle(bindings: UseReaderLifecycleBindings): Reader
       cancelReaderRequest,
       focusCompareDocument,
       openDocumentInReader,
+      previewTabsEnabled,
       readerCache,
       setAskRemovedPaths,
       setCompareResult,
@@ -202,15 +212,18 @@ export function useReaderLifecycle(bindings: UseReaderLifecycleBindings): Reader
   );
 
   const openReaderTab = useCallback(
-    (path: string) => {
+    (path: string, options: { pin?: boolean } = {}) => {
       activatePage("reader");
       if (activeDocument?.path === path) {
+        // Already showing it: a pin gesture (double-click) still promotes the
+        // tab; otherwise just re-anchor the existing view.
+        if (options.pin) pinReaderTab(path);
         setPendingReaderPath(null);
         setAskRemovedPaths([]);
         setCurrentSubject(subjectFromDocument(activeDocument, "reader"));
         return;
       }
-      void openDocument(path).catch((openError) => {
+      void openDocument(path, undefined, { pin: options.pin }).catch((openError) => {
         if (isAbortLikeError(openError)) return;
         setError(openError instanceof Error ? openError.message : "Could not open tab");
       });
@@ -219,6 +232,7 @@ export function useReaderLifecycle(bindings: UseReaderLifecycleBindings): Reader
       activatePage,
       activeDocument,
       openDocument,
+      pinReaderTab,
       setAskRemovedPaths,
       setCurrentSubject,
       setError,

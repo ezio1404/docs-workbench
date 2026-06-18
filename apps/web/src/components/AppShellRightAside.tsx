@@ -1,10 +1,11 @@
-import { Search } from "lucide-react";
+import { ChevronsLeft, Search } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { CompareBottomPanel, type CompareBottomPanelProps } from "@/components/CompareBottomPanel";
-import { ReaderSidePanel, type ReaderSidePanelProps } from "@/components/ReaderSidePanel";
+import { READER_PANEL_TABS, ReaderSidePanel, type ReaderSidePanelProps } from "@/components/ReaderSidePanel";
 import type { AIChatWorkspace } from "@/features/ai/aiChatTypes";
 import type { ScanResult, SearchMatch } from "@/lib/api";
+import type { ReaderUrlPanel } from "@/lib/urlState";
 import type { WorkspacePage } from "@/lib/workbench";
 import { cn } from "@/lib/utils";
 
@@ -15,8 +16,10 @@ export function AppShellRightAside({
   comparePanelProps,
   onOpenSearchMatch,
   onSearch,
+  onToggleRightPanel,
   query,
   readerLayoutFocused,
+  readerRightPanelOpen,
   readerSidePanelProps,
   scanResult,
   searchResults,
@@ -28,17 +31,36 @@ export function AppShellRightAside({
   comparePanelProps: CompareBottomPanelProps;
   onOpenSearchMatch: (match: SearchMatch) => void;
   onSearch: () => void;
+  onToggleRightPanel: () => void;
   query: string;
   readerLayoutFocused: boolean;
+  readerRightPanelOpen: boolean;
   readerSidePanelProps: ReaderSidePanelProps;
   scanResult: ScanResult | null;
   searchResults: SearchMatch[];
   searchTotal: number;
 }) {
+  // Reader collapses its side panel to a thin rail (mirrors the left Sources
+  // rail); the expand/tab icons live on the rail so no toolbar toggle is needed.
+  // Focus mode and Ask hide the aside entirely.
+  if (activePage === "reader" && !readerLayoutFocused && !readerRightPanelOpen) {
+    return (
+      <CollapsedSidePanelRail
+        activeTab={readerSidePanelProps.readerRightPanelTab}
+        onExpand={onToggleRightPanel}
+        onSelectTab={(tab) => {
+          readerSidePanelProps.setReaderRightPanelTab(tab);
+          onToggleRightPanel();
+        }}
+      />
+    );
+  }
+  // Hidden in focus mode and on Ask (ZenNotes-calm default keeps reading clean).
+  const hidden = readerLayoutFocused || activePage === "ask";
   return (
-    <aside className={cn("reader-side-scroll min-h-0 overflow-auto border-l bg-muted/30 p-3", (readerLayoutFocused || activePage === "ask") && "hidden")}>
+    <aside className={cn("reader-side-scroll min-h-0 overflow-auto border-l bg-muted/30 p-3", hidden && "hidden")}>
       {activePage === "reader" ? (
-        <ReaderSidePanel {...readerSidePanelProps} />
+        <ReaderSidePanel {...readerSidePanelProps} onCollapse={onToggleRightPanel} />
       ) : activePage === "compare" ? (
         <CompareBottomPanel {...comparePanelProps} />
       ) : activePage === "search" ? (
@@ -53,6 +75,49 @@ export function AppShellRightAside({
       ) : (
         <AskContextPanel aiIncludedPaths={aiIncludedPaths} aiWorkspace={aiWorkspace} />
       )}
+    </aside>
+  );
+}
+
+// Thin collapsed rail mirroring the left Sources rail: an expand button plus the
+// panel tab icons. Tapping an icon expands the panel onto that tab.
+function CollapsedSidePanelRail({
+  activeTab,
+  onExpand,
+  onSelectTab,
+}: {
+  activeTab: ReaderUrlPanel;
+  onExpand: () => void;
+  onSelectTab: (tab: ReaderUrlPanel) => void;
+}) {
+  return (
+    <aside className="reader-side-scroll flex min-h-0 flex-col items-center gap-1 overflow-y-auto border-l bg-muted/30 py-2">
+      <button
+        aria-label="Show side panel"
+        className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-transparent text-muted-foreground hover:border-border hover:bg-background hover:text-foreground"
+        title="Show side panel"
+        type="button"
+        onClick={onExpand}
+      >
+        <ChevronsLeft className="h-4 w-4" />
+      </button>
+      <div className="my-1 h-px w-6 bg-border" />
+      {READER_PANEL_TABS.map(({ id, label, icon: Icon }) => (
+        <button
+          key={id}
+          aria-label={label}
+          aria-pressed={activeTab === id}
+          className={cn(
+            "inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-background hover:text-foreground",
+            activeTab === id && "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground",
+          )}
+          title={label}
+          type="button"
+          onClick={() => onSelectTab(id)}
+        >
+          <Icon className="h-4 w-4" />
+        </button>
+      ))}
     </aside>
   );
 }

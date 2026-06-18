@@ -137,7 +137,7 @@ def _index_file(
     except Exception:
         return
 
-    summary = document_summary_for(root, path, parsed)
+    summary = document_summary_for(root, path, parsed, mtime_ns)
     source = summary.source
     extension = path.suffix.lower()
     folder = _parent_folder(rel_path)
@@ -328,8 +328,13 @@ class SearchIndex:
         return self.search_page(query, limit=100_000, offset=0).items
 
 
-def index_single_file(root: Path, rel_path: str) -> bool:
-    """Add or update one file in the search index. Returns True if indexed."""
+def index_single_file(root: Path, rel_path: str, *, pin: bool = True) -> bool:
+    """Add or update one file in the search index. Returns True if indexed.
+
+    `pin=True` keeps the row out of the fingerprint diff in `_update_index`
+    (for files outside the normal scan, e.g. AI memory). Regular vault writes
+    must pass `pin=False` so later external edits are still picked up.
+    """
     path = root / rel_path
     if not path.exists() or not path.is_file():
         return False
@@ -342,9 +347,26 @@ def index_single_file(root: Path, rel_path: str) -> bool:
         stat = path.stat()
         con.execute("DELETE FROM documents WHERE rel_path = ?", (rel_path,))
         _index_file(con, root, rel_path, stat.st_mtime_ns, stat.st_size)
-        con.execute("UPDATE documents SET pinned = 1 WHERE rel_path = ?", (rel_path,))
+        if pin:
+            con.execute("UPDATE documents SET pinned = 1 WHERE rel_path = ?", (rel_path,))
         con.commit()
         return True
+    except Exception:
+        return False
+    finally:
+        con.close()
+
+
+def remove_file_from_index(root: Path, rel_path: str) -> bool:
+    """Drop one document (pinned or not) from the search index. Returns True if removed."""
+    db_path = _db_path(root)
+    if not db_path.exists():
+        return False
+    con = _open_db(db_path)
+    try:
+        cursor = con.execute("DELETE FROM documents WHERE rel_path = ?", (rel_path,))
+        con.commit()
+        return cursor.rowcount > 0
     except Exception:
         return False
     finally:

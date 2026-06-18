@@ -41,6 +41,14 @@ export const qk = {
     bookmarks: (vaultId: string, path: string) => ["reader", vaultId, "bookmarks", path] as const,
     memory: (vaultId: string, path: string) => ["reader", vaultId, "memory", path] as const,
   },
+  connections: {
+    tags: (vaultId: string) => ["connections", vaultId, "tags"] as const,
+    tagDocuments: (vaultId: string, tag: string) => ["connections", vaultId, "tag", tag] as const,
+    facets: (vaultId: string) => ["connections", vaultId, "facets"] as const,
+    facetValues: (vaultId: string, key: string) => ["connections", vaultId, "facet", key] as const,
+    backlinks: (vaultId: string, path: string) => ["connections", vaultId, "backlinks", path] as const,
+    links: (vaultId: string, path: string) => ["connections", vaultId, "links", path] as const,
+  },
   compare: {
     selected: (vaultId: string, paths: readonly string[], opts: object) =>
       ["compare", vaultId, [...paths].sort(), opts] as const,

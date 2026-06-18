@@ -74,6 +74,16 @@ function markdownFlavorLabel(flavor: MarkdownFlavor) {
   return "Markdown";
 }
 
+export function documentTypeMeta(document: DocumentTypeInfo) {
+  const extension = cleanExtension(document.extension);
+  const extensionLabel = fileExtensionLabel(extension);
+  const flavor = extension === ".md" ? markdownFlavor(document) : null;
+  const flavorLabel = flavor ? markdownFlavorLabel(flavor) : null;
+  const label = flavorLabel ? `${extensionLabel} · ${flavorLabel}` : extensionLabel;
+  const title = flavorLabel ? `${extensionLabel} file, ${flavorLabel} Markdown flavor` : `${extensionLabel} file`;
+  return { extension, extensionLabel, flavor, flavorLabel, label, title };
+}
+
 export function DocumentTypePill({
   className,
   document,
@@ -83,11 +93,7 @@ export function DocumentTypePill({
   document: DocumentTypeInfo;
   size?: "sm" | "md";
 }) {
-  const extension = cleanExtension(document.extension);
-  const extensionLabel = fileExtensionLabel(extension);
-  const flavor = extension === ".md" ? markdownFlavor(document) : null;
-  const flavorLabel = flavor ? markdownFlavorLabel(flavor) : null;
-  const label = flavorLabel ? `${extensionLabel} · ${flavorLabel}` : extensionLabel;
+  const { extension, flavor, label, title } = documentTypeMeta(document);
 
   return (
     <span
@@ -97,7 +103,7 @@ export function DocumentTypePill({
         flavor ? MARKDOWN_FLAVOR_STYLES[flavor] : FILE_TYPE_PILL_STYLES[extension] || DEFAULT_FILE_TYPE_PILL_STYLE,
         className,
       )}
-      title={flavorLabel ? `${extensionLabel} file, ${flavorLabel} Markdown flavor` : `${extensionLabel} file`}
+      title={title}
     >
       {label}
     </span>

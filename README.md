@@ -52,5 +52,18 @@ Production-like web preview:
 This builds `apps/web` and then runs Vite preview at
 `http://127.0.0.1:4173`.
 
+Optional native desktop shell (Electron, additive — the browser flow stays
+first-class):
+
+```bash
+./docs-workbench-desktop
+```
+
+This starts the Vite dev server, then launches Electron. The shell spawns its
+own `uvicorn` on a random free port, waits for `/api/health`, and kills that
+backend on quit — so it does not collide with a separate `./docs-workbench-run`
+on `8787`. Under WSLg, pass `--no-sandbox` if the renderer fails to start.
+Requires `uv` on `PATH`. (`just desktop` runs the same flow.)
+
 Shared AI-agent guidance lives in `.agent/`. Tool entrypoints are available in
 `AGENTS.md`, `CLAUDE.md`, `CODEX.md`, and `GEMINI.md`.

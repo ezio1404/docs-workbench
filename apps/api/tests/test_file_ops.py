@@ -257,3 +257,92 @@ def test_delete_nonexistent_file_is_error(tmp_path: Path) -> None:
 
     response = client.post("/api/files/delete", params={"vault_id": vault_id}, json={"path": "reads/ghost.md"})
     assert response.status_code == 400
+
+
+def test_delete_folder_recursively(tmp_path: Path) -> None:
+    project = make_project(tmp_path)
+    client = TestClient(main.app)
+    vault_id = scan_project(client, project)
+
+    response = client.post("/api/files/delete", params={"vault_id": vault_id}, json={"path": "reads"})
+    assert response.status_code == 200
+    assert response.json()["deleted"] is True
+    assert not (project / "ai_docs" / "reads").exists()
+    assert (project / "ai_docs" / "notes" / "note.md").exists()
+
+
+# ── POST /api/files/copy ──────────────────────────────────────────────────────
+
+def test_copy_file_duplicates_content(tmp_path: Path) -> None:
+    project = make_project(tmp_path)
+    client = TestClient(main.app)
+    vault_id = scan_project(client, project)
+
+    response = client.post("/api/files/copy", params={"vault_id": vault_id}, json={
+        "path": "reads/alpha.md", "new_path": "reads/alpha copy.md",
+    })
+    assert response.status_code == 200
+    data = response.json()
+    assert data["new_path"] == "reads/alpha copy.md"
+    assert data["version_bump_required"] is False
+    assert (project / "ai_docs" / "reads" / "alpha.md").exists()  # original kept
+    assert (project / "ai_docs" / "reads" / "alpha copy.md").read_text(encoding="utf-8") == "# Alpha\n"
+
+
+def test_copy_to_existing_path_is_error(tmp_path: Path) -> None:
+    project = make_project(tmp_path)
+    client = TestClient(main.app)
+    vault_id = scan_project(client, project)
+
+    response = client.post("/api/files/copy", params={"vault_id": vault_id}, json={
+        "path": "reads/alpha.md", "new_path": "reads/beta.md",
+    })
+    assert response.status_code == 400
+
+
+# ── POST /api/folders/create + empty-directory scanning ───────────────────────
+
+def test_create_folder(tmp_path: Path) -> None:
+    project = make_project(tmp_path)
+    client = TestClient(main.app)
+    vault_id = scan_project(client, project)
+
+    response = client.post("/api/folders/create", params={"vault_id": vault_id}, json={"path": "reads/sub"})
+    assert response.status_code == 200
+    assert response.json() == {"path": "reads/sub", "created": True}
+    assert (project / "ai_docs" / "reads" / "sub").is_dir()
+
+
+def test_create_existing_folder_is_error(tmp_path: Path) -> None:
+    project = make_project(tmp_path)
+    client = TestClient(main.app)
+    vault_id = scan_project(client, project)
+
+    response = client.post("/api/folders/create", params={"vault_id": vault_id}, json={"path": "reads"})
+    assert response.status_code == 400
+
+
+def test_scan_reports_empty_directories(tmp_path: Path) -> None:
+    project = make_project(tmp_path)
+    client = TestClient(main.app)
+    vault_id = scan_project(client, project)
+
+    client.post("/api/folders/create", params={"vault_id": vault_id}, json={"path": "ideas"})
+    rescan = client.post("/api/scan", json={"path": str(project)})
+    assert rescan.status_code == 200
+    data = rescan.json()
+    assert "ideas" in data["empty_directories"]
+    # A brand-new top-level empty folder still earns a source column.
+    assert "ideas" in data["sources"]
+
+
+def test_scan_ignores_empty_dirs_inside_ignored_folders(tmp_path: Path) -> None:
+    project = make_project(tmp_path)
+    # An empty dir tree inside an ignored folder (.git) must never surface.
+    (project / "ai_docs" / ".git" / "objects" / "pack").mkdir(parents=True)
+    client = TestClient(main.app)
+    vault_id = scan_project(client, project)
+
+    data = client.post("/api/scan", json={"path": str(project)}).json()
+    assert all(not rel.split("/")[0].startswith(".git") for rel in data["empty_directories"])
+    assert ".git" not in data["sources"]

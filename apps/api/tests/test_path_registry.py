@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import json
 import os
 from pathlib import Path
@@ -285,9 +286,10 @@ def test_powershell_picker_command_embeds_start_path_in_script(tmp_path: Path, m
     assert result is not None
     picker, command = result
     assert picker == "powershell"
-    assert command[:4] == ["powershell.exe", "-NoProfile", "-STA", "-Command"]
+    assert command[:4] == ["powershell.exe", "-NoProfile", "-STA", "-EncodedCommand"]
     assert len(command) == 5
-    assert f"$dialog.SelectedPath = {folder_picker.powershell_string(windows_path)};" in command[4]
+    decoded = base64.b64decode(command[4]).decode("utf-16-le")
+    assert f"$DwStartPath = {folder_picker.powershell_string(windows_path)};" in decoded
 
 
 def test_powershell_picker_command_does_not_pass_start_path_as_command_arg(tmp_path: Path, monkeypatch) -> None:
@@ -300,8 +302,10 @@ def test_powershell_picker_command_does_not_pass_start_path_as_command_arg(tmp_p
 
     _picker, command = folder_picker.powershell_picker_command(project) or ("", [])
 
+    # The start path lives inside the encoded script payload, never as a bare arg.
     assert command[-1] != windows_path
-    assert windows_path in command[4]
+    decoded = base64.b64decode(command[4]).decode("utf-16-le")
+    assert windows_path in decoded
 
 
 def test_open_file_endpoint_uses_configured_editor_for_vault_file(tmp_path: Path, monkeypatch) -> None:

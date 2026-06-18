@@ -50,3 +50,18 @@ logs/
 .codex/session*
 .cursor/session*
 .gemini/session*
+
+# Compiled binaries / desktop launcher exe
+*.exe
+
+# Stray pasted screenshots at repo root
+/*.png
+
+# Playwright verification screenshots (kept locally, not committed)
+/playwright/
+apps/web/playwright/
+
+# airead runtime logs (the main ai_docs/.airead index is tracked by convention;
+# logs and new generated indexes are not)
+**/.airead/log/
+ai_docs/discussions/.airead/

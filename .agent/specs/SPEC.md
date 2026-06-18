@@ -36,8 +36,11 @@ plans, architecture, or project references.
 | Skill | Document |
 |---|---|
 | AI documentation policy | `.agent/skills/ai-documentation-policy/SKILL.md` |
+| Awesome DESIGN.md | `.agent/skills/awesome-design-md/SKILL.md` |
 | Docs grounded Markdown | `.agent/skills/docs-grounded-markdown/SKILL.md` |
+| Karpathy guidelines | `.agent/skills/karpathy-guidelines/SKILL.md` |
 | Local browser verification | `.agent/skills/local-browser-verification/SKILL.md` |
+| UX function designer | `.agent/skills/ux-function-designer/SKILL.md` |
 
 ## Product
 

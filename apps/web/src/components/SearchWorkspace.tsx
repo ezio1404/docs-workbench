@@ -4,7 +4,7 @@ import { useMemo, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { SearchScopeMode } from "@/features/search/SearchProvider";
-import type { DocumentSummary, SearchMatch } from "@/lib/api";
+import type { DocumentSummary, SearchMatch, SearchMode } from "@/lib/api";
 import { compactChipText, type CurrentSubject, rendererLabel } from "@/lib/workbench";
 import { cn } from "@/lib/utils";
 
@@ -21,11 +21,13 @@ type SearchWorkspaceProps = {
   savedSetPaths: string[];
   scopeMode: SearchScopeMode;
   scopeSubject: CurrentSubject | null;
+  searchMode: SearchMode;
   sourceFilter: string;
   total: number;
   onClearScope: () => void;
   onExtensionFilterChange: (value: string) => void;
   onKindFilterChange: (value: string) => void;
+  onModeChange: (value: SearchMode) => void;
   onLimitChange: (value: number) => void;
   onOpenMatch: (match: SearchMatch) => void;
   onOpenFile: (path: string) => void;
@@ -66,6 +68,12 @@ function matchKindLabel(kind: string) {
   return "Body";
 }
 
+const SEARCH_MODES: { mode: SearchMode; label: string; title: string }[] = [
+  { mode: "fts", label: "Ranked", title: "Ranked full-text search (FTS5) with snippets" },
+  { mode: "exact", label: "Exact", title: "Literal line search via ripgrep" },
+  { mode: "regex", label: "Regex", title: "Regular-expression line search via ripgrep" },
+];
+
 function scopeModeLabel(mode: SearchScopeMode) {
   if (mode === "folder") return "Current folder";
   if (mode === "document") return "Current doc";
@@ -86,11 +94,13 @@ export function SearchWorkspace({
   savedSetPaths,
   scopeMode,
   scopeSubject,
+  searchMode,
   sourceFilter,
   total,
   onClearScope,
   onExtensionFilterChange,
   onKindFilterChange,
+  onModeChange,
   onLimitChange,
   onOpenMatch,
   onOpenFile,
@@ -136,6 +146,7 @@ export function SearchWorkspace({
         <div className="flex min-w-[280px] flex-1 items-center gap-2">
           <Input
             className="min-w-0"
+            data-search-input
             placeholder="Search loaded docs"
             value={query}
             onChange={(event) => onQueryChange(event.target.value)}
@@ -201,6 +212,21 @@ export function SearchWorkspace({
       </div>
 
       <div className="flex flex-wrap gap-2 rounded-md border bg-background p-2">
+        <div className="flex gap-1 rounded-md border bg-muted/40 p-0.5" role="group" aria-label="Search mode">
+          {SEARCH_MODES.map(({ mode, label, title }) => (
+            <Button
+              key={mode}
+              type="button"
+              size="sm"
+              variant={searchMode === mode ? "default" : "ghost"}
+              title={title}
+              aria-pressed={searchMode === mode}
+              onClick={() => onModeChange(mode)}
+            >
+              {label}
+            </Button>
+          ))}
+        </div>
         <select
           className="h-9 rounded-md border bg-background px-3 text-sm"
           value={sourceFilter}
@@ -223,7 +249,13 @@ export function SearchWorkspace({
             </option>
           ))}
         </select>
-        <select className="h-9 rounded-md border bg-background px-3 text-sm" value={kindFilter} onChange={(event) => onKindFilterChange(event.target.value)}>
+        <select
+          className="h-9 rounded-md border bg-background px-3 text-sm disabled:opacity-50"
+          value={searchMode === "fts" ? kindFilter : "all"}
+          disabled={searchMode !== "fts"}
+          title={searchMode === "fts" ? undefined : "Match-kind filter applies to ranked search only"}
+          onChange={(event) => onKindFilterChange(event.target.value)}
+        >
           {kindOptions.map((kind) => (
             <option key={kind} value={kind}>
               {kind === "all" ? "All match kinds" : matchKindLabel(kind)}

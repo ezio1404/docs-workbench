@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 
 import { DocxViewer, HtmlViewer, PdfViewer, SpreadsheetViewer, UnsupportedViewOnlyViewer } from "@/components/ViewOnlyReaders";
 import { ReaderHighlightContextMenu, ReaderSelectionContextMenu } from "@/components/reader/ReaderMenus";
-import { MetadataPanel } from "@/components/reader/ReaderMetadataPanel";
+import { AboutPanel } from "@/components/reader/ReaderAboutPanel";
 import {
   applyReaderHighlights,
   captureSelection,
@@ -22,7 +22,9 @@ import {
 } from "@/components/reader/readerMarks";
 import { emitReaderPerf } from "@/features/reader-cache/readerPerf";
 import { useDiagramRendering } from "@/features/reader/useDiagramRendering";
+import { useReaderHighlightObserver } from "@/features/reader/useReaderHighlightObserver";
 import { useReaderMarkdownRender } from "@/features/reader/useReaderMarkdownRender";
+import { useTheme } from "@/features/theme/ThemeProvider";
 import type { Annotation, Bookmark, ReadResult } from "@/lib/api";
 import { documentFileUrl } from "@/lib/api";
 import { handleMarkdownCopyClick, hasMermaidFence, type MarkdownRenderContext } from "@/lib/markdown/shared";
@@ -58,6 +60,7 @@ export function Reader({
   onHighlightDeselect,
   onMarkdownClick,
   onSearchSelection,
+  onSelectTag,
   vaultId,
 }: {
   activeAnnotationId: string | null;
@@ -80,27 +83,28 @@ export function Reader({
   onHighlightDeselect: () => void;
   onMarkdownClick: MarkdownClickHandler;
   onSearchSelection: (selection: ReaderSelection) => void;
+  onSelectTag?: (tag: string) => void;
   vaultId: string;
 }) {
-  const contentRef = useRef<HTMLElement | null>(null);
-  const menuRef = useRef<HTMLDivElement | null>(null);
-  const selectionBlockedRepaintRef = useRef(false);
-  const selectionRepaintTimersRef = useRef<number[]>([]);
-  const suppressNextMarkdownClickRef = useRef(false);
-  const suppressClickResetRef = useRef<number | null>(null);
-  const lastCapturedSelectionRef = useRef<ReaderSelection | null>(null);
-  const lastCapturedSelectionAtRef = useRef(0);
-  const lastHighlightSignatureRef = useRef("");
-  const lastPaintedHighlightIdsRef = useRef<Set<string>>(new Set());
+  const contentRef = useRef<HTMLElement | null>(null), menuRef = useRef<HTMLDivElement | null>(null);
+  const selectionBlockedRepaintRef = useRef(false), selectionRepaintTimersRef = useRef<number[]>([]);
+  const suppressNextMarkdownClickRef = useRef(false), suppressClickResetRef = useRef<number | null>(null);
+  const lastCapturedSelectionRef = useRef<ReaderSelection | null>(null), lastCapturedSelectionAtRef = useRef(0);
+  const lastHighlightSignatureRef = useRef(""), lastPaintedHighlightIdsRef = useRef<Set<string>>(new Set());
   const [selectionMenu, setSelectionMenu] = useState<ReaderSelectionMenuState | null>(null);
   const [highlightMenu, setHighlightMenu] = useState<ReaderHighlightMenuState | null>(null);
   const menuFormSelection = selectionMenu && selectionMenu.mode !== "choose" ? selectionMenu.selection : null;
   const activeSelection = activeAnnotationId || activeBookmarkId ? null : menuFormSelection || pendingSelection;
   const documentPath = document?.path || "", documentIsViewOnly = Boolean(document && isViewOnlyDocument(document));
-  const diagramControls = Boolean(document && !documentIsViewOnly && document.renderer !== "text" && hasMermaidFence(document.content));
-  const markdownRenderOptions = useMemo(() => ({ diagramControls }), [diagramControls]);
+  const diagramControls = Boolean(document && !documentIsViewOnly && document.renderer !== "text" && hasMermaidFence(document.content)), bionicReading = useTheme().chrome.bionicReading;
+  // mermaid renders diagrams on load (not click-to-render) so toggling never shifts content (zennotes parity); "Code" toggle still reveals source.
+  const markdownRenderOptions = useMemo(() => ({ diagramControls, mermaid: diagramControls, bionicReading }), [diagramControls, bionicReading]);
   const renderedMarkdown = useReaderMarkdownRender(document, markdownContext, markdownRenderOptions);
   const handleDiagramModeClick = useDiagramRendering(contentRef, diagramControls, renderedMarkdown);
+  // Memoized for stable identity: React 19 re-sets innerHTML on any new
+  // dangerouslySetInnerHTML object (ignoring __html), which otherwise rebuilds the
+  // whole subtree on every scroll-spy render (see 2026-06-16 scroll-jank case study).
+  const renderedMarkdownHtml = useMemo(() => ({ __html: renderedMarkdown }), [renderedMarkdown]);
   const highlightSignature = useMemo(() => {
     if (!document || documentIsViewOnly) return "";
     return [
@@ -237,10 +241,7 @@ export function Reader({
   useLayoutEffect(() => {
     const root = contentRef.current;
     if (!root || !documentPath || documentIsViewOnly) return;
-    if (hasSelectionInRoot(root)) {
-      queueSelectionClearedRepaint();
-      return;
-    }
+    if (hasSelectionInRoot(root)) return queueSelectionClearedRepaint();
     selectionBlockedRepaintRef.current = false;
     clearSelectionRepaintTimers();
     repaintHighlights();
@@ -249,6 +250,8 @@ export function Reader({
     if (!documentPath || documentIsViewOnly || !highlightSignature) return undefined;
     const frame = window.requestAnimationFrame(repaintWhenSelectionClears); return () => window.cancelAnimationFrame(frame);
   }, [documentIsViewOnly, documentPath, highlightSignature, repaintWhenSelectionClears]);
+  // Re-apply highlights when the reader re-commits its markdown HTML on scroll (see hook).
+  useReaderHighlightObserver(contentRef, Boolean(documentPath) && !documentIsViewOnly, lastPaintedHighlightIdsRef, repaintWhenSelectionClears);
   const suppressNextMarkdownClick = () => {
     suppressNextMarkdownClickRef.current = true;
     if (suppressClickResetRef.current !== null) {
@@ -460,7 +463,7 @@ export function Reader({
           ref={(node) => {
             contentRef.current = node;
           }}
-          className="min-h-full whitespace-pre-wrap rounded-lg border bg-background p-5 font-mono text-sm leading-6"
+          className="min-h-full whitespace-pre-wrap bg-background p-5 font-mono text-sm leading-6"
           data-reader-content="true"
           onClick={handleAnnotationClick}
           onContextMenu={handleSelectionContextMenu}
@@ -476,18 +479,18 @@ export function Reader({
   }
   return (
     <div className="space-y-3">
-      <MetadataPanel frontmatter={document.frontmatter} />
+      <AboutPanel fields={document.metadata} frontmatter={document.frontmatter} onSelectTag={onSelectTag} />
       <article
         ref={(node) => {
           contentRef.current = node;
         }}
-        className="markdown-body rounded-lg border bg-background p-6"
+        className="markdown-body bg-background pb-[50vh] p-6"
         data-reader-content="true"
         onClick={handleMarkdownContentClick}
         onContextMenu={handleSelectionContextMenu}
         onMouseDown={clearCapturedSelection}
         onMouseUp={handleMouseSelectionCapture}
-        dangerouslySetInnerHTML={{ __html: renderedMarkdown }}
+        dangerouslySetInnerHTML={renderedMarkdownHtml}
       />
       {selectionMenuElement}
       {highlightMenuElement}

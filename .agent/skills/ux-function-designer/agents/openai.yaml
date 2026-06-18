@@ -1,0 +1,4 @@
+interface:
+  display_name: "UX Function Designer"
+  short_description: "Design function-first product UX"
+  default_prompt: "Use $ux-function-designer to review this UI workflow for function, state, recovery, accessibility, and verification."

@@ -16,7 +16,6 @@ import {
   matchesSearchHitUrl,
   readerSearchHighlightFromMatch,
 } from "@/features/search/searchHelpers";
-import { useTheme } from "@/features/theme/ThemeProvider";
 import { useVault } from "@/features/vault/VaultProvider";
 import { subjectFromDocument } from "@/features/workspace/handoffs";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
@@ -100,7 +99,6 @@ export function useScanRestore(bindings: UseScanRestoreBindings): { handleScan: 
   const readerCache = useReaderResourceCache();
   const { resetMarks } = useMarks();
   const { recordRecentFiles, resetReader, restoreReader } = useReader();
-  const { setDark } = useTheme();
   const {
     beginScan,
     failScan,
@@ -226,9 +224,6 @@ export function useScanRestore(bindings: UseScanRestoreBindings): { handleScan: 
         .catch(() => {
           setVaultFingerprint(null);
         });
-      if (typeof restored?.dark === "boolean") {
-        setDark(restored.dark);
-      }
       const savedPaths = await getValidPaths();
       loadValidPaths(savedPaths.paths, { preserveOrder: options.preserveSavedPathOrder });
       finishScan(result);

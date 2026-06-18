@@ -1,11 +1,13 @@
 import { useEffect, type MutableRefObject, type RefObject } from "react";
 
+import { useEditor } from "@/features/editor/EditorProvider";
 import { useMarks } from "@/features/marks/MarksProvider";
 import { useReader } from "@/features/reader/ReaderProvider";
 import { isAbortLikeError } from "@/features/reader/readerErrors";
 import type { ReaderLifecycle } from "@/features/reader/useReaderLifecycle";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
 import { headingDomId, headingKey } from "@/lib/markdown/shared";
+import { isEditablePath } from "@/lib/workbench";
 import type { Annotation, Bookmark, Heading } from "@/lib/api";
 
 export type MarkFocusKind = "annotation" | "bookmark";
@@ -75,9 +77,21 @@ export function useMarkNavigation(bindings: UseMarkNavigationBindings): MarkNavi
     setActiveBookmarkId,
   } = useMarks();
   const { activePage, activatePage } = useWorkspace();
+  const { getMode, scrollToLine } = useEditor();
 
   const scrollToHeading = (heading: Heading) => {
     const targetKey = headingKey(heading);
+    setActiveHeadingKey(targetKey);
+    // Editable docs in Editor/Split mode render in CM6, not the reader DOM, so
+    // jump the source caret to the heading's line; in Split the scroll-sync then
+    // carries the rendered preview along. Preview mode falls through to the DOM
+    // scroll below.
+    if (activeDocument && isEditablePath(activeDocument.path)) {
+      const mode = getMode(activeDocument.path);
+      if ((mode === "source" || mode === "split") && scrollToLine(activeDocument.path, heading.line)) {
+        return;
+      }
+    }
     const scroll = () => {
       const container = readerScrollRef.current;
       const target = container?.querySelector<HTMLElement>(`#${headingDomId(heading)}`);
@@ -93,7 +107,6 @@ export function useMarkNavigation(bindings: UseMarkNavigationBindings): MarkNavi
       };
       target.scrollIntoView({ behavior: "smooth", block: "start" });
     };
-    setActiveHeadingKey(targetKey);
     if (activePage !== "reader") {
       activatePage("reader");
       window.requestAnimationFrame(() => window.requestAnimationFrame(scroll));

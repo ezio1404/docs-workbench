@@ -21,6 +21,351 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ready */
+        get: operations["ready_api_ready_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tags */
+        get: operations["tags_api_tags_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tags/{tag}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tag Documents */
+        get: operations["tag_documents_api_tags__tag__documents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/facets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Facets */
+        get: operations["facets_api_facets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/frontmatter/{field}/values": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Frontmatter Field Values */
+        get: operations["frontmatter_field_values_api_frontmatter__field__values_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/metadata": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Metadata */
+        get: operations["metadata_api_metadata_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backlinks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Backlinks */
+        get: operations["backlinks_api_backlinks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Document Links */
+        get: operations["document_links_api_links_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/links/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Resolve Link */
+        get: operations["resolve_link_api_links_resolve_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recents */
+        get: operations["recents_api_recents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Pins */
+        get: operations["list_pins_api_pins_get"];
+        put?: never;
+        /** Pin */
+        post: operations["pin_api_pins_post"];
+        /** Unpin */
+        delete: operations["unpin_api_pins_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/git/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Git History Route */
+        get: operations["git_history_route_api_git_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/git/blame": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Git Blame Route */
+        get: operations["git_blame_route_api_git_blame_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/files/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Files Move */
+        post: operations["files_move_api_files_move_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/files/rename": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Files Rename */
+        post: operations["files_rename_api_files_rename_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/files/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Files Copy */
+        post: operations["files_copy_api_files_copy_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/folders/create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Folders Create */
+        post: operations["folders_create_api_folders_create_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/files/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Files Delete */
+        post: operations["files_delete_api_files_delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/files/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Files Content
+         * @description Raw text read for the Editor workspace (no frontmatter split).
+         */
+        get: operations["files_content_api_files_content_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/files/write": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Files Write */
+        post: operations["files_write_api_files_write_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/scan": {
         parameters: {
             query?: never;
@@ -158,6 +503,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/html-stylesheets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Html Stylesheets */
+        get: operations["html_stylesheets_api_html_stylesheets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/files": {
         parameters: {
             query?: never;
@@ -201,6 +563,40 @@ export interface paths {
         };
         /** Search */
         get: operations["search_api_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/annotations/vault": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Annotations Vault */
+        get: operations["annotations_vault_api_annotations_vault_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/annotations/by-tag": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Annotations By Tag */
+        get: operations["annotations_by_tag_api_annotations_by_tag_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -385,6 +781,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ai/memory/promote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ai Memory Promote */
+        post: operations["ai_memory_promote_api_ai_memory_promote_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ai/run": {
         parameters: {
             query?: never;
@@ -413,6 +826,40 @@ export interface paths {
         put?: never;
         /** Ai Run Stream */
         post: operations["ai_run_stream_api_ai_run_stream_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Vault Log */
+        get: operations["vault_log_api_log_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bundle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bundle */
+        post: operations["bundle_api_bundle_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -514,6 +961,17 @@ export interface components {
              * @default
              */
             content: string;
+        };
+        /** AIMemoryPromoteResult */
+        AIMemoryPromoteResult: {
+            /** Path */
+            path: string;
+            /** Memory Path */
+            memory_path: string;
+            /** Saved */
+            saved: boolean;
+            /** Indexed */
+            indexed: boolean;
         };
         /** AIMemoryReadResult */
         AIMemoryReadResult: {
@@ -792,6 +1250,16 @@ export interface components {
              * @default false
              */
             resolved: boolean;
+            /**
+             * Document Version
+             * @default
+             */
+            document_version: string;
+            /**
+             * Stale
+             * @default false
+             */
+            stale: boolean;
         };
         /** AnnotationCreateRequest */
         AnnotationCreateRequest: {
@@ -819,6 +1287,8 @@ export interface components {
             heading_slug?: string | null;
             /** Heading Title */
             heading_title?: string | null;
+            /** Document Version */
+            document_version?: string | null;
         };
         /** AnnotationListResult */
         AnnotationListResult: {
@@ -828,6 +1298,11 @@ export interface components {
             doc: string;
             /** Doc Sha */
             doc_sha: string;
+            /**
+             * Version Token
+             * @default
+             */
+            version_token: string;
             /** Annotations */
             annotations?: components["schemas"]["Annotation"][];
         };
@@ -837,6 +1312,8 @@ export interface components {
             comment?: string | null;
             /** Resolved */
             resolved?: boolean | null;
+            /** Document Version */
+            document_version?: string | null;
         };
         /** AssetSummary */
         AssetSummary: {
@@ -848,6 +1325,13 @@ export interface components {
             name: string;
             /** Extension */
             extension: string;
+        };
+        /** BacklinkResult */
+        BacklinkResult: {
+            /** Path */
+            path: string;
+            /** Backlinks */
+            backlinks: string[];
         };
         /** Bookmark */
         Bookmark: {
@@ -886,6 +1370,11 @@ export interface components {
             created_at: string;
             /** Updated At */
             updated_at: string;
+            /**
+             * Document Version
+             * @default
+             */
+            document_version: string;
         };
         /** BookmarkCreateRequest */
         BookmarkCreateRequest: {
@@ -918,6 +1407,8 @@ export interface components {
             heading_slug?: string | null;
             /** Heading Title */
             heading_title?: string | null;
+            /** Document Version */
+            document_version?: string | null;
         };
         /** BookmarkListResult */
         BookmarkListResult: {
@@ -927,6 +1418,11 @@ export interface components {
             doc: string;
             /** Doc Sha */
             doc_sha: string;
+            /**
+             * Version Token
+             * @default
+             */
+            version_token: string;
             /** Bookmarks */
             bookmarks?: components["schemas"]["Bookmark"][];
         };
@@ -936,6 +1432,23 @@ export interface components {
             message: string;
             /** Color */
             color?: string | null;
+            /** Document Version */
+            document_version?: string | null;
+        };
+        /** BundleRequest */
+        BundleRequest: {
+            /** Paths */
+            paths: string[];
+            /**
+             * Title
+             * @default Bundle
+             */
+            title: string;
+            /**
+             * Format
+             * @default html
+             */
+            format: string;
         };
         /** ComparePane */
         ComparePane: {
@@ -998,6 +1511,13 @@ export interface components {
              */
             truncated: boolean;
         };
+        /** DocumentLinksResult */
+        DocumentLinksResult: {
+            /** Path */
+            path: string;
+            /** Links */
+            links: components["schemas"]["OutgoingLink"][];
+        };
         /** DocumentPagination */
         DocumentPagination: {
             /** Label */
@@ -1037,9 +1557,52 @@ export interface components {
             line_count: number;
             /** Has Obsidian */
             has_obsidian: boolean;
+            /**
+             * Mtime Ns
+             * @default 0
+             */
+            mtime_ns: number;
             /** Headings */
             headings: components["schemas"]["Heading"][];
             pagination?: components["schemas"]["DocumentPagination"] | null;
+        };
+        /**
+         * FacetKey
+         * @description A metadata key offered as a facet, with the number of documents carrying it.
+         */
+        FacetKey: {
+            /** Key */
+            key: string;
+            /** Count */
+            count: number;
+        };
+        /** FacetListResult */
+        FacetListResult: {
+            /** Facets */
+            facets: components["schemas"]["FacetKey"][];
+        };
+        /** FileContentResult */
+        FileContentResult: {
+            /** Path */
+            path: string;
+            /** Content */
+            content: string;
+            /** Mtime Ns */
+            mtime_ns: number;
+            /** Size */
+            size: number;
+        };
+        /** FileDeleteRequest */
+        FileDeleteRequest: {
+            /** Path */
+            path: string;
+        };
+        /** FileDeleteResult */
+        FileDeleteResult: {
+            /** Path */
+            path: string;
+            /** Deleted */
+            deleted: boolean;
         };
         /** FileFingerprint */
         FileFingerprint: {
@@ -1049,6 +1612,22 @@ export interface components {
             mtime_ns: number;
             /** Size */
             size: number;
+        };
+        /** FileMoveRequest */
+        FileMoveRequest: {
+            /** Path */
+            path: string;
+            /** New Path */
+            new_path: string;
+        };
+        /** FileMoveResult */
+        FileMoveResult: {
+            /** Old Path */
+            old_path: string;
+            /** New Path */
+            new_path: string;
+            /** Version Bump Required */
+            version_bump_required: boolean;
         };
         /** FileOpenRequest */
         FileOpenRequest: {
@@ -1061,6 +1640,42 @@ export interface components {
             path: string;
             /** Opener */
             opener: string;
+        };
+        /** FileWriteRequest */
+        FileWriteRequest: {
+            /** Path */
+            path: string;
+            /** Content */
+            content: string;
+            /** Expected Mtime Ns */
+            expected_mtime_ns?: number | null;
+        };
+        /** FileWriteResult */
+        FileWriteResult: {
+            /** Path */
+            path: string;
+            /** Mtime Ns */
+            mtime_ns: number;
+            /** Size */
+            size: number;
+            /** Version Token */
+            version_token: string;
+            /** Created */
+            created: boolean;
+            /** Indexed */
+            indexed: boolean;
+        };
+        /** FolderCreateRequest */
+        FolderCreateRequest: {
+            /** Path */
+            path: string;
+        };
+        /** FolderCreateResult */
+        FolderCreateResult: {
+            /** Path */
+            path: string;
+            /** Created */
+            created: boolean;
         };
         /** FolderOpenRequest */
         FolderOpenRequest: {
@@ -1086,6 +1701,64 @@ export interface components {
             /** Picker */
             picker: string;
         };
+        /** FrontmatterFieldValuesResult */
+        FrontmatterFieldValuesResult: {
+            /** Field */
+            field: string;
+            /** Values */
+            values: components["schemas"]["FrontmatterValueCount"][];
+        };
+        /** FrontmatterValueCount */
+        FrontmatterValueCount: {
+            /** Value */
+            value: string;
+            /** Count */
+            count: number;
+            /** Sources */
+            sources?: string[];
+            /** Paths */
+            paths?: string[];
+        };
+        /** GitBlameLine */
+        GitBlameLine: {
+            /** Line Number */
+            line_number: number;
+            /** Commit Hash */
+            commit_hash: string;
+            /** Author */
+            author: string;
+            /** Date */
+            date: string;
+            /** Content */
+            content: string;
+        };
+        /** GitBlameResult */
+        GitBlameResult: {
+            /** Path */
+            path: string;
+            /** Lines */
+            lines: components["schemas"]["GitBlameLine"][];
+        };
+        /** GitCommit */
+        GitCommit: {
+            /** Hash */
+            hash: string;
+            /** Author Name */
+            author_name: string;
+            /** Author Email */
+            author_email: string;
+            /** Date */
+            date: string;
+            /** Subject */
+            subject: string;
+        };
+        /** GitHistoryResult */
+        GitHistoryResult: {
+            /** Path */
+            path: string;
+            /** Commits */
+            commits: components["schemas"]["GitCommit"][];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1102,12 +1775,77 @@ export interface components {
             /** Slug */
             slug: string;
         };
+        /** HtmlStylesheetAsset */
+        HtmlStylesheetAsset: {
+            /** Href */
+            href: string;
+            /** Local Path */
+            local_path: string;
+        };
+        /** HtmlStylesheetMapResult */
+        HtmlStylesheetMapResult: {
+            /** Path */
+            path: string;
+            /** Stylesheets */
+            stylesheets: components["schemas"]["HtmlStylesheetAsset"][];
+        };
+        /** LinkResolveResult */
+        LinkResolveResult: {
+            /** Link */
+            link: string;
+            /** Resolved */
+            resolved: string | null;
+        };
+        /**
+         * MetadataField
+         * @description One metadata key from the open property bag (ADR-009).
+         *
+         *     Layer 1 of the metadata model: schema-free. ``type`` is *inferred* from the
+         *     value shape, never declared; ``source`` records provenance so the same key
+         *     from different origins can later reconcile while staying honest about where
+         *     it came from.
+         */
+        MetadataField: {
+            /** Key */
+            key: string;
+            /** Values */
+            values?: string[];
+            /**
+             * Type
+             * @default text
+             */
+            type: string;
+            /**
+             * Source
+             * @default frontmatter
+             */
+            source: string;
+            /**
+             * Raw
+             * @default
+             */
+            raw: string;
+        };
+        /** MetadataResult */
+        MetadataResult: {
+            /** Path */
+            path: string;
+            /** Fields */
+            fields?: components["schemas"]["MetadataField"][];
+        };
         /** MissingSibling */
         MissingSibling: {
             /** Source */
             source: string;
             /** Expected Name */
             expected_name: string;
+        };
+        /** OutgoingLink */
+        OutgoingLink: {
+            /** Link */
+            link: string;
+            /** Resolved */
+            resolved: string | null;
         };
         /** PathEntry */
         PathEntry: {
@@ -1131,6 +1869,16 @@ export interface components {
         PathRegistryResult: {
             /** Paths */
             paths: components["schemas"]["PathEntry"][];
+        };
+        /** PinRequest */
+        PinRequest: {
+            /** Path */
+            path: string;
+        };
+        /** PinsResult */
+        PinsResult: {
+            /** Pins */
+            pins: string[];
         };
         /** ReadResult */
         ReadResult: {
@@ -1162,6 +1910,30 @@ export interface components {
             /** Line Count */
             line_count: number;
             pagination?: components["schemas"]["DocumentPagination"] | null;
+            /**
+             * Version Token
+             * @default
+             */
+            version_token: string;
+            /**
+             * Mtime Ns
+             * @default 0
+             */
+            mtime_ns: number;
+            /** Metadata */
+            metadata?: components["schemas"]["MetadataField"][];
+        };
+        /** RecentEntry */
+        RecentEntry: {
+            /** Path */
+            path: string;
+            /** Ts */
+            ts: number;
+        };
+        /** RecentsResult */
+        RecentsResult: {
+            /** Entries */
+            entries: components["schemas"]["RecentEntry"][];
         };
         /** ScanRequest */
         ScanRequest: {
@@ -1185,6 +1957,11 @@ export interface components {
             documents: components["schemas"]["DocumentSummary"][];
             /** Assets */
             assets: components["schemas"]["AssetSummary"][];
+            /**
+             * Empty Directories
+             * @default []
+             */
+            empty_directories: string[];
         };
         /** SearchHighlight */
         SearchHighlight: {
@@ -1229,6 +2006,25 @@ export interface components {
             /** Offset */
             offset: number;
         };
+        /** TagCount */
+        TagCount: {
+            /** Tag */
+            tag: string;
+            /** Count */
+            count: number;
+        };
+        /** TagDocumentsResult */
+        TagDocumentsResult: {
+            /** Tag */
+            tag: string;
+            /** Paths */
+            paths: string[];
+        };
+        /** TagListResult */
+        TagListResult: {
+            /** Tags */
+            tags: components["schemas"]["TagCount"][];
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -1242,12 +2038,34 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /** VaultAnnotation */
+        VaultAnnotation: {
+            /** Doc */
+            doc: string;
+            annotation: components["schemas"]["Annotation"];
+        };
+        /** VaultAnnotationListResult */
+        VaultAnnotationListResult: {
+            /** Total */
+            total: number;
+            /** Items */
+            items: components["schemas"]["VaultAnnotation"][];
+        };
         /** VaultFingerprintResult */
         VaultFingerprintResult: {
             /** Fingerprint */
             fingerprint: string;
             /** Files */
             files: components["schemas"]["FileFingerprint"][];
+        };
+        /** VaultLogResult */
+        VaultLogResult: {
+            /** Entries */
+            entries: {
+                [key: string]: unknown;
+            }[];
+            /** Total */
+            total: number;
         };
     };
     responses: never;
@@ -1276,6 +2094,722 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+        };
+    };
+    ready_api_ready_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
+    tags_api_tags_get: {
+        parameters: {
+            query: {
+                vault_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagListResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tag_documents_api_tags__tag__documents_get: {
+        parameters: {
+            query: {
+                vault_id: string;
+            };
+            header?: never;
+            path: {
+                tag: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagDocumentsResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    facets_api_facets_get: {
+        parameters: {
+            query: {
+                vault_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FacetListResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    frontmatter_field_values_api_frontmatter__field__values_get: {
+        parameters: {
+            query: {
+                vault_id: string;
+            };
+            header?: never;
+            path: {
+                field: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FrontmatterFieldValuesResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    metadata_api_metadata_get: {
+        parameters: {
+            query: {
+                path: string;
+                vault_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetadataResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    backlinks_api_backlinks_get: {
+        parameters: {
+            query: {
+                path: string;
+                vault_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BacklinkResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    document_links_api_links_get: {
+        parameters: {
+            query: {
+                path: string;
+                vault_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentLinksResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_link_api_links_resolve_get: {
+        parameters: {
+            query: {
+                link: string;
+                from_path?: string | null;
+                vault_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkResolveResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recents_api_recents_get: {
+        parameters: {
+            query: {
+                limit?: number;
+                vault_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecentsResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_pins_api_pins_get: {
+        parameters: {
+            query: {
+                vault_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PinsResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pin_api_pins_post: {
+        parameters: {
+            query: {
+                vault_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PinRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PinsResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unpin_api_pins_delete: {
+        parameters: {
+            query: {
+                path: string;
+                vault_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PinsResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    git_history_route_api_git_history_get: {
+        parameters: {
+            query: {
+                path: string;
+                limit?: number;
+                vault_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GitHistoryResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    git_blame_route_api_git_blame_get: {
+        parameters: {
+            query: {
+                path: string;
+                vault_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GitBlameResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    files_move_api_files_move_post: {
+        parameters: {
+            query: {
+                vault_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FileMoveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileMoveResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    files_rename_api_files_rename_post: {
+        parameters: {
+            query: {
+                vault_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FileMoveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileMoveResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    files_copy_api_files_copy_post: {
+        parameters: {
+            query: {
+                vault_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FileMoveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileMoveResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    folders_create_api_folders_create_post: {
+        parameters: {
+            query: {
+                vault_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FolderCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FolderCreateResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    files_delete_api_files_delete_post: {
+        parameters: {
+            query: {
+                vault_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FileDeleteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileDeleteResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    files_content_api_files_content_get: {
+        parameters: {
+            query: {
+                path: string;
+                vault_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileContentResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    files_write_api_files_write_post: {
+        parameters: {
+            query: {
+                vault_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FileWriteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileWriteResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -1559,6 +3093,38 @@ export interface operations {
             };
         };
     };
+    html_stylesheets_api_html_stylesheets_get: {
+        parameters: {
+            query: {
+                path: string;
+                vault_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HtmlStylesheetMapResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     file_api_files_get: {
         parameters: {
             query: {
@@ -1630,7 +3196,6 @@ export interface operations {
         parameters: {
             query: {
                 q: string;
-                vault_id: string;
                 limit?: number;
                 offset?: number;
                 scope?: string;
@@ -1640,6 +3205,8 @@ export interface operations {
                 source?: string | null;
                 extension?: string | null;
                 match_kind?: string | null;
+                mode?: string;
+                vault_id: string;
             };
             header?: never;
             path?: never;
@@ -1654,6 +3221,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SearchResultPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    annotations_vault_api_annotations_vault_get: {
+        parameters: {
+            query: {
+                vault_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VaultAnnotationListResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    annotations_by_tag_api_annotations_by_tag_get: {
+        parameters: {
+            query: {
+                tag: string;
+                vault_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VaultAnnotationListResult"];
                 };
             };
             /** @description Validation Error */
@@ -1740,6 +3370,7 @@ export interface operations {
         parameters: {
             query: {
                 path: string;
+                document_version?: string | null;
                 vault_id: string;
             };
             header?: never;
@@ -1881,6 +3512,7 @@ export interface operations {
         parameters: {
             query: {
                 path: string;
+                document_version?: string | null;
                 vault_id: string;
             };
             header?: never;
@@ -1954,10 +3586,10 @@ export interface operations {
             query: {
                 path?: string | null;
                 files?: string[] | null;
-                vault_id: string;
                 mode?: string;
                 sync_scroll?: boolean;
                 max_panes?: number;
+                vault_id: string;
             };
             header?: never;
             path?: never;
@@ -2208,6 +3840,41 @@ export interface operations {
             };
         };
     };
+    ai_memory_promote_api_ai_memory_promote_post: {
+        parameters: {
+            query: {
+                vault_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AIMemoryAppendRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIMemoryPromoteResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     ai_run_api_ai_run_post: {
         parameters: {
             query: {
@@ -2255,6 +3922,73 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AIRunRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vault_log_api_log_get: {
+        parameters: {
+            query: {
+                limit?: number;
+                vault_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VaultLogResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bundle_api_bundle_post: {
+        parameters: {
+            query: {
+                vault_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BundleRequest"];
             };
         };
         responses: {

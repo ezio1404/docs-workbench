@@ -3,7 +3,6 @@ import { useMemo } from "react";
 import { useCompare } from "@/features/compare/CompareProvider";
 import { useWorkspacePersistence } from "@/features/persistence/useWorkspacePersistence";
 import { useReader } from "@/features/reader/ReaderProvider";
-import { useTheme } from "@/features/theme/ThemeProvider";
 import { useVault } from "@/features/vault/VaultProvider";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
 import type { StoredWorkspaceState } from "@/features/persistence/workspaceStorage";
@@ -37,7 +36,6 @@ export function useWorkspaceSnapshot() {
     readerScrollByPathRef,
     recentFiles,
   } = useReader();
-  const { dark } = useTheme();
   const { vaultId } = useVault();
   const {
     activePage,
@@ -62,7 +60,6 @@ export function useWorkspaceSnapshot() {
       readerScrollByPath: readerScrollByPathRef.current,
       recentFiles: uniquePaths(recentFiles),
       pinnedDocs: uniquePaths(pinnedDocs, 100),
-      dark,
     }),
     [
       activeDocument?.path,
@@ -72,7 +69,6 @@ export function useWorkspaceSnapshot() {
       compareMode,
       compareTargetName,
       currentSubject,
-      dark,
       openDocumentTabs,
       pinnedDocs,
       recentFiles,

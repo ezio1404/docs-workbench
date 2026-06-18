@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+import base64
 import os
 import shutil
 import subprocess
@@ -12,6 +13,9 @@ from .vault import VaultError, normalize_input_path
 
 
 PICKER_TIMEOUT_SECONDS = 300
+
+# Shared modern-folder-dialog script, also consumed by the Electron shell.
+PICK_FOLDER_SCRIPT = Path(__file__).with_name("pick_folder.ps1")
 
 
 @dataclass(frozen=True)
@@ -58,25 +62,28 @@ def powershell_string(value: str) -> str:
     return f"'{escaped}'"
 
 
+def encode_powershell_command(script: str) -> str:
+    """Base64-UTF-16LE so a multi-line script with quotes survives the
+    WSL -> Windows argv boundary intact (the -Command quoting trap)."""
+    return base64.b64encode(script.encode("utf-16-le")).decode("ascii")
+
+
 def powershell_picker_command(start_path: Path | None) -> tuple[str, list[str]] | None:
     powershell = shutil.which("powershell.exe") or (shutil.which("powershell") if os.name == "nt" else None)
     if not powershell:
         return None
 
+    try:
+        body = PICK_FOLDER_SCRIPT.read_text(encoding="utf-8")
+    except OSError:
+        return None
+
+    # The start path is embedded in the script payload (never a bare CLI arg), so
+    # paths with spaces/quotes can't break argument parsing.
     start = windows_explorer_path(start_path) if start_path else ""
-    selected_path_line = f"$dialog.SelectedPath = {powershell_string(start)}; " if start else ""
-    script = (
-        "Add-Type -AssemblyName System.Windows.Forms; "
-        "$dialog = New-Object System.Windows.Forms.FolderBrowserDialog; "
-        "$dialog.Description = 'Select docs folder'; "
-        "$dialog.ShowNewFolderButton = $false; "
-        f"{selected_path_line}"
-        "$result = $dialog.ShowDialog(); "
-        "if ($result -eq [System.Windows.Forms.DialogResult]::OK) { "
-        "[Console]::Out.WriteLine($dialog.SelectedPath); "
-        "}"
-    )
-    return "powershell", [powershell, "-NoProfile", "-STA", "-Command", script]
+    preamble = f"$DwStartPath = {powershell_string(start)};\n"
+    encoded = encode_powershell_command(preamble + body)
+    return "powershell", [powershell, "-NoProfile", "-STA", "-EncodedCommand", encoded]
 
 
 def osascript_picker_command(_start_path: Path | None) -> tuple[str, list[str]] | None:
@@ -108,6 +115,11 @@ def kdialog_picker_command(start_path: Path | None) -> tuple[str, list[str]] | N
 
 
 def picker_commands(start_path: Path | None) -> list[tuple[str, list[str]]]:
+    # PowerShell first so WSL (and Windows) get the modern Windows Explorer
+    # dialog: powershell.exe is only reachable via WSL interop or on Windows, so
+    # it self-gates — on real Linux it returns None and we fall through to the
+    # native GTK chooser (zenity/kdialog); macOS uses osascript. Each builder
+    # returns None when it doesn't apply to this host.
     commands = [
         powershell_picker_command(start_path),
         osascript_picker_command(start_path),

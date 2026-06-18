@@ -2,6 +2,30 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Fast-Font (MIT, Born2Root/Fast-Font): bionic-style reading baked into the
+   font via OpenType contextual alternates. Subset to Latin + all layout
+   features (calt preserved). Selectable as a Reading font in Settings. */
+@font-face {
+  font-family: "Fast Sans";
+  src: url("/fonts/Fast_Sans.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fast Serif";
+  src: url("/fonts/Fast_Serif.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fast Mono";
+  src: url("/fonts/Fast_Mono.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fast OpenDyslexic";
+  src: url("/fonts/Fast_OpenDyslexic.woff2") format("woff2");
+  font-display: swap;
+}
+
 @layer base {
   :root {
     --background: 42 28% 97%;
@@ -16,6 +40,29 @@
     --agent-accent: var(--primary);
     --warning: 38 92% 88%;
     --warning-foreground: 24 65% 24%;
+    /* Distinct "inset" surface tier for code blocks / inputs, deeper than the
+       canvas (--background) but lighter than --muted chrome (ADR-007 Phase 3). */
+    --canvas-inset: 40 26% 95%;
+    /* Syntax token palette (highlight.js + CM6). Warm reuses GitHub's light
+       Primer syntax colors; .dark reuses GitHub dark. Code recolors with the
+       theme because .hljs-* / the editor highlight style read these vars. */
+    --syntax-comment: #6e7781;
+    --syntax-keyword: #cf222e;
+    --syntax-entity: #8250df;
+    --syntax-constant: #0550ae;
+    --syntax-string: #0a3069;
+    --syntax-variable: #953800;
+    --syntax-tag: #116329;
+    --syntax-addition-fg: #1a7f37;
+    --syntax-addition-bg: #dafbe1;
+    --syntax-deletion-fg: #82071e;
+    --syntax-deletion-bg: #ffebe9;
+    /* Default reading measure when width is "Auto". A calm, consistent line
+       length on every display. Mirrors READING_MEASURE_DEFAULT_CH. */
+    --reading-measure-auto: 76ch;
+    /* Upper bound for full-width reading mode so lines stay legible on very
+       large (4k+) displays instead of stretching the whole monitor. */
+    --reading-full-max: 1600px;
   }
 
   .dark {
@@ -31,6 +78,459 @@
     --agent-accent: var(--primary);
     --warning: 32 48% 24%;
     --warning-foreground: 36 75% 88%;
+    --canvas-inset: 224 15% 15%;
+    --syntax-comment: #8b949e;
+    --syntax-keyword: #ff7b72;
+    --syntax-entity: #d2a8ff;
+    --syntax-constant: #79c0ff;
+    --syntax-string: #a5d6ff;
+    --syntax-variable: #ffa657;
+    --syntax-tag: #7ee787;
+    --syntax-addition-fg: #aff5b4;
+    --syntax-addition-bg: #033a16;
+    --syntax-deletion-fg: #ffdcd7;
+    --syntax-deletion-bg: #67060c;
+  }
+
+  /* GitHub theme family (ADR-007). Token VALUES are GitHub Primer; selection is
+     by data-theme/data-variant on <html> while .dark drives light vs dark mode.
+     Cascade: :root / .dark above are the Warm family default (data-theme="warm"
+     or absent). The GitHub rules below have equal-or-higher specificity, so the
+     dark/dimmed tables (extra .dark / [data-variant]) correctly win over the
+     light table when their selectors match. Light tables are inert in dark mode
+     because the dark tables out-specify them. */
+
+  /* GitHub — Light */
+  [data-theme="github"] {
+    --background: 0 0% 100%;
+    --foreground: 213 13% 14%;
+    --muted: 210 29% 97%;
+    --muted-foreground: 212 8% 43%;
+    --border: 210 18% 84%;
+    --primary: 212 92% 45%;
+    --primary-foreground: 0 0% 100%;
+    --accent: 199 100% 93%;
+    --accent-foreground: 213 94% 35%;
+    --agent-accent: var(--primary);
+    --warning: 53 100% 89%;
+    --warning-foreground: 40 100% 30%;
+    /* GitHub canvas.inset (#f6f8fa). Syntax token colors are inherited from
+       :root, which already holds GitHub's light Primer palette. */
+    --canvas-inset: 210 29% 97%;
+  }
+
+  /* GitHub — Dark (default) */
+  [data-theme="github"].dark {
+    --background: 216 28% 7%;
+    --foreground: 208 35% 93%;
+    --muted: 215 21% 11%;
+    --muted-foreground: 212 9% 58%;
+    --border: 212 12% 21%;
+    --primary: 215 93% 58%;
+    --primary-foreground: 0 0% 100%;
+    --accent: 212 33% 18%;
+    --accent-foreground: 212 100% 67%;
+    --agent-accent: var(--primary);
+    --warning: 39 66% 9%;
+    --warning-foreground: 41 72% 48%;
+    /* GitHub Dark canvas.inset (#161b22) + dark Primer syntax palette. */
+    --canvas-inset: 215 21% 11%;
+    --syntax-comment: #8b949e;
+    --syntax-keyword: #ff7b72;
+    --syntax-entity: #d2a8ff;
+    --syntax-constant: #79c0ff;
+    --syntax-string: #a5d6ff;
+    --syntax-variable: #ffa657;
+    --syntax-tag: #7ee787;
+    --syntax-addition-fg: #aff5b4;
+    --syntax-addition-bg: #033a16;
+    --syntax-deletion-fg: #ffdcd7;
+    --syntax-deletion-bg: #67060c;
+  }
+
+  /* GitHub — Dark Dimmed */
+  [data-theme="github"][data-variant="dimmed"].dark {
+    --background: 215 15% 16%;
+    --foreground: 210 19% 73%;
+    --muted: 214 13% 20%;
+    --muted-foreground: 210 10% 51%;
+    --border: 213 12% 30%;
+    --primary: 213 89% 64%;
+    --primary-foreground: 0 0% 100%;
+    --accent: 209 32% 22%;
+    --accent-foreground: 210 100% 71%;
+    --agent-accent: var(--primary);
+    --warning: 46 32% 13%;
+    --warning-foreground: 40 68% 46%;
+    /* GitHub Dark Dimmed canvas.inset (#1c2128) + dimmed Primer syntax palette. */
+    --canvas-inset: 214 16% 13%;
+    --syntax-comment: #768390;
+    --syntax-keyword: #f47067;
+    --syntax-entity: #dcbdfb;
+    --syntax-constant: #6cb6ff;
+    --syntax-string: #96d0ff;
+    --syntax-variable: #f69d50;
+    --syntax-tag: #8ddb8c;
+    --syntax-addition-fg: #b4f1b4;
+    --syntax-addition-bg: #1b4721;
+    --syntax-deletion-fg: #ffd8d3;
+    --syntax-deletion-bg: #78191b;
+  }
+
+  /* Phase-7 theme families (ADR-007). Same cascade as GitHub above: each family
+     defines a full light table [data-theme="X"] and a full dark table
+     [data-theme="X"].dark (the .dark variant out-specifies the light table in
+     dark mode). Each table carries its own --syntax-* palette so code matches
+     the family rather than inheriting :root's GitHub-light colors. UI tokens are
+     the canonical palette values converted to HSL; syntax tokens stay hex. */
+
+  /* Nord — Light (Snow Storm + Frost) */
+  [data-theme="nord"] {
+    --background: 218 27% 94%;
+    --foreground: 220 16% 22%;
+    --muted: 218 27% 92%;
+    --muted-foreground: 220 16% 36%;
+    --border: 219 28% 88%;
+    --primary: 213 32% 52%;
+    --primary-foreground: 218 27% 94%;
+    --accent: 217 41% 90%;
+    --accent-foreground: 213 32% 52%;
+    --agent-accent: var(--primary);
+    --warning: 43 66% 86%;
+    --warning-foreground: 43 74% 27%;
+    --canvas-inset: 218 27% 92%;
+    --syntax-comment: #7b8794;
+    --syntax-keyword: #5e81ac;
+    --syntax-entity: #436c8e;
+    --syntax-constant: #9d6cae;
+    --syntax-string: #5a7a4a;
+    --syntax-variable: #b5651d;
+    --syntax-tag: #4a7c7a;
+    --syntax-addition-fg: #4a7c4a;
+    --syntax-addition-bg: #dfeacc;
+    --syntax-deletion-fg: #b0414d;
+    --syntax-deletion-bg: #f4dadd;
+  }
+
+  /* Nord — Dark (Polar Night) */
+  [data-theme="nord"].dark {
+    --background: 220 16% 22%;
+    --foreground: 219 28% 88%;
+    --muted: 222 16% 28%;
+    --muted-foreground: 220 15% 61%;
+    --border: 220 17% 32%;
+    --primary: 193 43% 67%;
+    --primary-foreground: 220 16% 22%;
+    --accent: 222 16% 28%;
+    --accent-foreground: 193 43% 67%;
+    --agent-accent: var(--primary);
+    --warning: 42 25% 20%;
+    --warning-foreground: 40 71% 73%;
+    --canvas-inset: 221 16% 20%;
+    --syntax-comment: #616e88;
+    --syntax-keyword: #81a1c1;
+    --syntax-entity: #88c0d0;
+    --syntax-constant: #b48ead;
+    --syntax-string: #a3be8c;
+    --syntax-variable: #d8dee9;
+    --syntax-tag: #8fbcbb;
+    --syntax-addition-fg: #a3be8c;
+    --syntax-addition-bg: #3b4a36;
+    --syntax-deletion-fg: #bf616a;
+    --syntax-deletion-bg: #4a2f33;
+  }
+
+  /* Catppuccin — Latte (Light) */
+  [data-theme="catppuccin"] {
+    --background: 220 23% 95%;
+    --foreground: 234 16% 35%;
+    --muted: 220 22% 92%;
+    --muted-foreground: 233 10% 47%;
+    --border: 223 16% 83%;
+    --primary: 220 91% 54%;
+    --primary-foreground: 220 23% 95%;
+    --accent: 225 79% 92%;
+    --accent-foreground: 220 91% 54%;
+    --agent-accent: var(--primary);
+    --warning: 42 75% 88%;
+    --warning-foreground: 38 88% 29%;
+    --canvas-inset: 220 22% 92%;
+    --syntax-comment: #8c8fa1;
+    --syntax-keyword: #8839ef;
+    --syntax-entity: #1e66f5;
+    --syntax-constant: #fe640b;
+    --syntax-string: #40a02b;
+    --syntax-variable: #e64553;
+    --syntax-tag: #179299;
+    --syntax-addition-fg: #40a02b;
+    --syntax-addition-bg: #dbeed3;
+    --syntax-deletion-fg: #d20f39;
+    --syntax-deletion-bg: #f5d6dc;
+  }
+
+  /* Catppuccin — Mocha (Dark) */
+  [data-theme="catppuccin"].dark {
+    --background: 240 21% 15%;
+    --foreground: 226 64% 88%;
+    --muted: 237 16% 23%;
+    --muted-foreground: 228 24% 72%;
+    --border: 234 13% 31%;
+    --primary: 217 92% 76%;
+    --primary-foreground: 240 21% 15%;
+    --accent: 237 16% 23%;
+    --accent-foreground: 217 92% 76%;
+    --agent-accent: var(--primary);
+    --warning: 45 21% 19%;
+    --warning-foreground: 41 86% 83%;
+    --canvas-inset: 240 21% 12%;
+    --syntax-comment: #6c7086;
+    --syntax-keyword: #cba6f7;
+    --syntax-entity: #89b4fa;
+    --syntax-constant: #fab387;
+    --syntax-string: #a6e3a1;
+    --syntax-variable: #cdd6f4;
+    --syntax-tag: #94e2d5;
+    --syntax-addition-fg: #a6e3a1;
+    --syntax-addition-bg: #2b3a2b;
+    --syntax-deletion-fg: #f38ba8;
+    --syntax-deletion-bg: #3a2630;
+  }
+
+  /* Solarized — Light */
+  [data-theme="solarized"] {
+    --background: 44 87% 94%;
+    --foreground: 194 14% 40%;
+    --muted: 46 42% 88%;
+    --muted-foreground: 196 13% 45%;
+    --border: 46 27% 82%;
+    --primary: 205 69% 49%;
+    --primary-foreground: 44 87% 94%;
+    --accent: 198 30% 92%;
+    --accent-foreground: 205 69% 49%;
+    --agent-accent: var(--primary);
+    --warning: 45 68% 85%;
+    --warning-foreground: 45 100% 24%;
+    --canvas-inset: 46 42% 88%;
+    --syntax-comment: #93a1a1;
+    --syntax-keyword: #859900;
+    --syntax-entity: #268bd2;
+    --syntax-constant: #d33682;
+    --syntax-string: #2aa198;
+    --syntax-variable: #cb4b16;
+    --syntax-tag: #6c71c4;
+    --syntax-addition-fg: #859900;
+    --syntax-addition-bg: #e3ead0;
+    --syntax-deletion-fg: #dc322f;
+    --syntax-deletion-bg: #f3dcd3;
+  }
+
+  /* Solarized — Dark */
+  [data-theme="solarized"].dark {
+    --background: 192 100% 11%;
+    --foreground: 186 8% 55%;
+    --muted: 192 81% 14%;
+    --muted-foreground: 196 13% 45%;
+    --border: 192 76% 20%;
+    --primary: 205 69% 49%;
+    --primary-foreground: 44 87% 94%;
+    --accent: 192 81% 14%;
+    --accent-foreground: 199 68% 50%;
+    --agent-accent: var(--primary);
+    --warning: 88 23% 16%;
+    --warning-foreground: 41 63% 49%;
+    --canvas-inset: 194 100% 8%;
+    --syntax-comment: #586e75;
+    --syntax-keyword: #859900;
+    --syntax-entity: #268bd2;
+    --syntax-constant: #d33682;
+    --syntax-string: #2aa198;
+    --syntax-variable: #cb4b16;
+    --syntax-tag: #6c71c4;
+    --syntax-addition-fg: #859900;
+    --syntax-addition-bg: #0a3b1a;
+    --syntax-deletion-fg: #dc322f;
+    --syntax-deletion-bg: #3a1414;
+  }
+
+  /* Tokyo Night — Day (Light) */
+  [data-theme="tokyo-night"] {
+    --background: 230 11% 89%;
+    --foreground: 222 55% 48%;
+    --muted: 229 23% 81%;
+    --muted-foreground: 227 33% 54%;
+    --border: 228 22% 77%;
+    --primary: 215 81% 55%;
+    --primary-foreground: 230 11% 89%;
+    --accent: 225 64% 89%;
+    --accent-foreground: 215 81% 55%;
+    --agent-accent: var(--primary);
+    --warning: 38 54% 84%;
+    --warning-foreground: 35 39% 40%;
+    --canvas-inset: 227 22% 87%;
+    --syntax-comment: #848cb5;
+    --syntax-keyword: #9854f1;
+    --syntax-entity: #2e7de9;
+    --syntax-constant: #b15c00;
+    --syntax-string: #587539;
+    --syntax-variable: #f52a65;
+    --syntax-tag: #007197;
+    --syntax-addition-fg: #587539;
+    --syntax-addition-bg: #d4e0c4;
+    --syntax-deletion-fg: #f52a65;
+    --syntax-deletion-bg: #efd0d8;
+  }
+
+  /* Tokyo Night — Night (Dark) */
+  [data-theme="tokyo-night"].dark {
+    --background: 235 19% 13%;
+    --foreground: 229 73% 86%;
+    --muted: 228 23% 21%;
+    --muted-foreground: 230 23% 58%;
+    --border: 232 24% 24%;
+    --primary: 221 89% 72%;
+    --primary-foreground: 235 19% 13%;
+    --accent: 228 23% 21%;
+    --accent-foreground: 221 89% 72%;
+    --agent-accent: var(--primary);
+    --warning: 51 24% 16%;
+    --warning-foreground: 36 66% 64%;
+    --canvas-inset: 240 15% 10%;
+    --syntax-comment: #565f89;
+    --syntax-keyword: #bb9af7;
+    --syntax-entity: #7aa2f7;
+    --syntax-constant: #ff9e64;
+    --syntax-string: #9ece6a;
+    --syntax-variable: #f7768e;
+    --syntax-tag: #2ac3de;
+    --syntax-addition-fg: #9ece6a;
+    --syntax-addition-bg: #20351f;
+    --syntax-deletion-fg: #f7768e;
+    --syntax-deletion-bg: #3a1f27;
+  }
+
+  /* One — Light (Atom) */
+  [data-theme="one"] {
+    --background: 0 0% 98%;
+    --foreground: 228 8% 24%;
+    --muted: 0 0% 94%;
+    --muted-foreground: 227 6% 44%;
+    --border: 240 2% 90%;
+    --primary: 221 87% 60%;
+    --primary-foreground: 0 0% 98%;
+    --accent: 222 93% 94%;
+    --accent-foreground: 221 87% 60%;
+    --agent-accent: var(--primary);
+    --warning: 42 60% 88%;
+    --warning-foreground: 41 99% 30%;
+    --canvas-inset: 0 0% 94%;
+    --syntax-comment: #a0a1a7;
+    --syntax-keyword: #a626a4;
+    --syntax-entity: #4078f2;
+    --syntax-constant: #986801;
+    --syntax-string: #50a14f;
+    --syntax-variable: #e45649;
+    --syntax-tag: #e45649;
+    --syntax-addition-fg: #50a14f;
+    --syntax-addition-bg: #dceacb;
+    --syntax-deletion-fg: #e45649;
+    --syntax-deletion-bg: #f6dbd8;
+  }
+
+  /* One — Dark (Atom) */
+  [data-theme="one"].dark {
+    --background: 220 13% 18%;
+    --foreground: 219 14% 71%;
+    --muted: 218 15% 20%;
+    --muted-foreground: 220 9% 54%;
+    --border: 221 13% 28%;
+    --primary: 207 82% 66%;
+    --primary-foreground: 220 13% 18%;
+    --accent: 218 15% 20%;
+    --accent-foreground: 207 82% 66%;
+    --agent-accent: var(--primary);
+    --warning: 49 25% 16%;
+    --warning-foreground: 39 67% 69%;
+    --canvas-inset: 216 13% 15%;
+    --syntax-comment: #5c6370;
+    --syntax-keyword: #c678dd;
+    --syntax-entity: #61afef;
+    --syntax-constant: #d19a66;
+    --syntax-string: #98c379;
+    --syntax-variable: #e06c75;
+    --syntax-tag: #e06c75;
+    --syntax-addition-fg: #98c379;
+    --syntax-addition-bg: #20351f;
+    --syntax-deletion-fg: #e06c75;
+    --syntax-deletion-bg: #3a2227;
+  }
+
+  /* Gruvbox — Light (medium) */
+  [data-theme="gruvbox"] {
+    --background: 48 87% 88%;
+    --foreground: 20 5% 22%;
+    --muted: 43 59% 81%;
+    --muted-foreground: 27 10% 36%;
+    --border: 40 38% 73%;
+    --primary: 19 97% 35%;
+    --primary-foreground: 48 87% 88%;
+    --accent: 41 69% 84%;
+    --accent-foreground: 19 97% 35%;
+    --agent-accent: var(--primary);
+    --warning: 47 68% 82%;
+    --warning-foreground: 39 85% 26%;
+    --canvas-inset: 46 67% 84%;
+    --syntax-comment: #928374;
+    --syntax-keyword: #9d0006;
+    --syntax-entity: #79740e;
+    --syntax-constant: #8f3f71;
+    --syntax-string: #427b58;
+    --syntax-variable: #af3a03;
+    --syntax-tag: #076678;
+    --syntax-addition-fg: #79740e;
+    --syntax-addition-bg: #e0e4bc;
+    --syntax-deletion-fg: #9d0006;
+    --syntax-deletion-bg: #f2d6cf;
+  }
+
+  /* Gruvbox — Dark (medium) */
+  [data-theme="gruvbox"].dark {
+    --background: 0 0% 16%;
+    --foreground: 43 59% 81%;
+    --muted: 20 5% 22%;
+    --muted-foreground: 35 17% 59%;
+    --border: 22 7% 29%;
+    --primary: 27 99% 55%;
+    --primary-foreground: 0 0% 16%;
+    --accent: 20 5% 22%;
+    --accent-foreground: 27 99% 55%;
+    --agent-accent: var(--primary);
+    --warning: 52 29% 15%;
+    --warning-foreground: 42 95% 58%;
+    --canvas-inset: 195 6% 12%;
+    --syntax-comment: #928374;
+    --syntax-keyword: #fb4934;
+    --syntax-entity: #b8bb26;
+    --syntax-constant: #d3869b;
+    --syntax-string: #8ec07c;
+    --syntax-variable: #fe8019;
+    --syntax-tag: #83a598;
+    --syntax-addition-fg: #b8bb26;
+    --syntax-addition-bg: #32361f;
+    --syntax-deletion-fg: #fb4934;
+    --syntax-deletion-bg: #3a2222;
+  }
+
+  /* Fluid UI scaling: the root font-size grows with the viewport, so every
+     rem-based dimension (Tailwind max-w-*, padding, gaps, sidebar/rail tracks,
+     reader font) scales up together on large/4K displays instead of leaving a
+     tiny UI stranded in a sea of empty pixels. */
+  html {
+    /* rem here resolves to the browser's default font-size (per spec, no
+       circular reference), so this respects the user's OS/browser font
+       preference while the vw term scales the UI up on larger viewports.
+       Base ≈ 16px → grows toward ≈ 22px on wide displays. The --ui-scale factor
+       (default 1) is the user's "system font size" preference applied on top. */
+    font-size: calc(clamp(1rem, 0.5vw + 0.5625rem, 1.375rem) * var(--ui-scale, 1));
   }
 
   * {
@@ -39,8 +539,16 @@
 
   body {
     @apply m-0 min-h-screen bg-background text-foreground antialiased;
-    font-family:
-      Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-family: var(
+      --app-font,
+      Inter,
+      ui-sans-serif,
+      system-ui,
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      sans-serif
+    );
     letter-spacing: 0;
   }
 
@@ -89,35 +597,130 @@
   background-clip: content-box;
 }
 
-.reader-main-scroll {
+/* The CM6 editor scroller (`.cm-scroller`) shares the reader's scrollbar look so
+   Source/Split scrollbars match Preview. `scrollbar-gutter: stable` is kept out
+   of the CM rule: it would reserve a permanent gutter inside the code area; the
+   thin styled scrollbar is what makes the modes match. */
+.reader-main-scroll,
+.cm-scroller {
   scrollbar-color: hsl(var(--border)) transparent;
-  scrollbar-gutter: stable;
   scrollbar-width: thin;
 }
 
-.reader-main-scroll::-webkit-scrollbar {
+.reader-main-scroll {
+  scrollbar-gutter: stable;
+}
+
+.reader-main-scroll::-webkit-scrollbar,
+.cm-scroller::-webkit-scrollbar {
   height: 8px;
   width: 8px;
 }
 
-.reader-main-scroll::-webkit-scrollbar-track {
+.reader-main-scroll::-webkit-scrollbar-track,
+.cm-scroller::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.reader-main-scroll::-webkit-scrollbar-thumb {
+.reader-main-scroll::-webkit-scrollbar-thumb,
+.cm-scroller::-webkit-scrollbar-thumb {
   background: hsl(var(--border) / 0.9);
   background-clip: content-box;
   border: 2px solid transparent;
   border-radius: 999px;
 }
 
-.reader-main-scroll::-webkit-scrollbar-thumb:hover {
+.reader-main-scroll::-webkit-scrollbar-thumb:hover,
+.cm-scroller::-webkit-scrollbar-thumb:hover {
   background: hsl(var(--muted-foreground) / 0.55);
   background-clip: content-box;
 }
 
 .reader-content-stability {
   position: relative;
+}
+
+/* Optional reader edge shadows (chrome toggle): the header and the pagination
+   footer each cast a soft, eased gradient veil onto the scrolling document so it
+   reads as sliding underneath them. A gradient (not a flat box-shadow band) gives
+   the falloff a premium, diffuse feel. The header/footer establish a stacking
+   context (position + z-index) so the veil paints above the in-flow body. */
+:root[data-chrome-reader-shadows="on"] .reader-edge-header,
+:root[data-chrome-reader-shadows="on"] .reader-edge-footer {
+  position: relative;
+  z-index: 5;
+}
+
+:root[data-chrome-reader-shadows="on"] .reader-edge-header::after,
+:root[data-chrome-reader-shadows="on"] .reader-edge-footer::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 18px;
+  pointer-events: none;
+}
+
+/* A crisp contact edge (dense first ~3px) easing into a soft tail reads as real
+   elevation rather than a flat grey band. Tuned in HSL slate so it warms with
+   the light palette. */
+:root[data-chrome-reader-shadows="on"] .reader-edge-header::after {
+  top: 100%;
+  background: linear-gradient(
+    to bottom,
+    hsl(222 47% 11% / 0.22) 0%,
+    hsl(222 47% 11% / 0.13) 18%,
+    hsl(222 47% 11% / 0.05) 48%,
+    hsl(222 47% 11% / 0.01) 76%,
+    transparent 100%
+  );
+}
+
+:root[data-chrome-reader-shadows="on"] .reader-edge-footer::before {
+  bottom: 100%;
+  background: linear-gradient(
+    to top,
+    hsl(222 47% 11% / 0.22) 0%,
+    hsl(222 47% 11% / 0.13) 18%,
+    hsl(222 47% 11% / 0.05) 48%,
+    hsl(222 47% 11% / 0.01) 76%,
+    transparent 100%
+  );
+}
+
+/* Dark mode: a near-black veil reads as depth against the dark canvas, where the
+   slate tint above would wash out. */
+.dark[data-chrome-reader-shadows="on"] .reader-edge-header::after {
+  background: linear-gradient(
+    to bottom,
+    rgb(0 0 0 / 0.55) 0%,
+    rgb(0 0 0 / 0.32) 18%,
+    rgb(0 0 0 / 0.12) 48%,
+    rgb(0 0 0 / 0.03) 76%,
+    transparent 100%
+  );
+}
+
+.dark[data-chrome-reader-shadows="on"] .reader-edge-footer::before {
+  background: linear-gradient(
+    to top,
+    rgb(0 0 0 / 0.55) 0%,
+    rgb(0 0 0 / 0.32) 18%,
+    rgb(0 0 0 / 0.12) 48%,
+    rgb(0 0 0 / 0.03) 76%,
+    transparent 100%
+  );
+}
+
+/* Editor/Split (reader-fills-viewport): the CM pane scrolls internally, so no
+   content ever slides under the edge veils — on a flat editor surface (esp. the
+   white themes) they read as grey bands clashing with the surface rather than as
+   elevation. Suppress both veils so the surface color flows continuously from the
+   header through the editor into the footer. Preview / read-only keep the veils,
+   where the document genuinely scrolls beneath them. */
+:root[data-chrome-reader-shadows="on"] .reader-fills-viewport .reader-edge-header::after,
+:root[data-chrome-reader-shadows="on"] .reader-fills-viewport .reader-edge-footer::before {
+  display: none;
 }
 
 .reader-loading-overlay {
@@ -150,6 +753,36 @@
   to {
     transform: rotate(360deg);
   }
+}
+
+/* Reading typography variables are written imperatively by ThemeProvider /
+   SettingsDialog so slider drags restyle without React re-renders. */
+.markdown-body {
+  font-family: var(--reading-font-family, inherit);
+  font-size: var(--reading-font-size, 1rem);
+  line-height: var(--reading-line-height, 1.5);
+  max-width: var(--reading-width, var(--reading-measure-auto, 76ch));
+  margin-inline: auto;
+  /* Fast fonts drive their bionic bolding through contextual alternates; keep
+     calt on (the default) so the effect triggers regardless of resets. */
+  font-feature-settings: "calt" 1;
+}
+
+/* Bionic reading: bold word-prefixes injected by applyBionicReading. The <b>
+   carries the weight; nesting under .markdown-body keeps it scoped to prose. */
+.markdown-body b.bionic {
+  font-weight: 700;
+}
+
+/* Full-width reading mode: text fills the middle column (overriding the calm
+   ch measure), capped on 4k displays by --reading-full-max. The reader shell
+   also drops its centered max-w-* cap so the column can actually widen. */
+:root[data-reading-width-mode="full"] .markdown-body {
+  max-width: min(100%, var(--reading-full-max, 1600px));
+}
+
+:root[data-reading-width-mode="full"] .reader-main-scroll {
+  max-width: none;
 }
 
 .markdown-body h1,
@@ -415,9 +1048,16 @@
   align-items: center;
   border-bottom: 1px solid hsl(var(--border));
   display: flex;
-  gap: 0.25rem;
+  flex-wrap: wrap;
+  gap: 0.35rem;
   justify-content: flex-end;
   padding: 0.4rem;
+}
+
+.markdown-diagram-modes {
+  display: flex;
+  gap: 0.25rem;
+  margin-right: auto;
 }
 
 .markdown-diagram-mode-button {
@@ -459,6 +1099,75 @@
   width: 1.7rem;
 }
 
+/* Zoom + expand controls only apply to a rendered diagram, so they stay hidden
+   while the block is in source mode. */
+.markdown-diagram-zoom,
+.markdown-diagram-expand-button {
+  display: none;
+}
+
+.markdown-diagram-container[data-diagram-status="rendered"] .markdown-diagram-zoom {
+  align-items: center;
+  background: hsl(var(--background));
+  border: 1px solid hsl(var(--border));
+  border-radius: 999px;
+  display: inline-flex;
+  gap: 0.15rem;
+  height: 1.7rem;
+  padding: 0 0.2rem;
+}
+
+.markdown-diagram-container[data-diagram-status="rendered"] .markdown-diagram-expand-button {
+  align-items: center;
+  background: hsl(var(--background));
+  border: 1px solid hsl(var(--border));
+  border-radius: 999px;
+  color: hsl(var(--foreground));
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 0.75rem;
+  font-weight: 600;
+  height: 1.7rem;
+  justify-content: center;
+  padding: 0 0.7rem;
+}
+
+.markdown-diagram-expand-button:hover,
+.markdown-diagram-expand-button:focus-visible {
+  background: hsl(var(--accent));
+  border-color: hsl(var(--border));
+  color: hsl(var(--accent-foreground));
+}
+
+.markdown-diagram-zoom-button {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  color: hsl(var(--muted-foreground));
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 0.95rem;
+  height: 1.3rem;
+  justify-content: center;
+  line-height: 1;
+  width: 1.3rem;
+}
+
+.markdown-diagram-zoom-button:hover,
+.markdown-diagram-zoom-button:focus-visible {
+  background: hsl(var(--accent));
+  color: hsl(var(--accent-foreground));
+}
+
+.markdown-diagram-zoom-label {
+  color: hsl(var(--foreground));
+  font-size: 0.72rem;
+  font-weight: 600;
+  min-width: 2.6rem;
+  text-align: center;
+}
+
 .markdown-diagram-output {
   --diagram-output-max-height: min(58vh, 34rem);
   align-items: flex-start;
@@ -476,6 +1185,26 @@
 .markdown-diagram-container[data-diagram-status="rendered"] .markdown-diagram-output,
 .markdown-diagram-container[data-diagram-status="error"] .markdown-diagram-output {
   display: flex;
+}
+
+/* In rendered mode the output is a pan viewport: the inner pan layer carries the
+   zoom/translate transform and the surface is grabbable for drag-to-pan. */
+.markdown-diagram-container[data-diagram-status="rendered"] .markdown-diagram-output {
+  cursor: grab;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.markdown-diagram-container[data-diagram-status="rendered"] .markdown-diagram-output[data-diagram-dragging="true"] {
+  cursor: grabbing;
+}
+
+.markdown-diagram-pan {
+  display: flex;
+  justify-content: center;
+  transform-origin: center top;
+  width: 100%;
+  will-change: transform;
 }
 
 .markdown-diagram-container[data-diagram-status="loading"] .markdown-diagram-output::before {
@@ -503,7 +1232,8 @@
   line-height: 1.45;
 }
 
-.markdown-diagram-container[data-diagram-status="rendered"] .markdown-diagram-source {
+.markdown-diagram-container[data-diagram-status="rendered"] .markdown-diagram-source,
+.markdown-diagram-container[data-diagram-status="loading"] .markdown-diagram-source {
   display: none;
 }
 
@@ -547,9 +1277,136 @@
   width: auto;
 }
 
+/* Expanded diagram modal: a body-level overlay with its own zoom/pan surface. */
+.diagram-modal-overlay {
+  align-items: center;
+  background: hsl(var(--background) / 0.72);
+  backdrop-filter: blur(2px);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  padding: 2.5rem;
+  position: fixed;
+  z-index: 100;
+}
+
+.diagram-modal-dialog {
+  background: hsl(var(--background));
+  border: 1px solid hsl(var(--border));
+  border-radius: 12px;
+  box-shadow: 0 24px 60px hsl(var(--foreground) / 0.25);
+  display: flex;
+  flex-direction: column;
+  height: min(90vh, 60rem);
+  max-width: 80rem;
+  overflow: hidden;
+  width: 100%;
+}
+
+.diagram-modal-header {
+  align-items: center;
+  border-bottom: 1px solid hsl(var(--border));
+  display: flex;
+  gap: 0.75rem;
+  justify-content: space-between;
+  padding: 0.6rem 0.75rem;
+}
+
+.diagram-modal-title {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.diagram-modal-title-main {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.diagram-modal-title-kind {
+  color: hsl(var(--muted-foreground));
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+}
+
+.diagram-modal-controls {
+  align-items: center;
+  display: flex;
+  gap: 0.25rem;
+  margin-left: auto;
+}
+
+.diagram-modal-button,
+.diagram-modal-close {
+  align-items: center;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: hsl(var(--muted-foreground));
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 0.78rem;
+  font-weight: 600;
+  height: 1.9rem;
+  justify-content: center;
+  min-width: 1.9rem;
+  padding: 0 0.55rem;
+}
+
+.diagram-modal-button:hover,
+.diagram-modal-button:focus-visible,
+.diagram-modal-close:hover,
+.diagram-modal-close:focus-visible {
+  background: hsl(var(--accent));
+  border-color: hsl(var(--border));
+  color: hsl(var(--accent-foreground));
+}
+
+.diagram-modal-zoom-label {
+  color: hsl(var(--foreground));
+  font-size: 0.74rem;
+  font-weight: 600;
+  min-width: 3rem;
+  text-align: center;
+}
+
+.diagram-modal-viewport {
+  background:
+    radial-gradient(circle, hsl(var(--muted-foreground) / 0.25) 1px, transparent 1px) 0 0 / 22px 22px,
+    hsl(var(--canvas-inset, var(--muted)));
+  cursor: grab;
+  flex: 1;
+  overflow: hidden;
+  padding: 1.5rem;
+  position: relative;
+  touch-action: none;
+}
+
+.diagram-modal-viewport[data-diagram-dragging="true"] {
+  cursor: grabbing;
+}
+
+.diagram-modal-pan {
+  align-items: flex-start;
+  display: flex;
+  height: 100%;
+  justify-content: center;
+  transform-origin: center center;
+  width: 100%;
+  will-change: transform;
+}
+
+.diagram-modal-pan .markdown-diagram-svg-node {
+  height: auto;
+  max-height: 100%;
+  max-width: 100%;
+  width: auto;
+}
+
 .markdown-code-container pre,
 .markdown-body pre {
-  background: hsl(var(--muted));
+  font-family: var(--editor-font-family, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  background: hsl(var(--canvas-inset));
   border-radius: 8px;
   overflow: auto;
   padding: 0.85rem;
@@ -662,6 +1519,7 @@
 }
 
 .markdown-body code {
+  font-family: var(--editor-font-family, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
   border-radius: 4px;
   background: hsl(var(--muted));
   padding: 0.1rem 0.25rem;
@@ -671,6 +1529,97 @@
 .markdown-body pre code {
   background: transparent;
   padding: 0;
+}
+
+/* highlight.js token colors (ADR-007 Phase 3). Ported from GitHub's official
+   hljs theme, but mapped to the --syntax-* theme vars so highlighted code
+   recolors with the active family/variant/mode. */
+.markdown-body .hljs {
+  background: transparent;
+  color: hsl(var(--foreground));
+}
+
+.markdown-body .hljs-comment,
+.markdown-body .hljs-code,
+.markdown-body .hljs-formula {
+  color: var(--syntax-comment);
+  font-style: italic;
+}
+
+.markdown-body .hljs-doctag,
+.markdown-body .hljs-keyword,
+.markdown-body .hljs-meta .hljs-keyword,
+.markdown-body .hljs-template-tag,
+.markdown-body .hljs-template-variable,
+.markdown-body .hljs-type,
+.markdown-body .hljs-variable.language_ {
+  color: var(--syntax-keyword);
+}
+
+.markdown-body .hljs-title,
+.markdown-body .hljs-title.class_,
+.markdown-body .hljs-title.class_.inherited__,
+.markdown-body .hljs-title.function_ {
+  color: var(--syntax-entity);
+}
+
+.markdown-body .hljs-attr,
+.markdown-body .hljs-attribute,
+.markdown-body .hljs-literal,
+.markdown-body .hljs-meta,
+.markdown-body .hljs-number,
+.markdown-body .hljs-operator,
+.markdown-body .hljs-selector-attr,
+.markdown-body .hljs-selector-class,
+.markdown-body .hljs-selector-id,
+.markdown-body .hljs-variable {
+  color: var(--syntax-constant);
+}
+
+.markdown-body .hljs-meta .hljs-string,
+.markdown-body .hljs-regexp,
+.markdown-body .hljs-string {
+  color: var(--syntax-string);
+}
+
+.markdown-body .hljs-built_in,
+.markdown-body .hljs-symbol,
+.markdown-body .hljs-bullet {
+  color: var(--syntax-variable);
+}
+
+.markdown-body .hljs-name,
+.markdown-body .hljs-quote,
+.markdown-body .hljs-selector-tag,
+.markdown-body .hljs-selector-pseudo {
+  color: var(--syntax-tag);
+}
+
+.markdown-body .hljs-subst {
+  color: hsl(var(--foreground));
+}
+
+.markdown-body .hljs-section {
+  color: var(--syntax-constant);
+  font-weight: 600;
+}
+
+.markdown-body .hljs-addition {
+  background-color: var(--syntax-addition-bg);
+  color: var(--syntax-addition-fg);
+}
+
+.markdown-body .hljs-deletion {
+  background-color: var(--syntax-deletion-bg);
+  color: var(--syntax-deletion-fg);
+}
+
+.markdown-body .hljs-emphasis {
+  font-style: italic;
+}
+
+.markdown-body .hljs-strong {
+  font-weight: 600;
 }
 
 .markdown-body blockquote {
@@ -1133,4 +2082,17 @@
   position: sticky;
   text-align: center;
   z-index: 3;
+}
+
+/* Chrome toggles ----------------------------------------------------------
+   Driven by data-chrome-* on <html> (ThemeProvider). Independent of the
+   palette: sidebar tint deepens the source column from its translucent muted
+   wash to the solid muted tier; hiding tree arrows drops the folder-row
+   disclosure chevron (the +/- button still expands/collapses). */
+[data-chrome-sidebar-tint="on"] .app-chrome-sidebar {
+  background-color: hsl(var(--muted));
+}
+
+[data-chrome-tree-arrows="off"] .tree-disclosure-arrow {
+  display: none;
 }

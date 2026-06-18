@@ -1,6 +1,7 @@
 # Phase 5 — Electron Shell
 
-Status: Not started
+Status: Stage A closed 2026-06-13 (dev shell; see `CHECKLIST.md` +
+`CLOSEOUT-HANDOFF.md`); Stage B (packaged installers) parked
 Size: L (split into two stages; Stage B parked until the rest is stable)
 Depends on: Stage A can start after Phase 1; full value after Phase 3
 ADR: "Desktop shell: Electron wrapping the existing web + API pair" (Phase 0, ADR B)

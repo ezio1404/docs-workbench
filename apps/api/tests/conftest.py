@@ -11,7 +11,13 @@ def isolated_local_state(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setenv("DOCS_WORKBENCH_VAULT_TOKEN_SECRET_FILE", str(tmp_path / "vault-token-secret"))
     monkeypatch.setenv("DOCS_WORKBENCH_REGISTRY_PATH", str(tmp_path / "valid-paths.json"))
 
-    from apps.api.docs_workbench_api import main
+    from apps.api.docs_workbench_api import main, vault
     from apps.api.docs_workbench_api.path_registry import PathRegistry
 
     main.path_registry = PathRegistry(tmp_path / "valid-paths.json")
+
+    # Disable the scan-fingerprint TTL cache so tests see writes immediately
+    # (deterministic freshness); the cache's own behavior is covered explicitly
+    # in test_scan_fingerprint_cache. Also clear any residue between tests.
+    monkeypatch.setattr(vault, "_FINGERPRINT_TTL_S", 0.0)
+    vault.invalidate_scan_fingerprint()

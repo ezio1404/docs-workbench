@@ -99,6 +99,110 @@ Recommended next lanes from the companion evidence:
 - Sequencing vs the in-flight upgrade plan: code phases start only after the
   upgrade-plan P0 gates pass, or by explicit owner decision.
 
+## Active Track (2026-06-13) — ZenNotes visual parity (zennotes-polish)
+
+- **In progress, 7 / 8 complete.** Source of truth:
+  `ai_docs/_ONGOING/zennotes-polish/MASTER-PLAN.md` (one big plan, 1 topic = 1
+  phase). Closes the "polish" gap vs ZenNotes: structured multi-theme system
+  (GitHub family first, owner's preference), real syntax highlighting, a
+  Settings → Appearance home, a large-resolution scaling fix, and denser
+  reader/tree chrome — without touching read-only product semantics.
+- **Phase 0 (product decision on paper) closed 2026-06-13.** Owner ratified the
+  5 defaults (highlight.js; GitHub + keep Warm; plus the `data-theme`/`data-variant`
+  model, user-level persistence, and ~`76ch` measure — already realized in the
+  working tree). PRD must-haves + an acceptance-criteria section added; ADR-007
+  (theme Family × Mode × Variant) and ADR-008 (highlight.js) written as Proposed.
+- **Phase 1 (large-resolution layout & reading-measure fix) closed and verified
+  in-browser 2026-06-13** at 1280/2560/3840px: no horizontal overflow, reading
+  measure capped at 76ch (`--reading-measure-auto`) and centred, `standard|full`
+  width modes with a 4k `--reading-full-max` bound, and user-level `theme-mode.v1`
+  (light/dark/auto) persistence surviving reload. Screenshots in
+  `playwright/phase-1-layout/`.
+- **Phase 2 (theme token architecture) closed and verified in-browser
+  2026-06-13.** `features/theme/themes.ts` catalog; `ThemeProvider` holds
+  `{family, variant}` + writes `data-theme`/`data-variant` and keeps `.dark` in
+  sync; user-level `theme-appearance.v1`; orphaned `dark` boolean dropped from
+  `StoredWorkspaceState`; GitHub Light/Dark/Dark-Dimmed (Primer→HSL) + Warm
+  Light/Dark tables in `index.css`. All 5 variants verified, zero console
+  errors, lint+build green (`playwright/phase-2-theme/`). Inset tier + syntax
+  vars deferred to Phase 3.
+- **Phase 3 (code & diagram syntax highlighting) closed and verified in-browser
+  2026-06-13.** `highlight.js` (common bundle) wired into the fence renderer
+  (`lib/markdown/index.ts`, Copy intact); `.hljs-*` rules in `index.css` (ported
+  from GitHub's hljs theme) read new `--syntax-*` + `--canvas-inset` vars so code
+  recolors with the theme without re-rendering; the CM6 editor
+  (`features/editor/EditorPane.tsx`) tracks the theme via CSS-var theme +
+  `HighlightStyle`, with the `dark` flag swapped through a `Compartment` (no view
+  recreate); mermaid picks `dark`/`neutral` per mode (`useDiagramRendering.ts`).
+  Verified across GitHub Light/Dark/Dark-Dimmed — token colors match Primer,
+  editor recolors live with content preserved, zero console errors, lint+smoke
+  green (`playwright/phase-3-syntax/`). Known limit: a live mode toggle doesn't
+  recolor an already-rendered mermaid SVG until re-render.
+- **Phase 4 (Settings → Appearance surface + theme picker) closed and verified
+  in-browser 2026-06-13.** `AppearancePanel` (`features/settings/SettingsDialog.tsx`)
+  gained a Family grid (swatch cards), Mode, a Variant segmented control (shown
+  only when the family has >1 dark variant), and Chrome toggles (tinted sidebar,
+  disclosure arrows) backed by a new user-level `theme-chrome.v1`
+  (`ThemeProvider.chrome`/`setChrome` → `data-chrome-*` on `<html>`; `index.css`
+  owns the effect). The dialog is now controlled via a new
+  `features/settings/SettingsProvider` so a compact header theme-picker popover
+  (`features/theme/ThemePicker.tsx`), a command-palette "Open settings", and a
+  keyboard "t — Cycle theme" all drive it. Verified via CDP: family/mode/variant
+  apply live + persist, GitHub Dark Dimmed inset `#1c2128`, sidebar tint + arrow
+  hide work, zero console errors, lint+smoke green (`playwright/phase-4-settings/`).
+- **Phase 5 (reader chrome — breadcrumb + status-bar metrics) closed and verified
+  in-browser 2026-06-14.** `ReaderBreadcrumb` (`components/reader/ReaderPage.tsx`)
+  renders the folder path › file above the doc (`ChevronRight` separators, file
+  bolded; flat files show just the filename; keeps the `data-reader-display-path`
+  hook). New `components/reader/ReaderStatusBar.tsx` shows backlinks · words ·
+  chars · est. read-time — words/chars/read-time `useMemo`'d from `document.content`
+  (`\S+` count, `length`, `ceil(words/200)` min 1), backlink count reusing
+  `useDocumentConnections(…, false)` so it shares the Connections panel's cached
+  query (no new fetch). The bar is `sticky bottom-0` (spans the column via `-mx-4`)
+  and shows only for fully-loaded non-view-only docs. Verified at 1440px: counts
+  exact vs ground truth (target = 2 backlinks/18w/98c; a long doc 1,623w/9,174c/9min),
+  metrics update on tab switch, nested breadcrumb renders `guides › intro › file`,
+  the bar pins over scrolled content, flex-wrap collapse, zero console errors,
+  lint+smoke green (`playwright/phase-5-chrome/`).
+- **Phase 6 (sidebar/tree density) closed and verified in-browser 2026-06-14.**
+  Per-folder descendant-count badges in `DocumentTree.tsx` + the source headers
+  (`AppShellSourceColumn.tsx`) via a new `countTreeDocuments` (`lib/workbench.ts`).
+  A **Name / Recent (modified)** tree sort (segmented control, tree mode only);
+  Created/ctime dropped for v1 — no reliable cross-platform birthtime. The scan
+  payload carried no timestamps, so `DocumentSummary` gained `mtime_ns` (backend
+  `models.py`/`vault.py`/`search_index.py`, reusing the fingerprint mtime already
+  in scope; `api-types.ts` updated); sort is a recursive `buildTree` comparator
+  (folders first + alphabetical, files newest-first under "modified") with a
+  user-level pref (`tree-sort.v1`). A shared `components/EmptyState.tsx` gives the
+  tree, `ConnectionsPanel`, and the comments panel designed empty states. Verified
+  via CDP (ai_docs, 220 docs): badge counts match scan ground truth exactly,
+  Recent sort matches API `mtime_ns`-desc order exactly and persists, "No comments
+  yet" renders; lint + web smoke + API pytest (399) green
+  (`playwright/phase-6-tree/`).
+- **Next: Phase 7** — additional theme families (Nord, Catppuccin, Solarized,
+  Tokyo Night, One, Gruvbox); the last remaining phase, parked. Note: much of
+  Phases 0–1 plus other work lives in a large uncommitted working-tree diff (not
+  yet committed).
+
+## Shipped (2026-06-15) — Unified Reader/Editor workspace (ADR-010)
+
+- **Complete, all 6 phases A–F, browser-verified.** Owner reversed ADR-005's
+  Reader/Editor separation: the Reader and the standalone CM6 Editor are now
+  **one in-place document workspace** with an **Editor / Split / Preview** toggle.
+  Default mode = **Editor**, user-selectable in Settings → Editor. Office formats
+  stay view-only (no toggle). The right rail keeps its panels. Annotation anchors
+  re-validate on save (ADR-005's v1 stance kept).
+- **ADR-010** supersedes ADR-005 (ADR-006 Electron untouched). The standalone
+  `editor` route/page, the Editor nav tab, and the `editor-enabled` flag were
+  removed — editing is default-on for `.md`/`.txt`.
+- Reused, not rebuilt: `EditorPane` (CM6), `renderMarkdownWithMetadata` (preview),
+  `useEditorSave` (API write loop). No backend changes.
+- Record: `ai_docs/_ONGOING/unify-reader-editor/` (README + CLOSEOUT-HANDOFF);
+  ledger row Done; screenshots in `apps/web/playwright/unify-reader-editor/`.
+- Non-blocking follow-ups: `EDITOR_VIEWPORT` fixed-height calc → true flex-fill;
+  smarter annotation re-anchoring (v1 = stale-flag-on-save); the `openEditorTab`
+  seed hook awaits a precision-preserved `ReadResult.mtime_ns`.
+
 ## Active Constraints
 
 - CPO mode comes before CTO mode; select the target dimension, user value,

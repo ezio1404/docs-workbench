@@ -64,3 +64,25 @@ decision. Phase 0 must complete before any code phase.
 - [ ] Phase 3 — Editor workspace (CodeMirror 6), feature-flagged
 - [ ] Phase 4 — ripgrep search mode + `dw` CLI
 - [ ] Phase 5 — Electron shell (Stage A dev shell, Stage B installers)
+
+---
+
+## Track — ZenNotes Visual Parity (added 2026-06-13)
+**Goal:** close the visual "polish" gap vs ZenNotes — a structured multi-theme
+system (GitHub family first), real syntax highlighting, a Settings → Appearance
+home, a large-resolution scaling fix, and denser reader/tree chrome — without
+touching the read-only product semantics.
+**Plan:** `ai_docs/_ONGOING/zennotes-polish/MASTER-PLAN.md` (one big plan, 1
+topic = 1 phase; **0 / 8 complete**).
+**Gate:** Phase 0 (product decision on paper) must ratify the 5 recommended
+defaults with the owner before any code; Phase 1 is independent and can ship
+first.
+
+- [ ] Phase 0 — Product decision on paper (CPO + 2 ADRs: theme architecture; highlight.js)
+- [ ] Phase 1 — Large-resolution layout & reading-measure fix (independent)
+- [ ] Phase 2 — Theme token architecture (Family × Mode × Variant); GitHub + keep Warm
+- [ ] Phase 3 — Code & diagram syntax highlighting (highlight.js; theme-matched diagrams)
+- [ ] Phase 4 — Settings → Appearance surface + header theme picker
+- [ ] Phase 5 — Reader chrome: breadcrumb + status-bar metrics
+- [ ] Phase 6 — Sidebar/tree density: count badges, sort, empty states
+- [ ] Phase 7 — Additional theme families (Nord, Catppuccin, Solarized, Tokyo Night, One, Gruvbox) — parked

@@ -14,6 +14,10 @@ import type { ReaderUrlPanel } from "@/lib/urlState";
 type ReaderState = {
   activeDocument: ReadResult | null;
   openDocumentTabs: DocumentSummary[];
+  // VS Code-style preview tab: at most one open tab is provisional. Visiting a
+  // new document reuses this slot instead of appending; editing or an explicit
+  // pin promotes it to a permanent tab. null when no provisional tab exists.
+  previewTabPath: string | null;
   recentFiles: string[];
   pinnedDocs: string[];
   readerFocusMode: boolean;
@@ -23,9 +27,10 @@ type ReaderState = {
 };
 
 type ReaderAction =
-  | { type: "document/opened"; document: ReadResult }
+  | { type: "document/opened"; document: ReadResult; pinned: boolean }
   | { type: "document/cleared" }
   | { type: "tabs/restored"; tabs: DocumentSummary[]; recentFiles: string[]; pinnedDocs: string[]; panel: ReaderUrlPanel }
+  | { type: "tab/pinned"; path: string }
   | { type: "tab/closed"; path: string }
   | { type: "tabs/closedAll" }
   | { type: "recent/recorded"; paths: string[] }
@@ -50,7 +55,11 @@ type ReaderContextValue = ReaderState & {
   closeAllReaderTabs: () => void;
   closeReaderTab: (path: string) => void;
   collapseFolders: (keys: string[]) => void;
-  openDocumentInReader: (document: ReadResult) => void;
+  // `pinned` controls VS Code-style preview tabs: false opens (or reuses) the
+  // single provisional tab, true opens a permanent tab. Defaults to true so
+  // non-navigation callers (e.g. save refresh) never demote a tab.
+  openDocumentInReader: (document: ReadResult, options?: { pinned?: boolean }) => void;
+  pinReaderTab: (path: string) => void;
   readerScrollByPathRef: MutableRefObject<Record<string, number>>;
   recordReaderScroll: (path: string, top: number) => Record<string, number>;
   recordRecentFiles: (paths: string[]) => void;
@@ -84,6 +93,7 @@ function documentTabFromReadResult(document: ReadResult): DocumentSummary {
     has_obsidian: document.has_obsidian,
     headings: document.headings,
     line_count: document.line_count,
+    mtime_ns: 0,
     name: document.name,
     pagination: document.pagination,
     path: document.path,
@@ -97,6 +107,7 @@ function createInitialReaderState(panel: ReaderUrlPanel): ReaderState {
   return {
     activeDocument: null,
     openDocumentTabs: [],
+    previewTabPath: null,
     recentFiles: [],
     pinnedDocs: [],
     readerFocusMode: false,
@@ -110,15 +121,40 @@ function readerReducer(state: ReaderState, action: ReaderAction): ReaderState {
   switch (action.type) {
     case "document/opened": {
       const tab = documentTabFromReadResult(action.document);
+      const exists = state.openDocumentTabs.some((item) => item.path === tab.path);
+      let openDocumentTabs: DocumentSummary[];
+      let previewTabPath = state.previewTabPath;
+
+      if (exists) {
+        // Refresh the tab's metadata in place. A pin intent on an existing
+        // provisional tab promotes it; otherwise its status is left untouched
+        // (a permanent tab stays permanent, the preview tab stays preview).
+        openDocumentTabs = state.openDocumentTabs.map((item) => (item.path === tab.path ? tab : item));
+        if (action.pinned && previewTabPath === tab.path) previewTabPath = null;
+      } else if (action.pinned) {
+        // Permanent open: append, leaving any existing provisional tab as-is.
+        openDocumentTabs = [...state.openDocumentTabs, tab];
+      } else {
+        // Preview open: reuse the single provisional slot so browsing does not
+        // accumulate tabs. Replace it in place to keep its strip position.
+        const slot = previewTabPath;
+        const hasSlot = slot != null && state.openDocumentTabs.some((item) => item.path === slot);
+        openDocumentTabs = hasSlot
+          ? state.openDocumentTabs.map((item) => (item.path === slot ? tab : item))
+          : [...state.openDocumentTabs, tab];
+        previewTabPath = tab.path;
+      }
+
       return {
         ...state,
         activeDocument: action.document,
-        openDocumentTabs: state.openDocumentTabs.some((item) => item.path === tab.path)
-          ? state.openDocumentTabs.map((item) => (item.path === tab.path ? tab : item))
-          : [...state.openDocumentTabs, tab],
+        openDocumentTabs,
+        previewTabPath,
         recentFiles: uniquePaths([action.document.path, ...state.recentFiles]),
       };
     }
+    case "tab/pinned":
+      return state.previewTabPath === action.path ? { ...state, previewTabPath: null } : state;
     case "document/cleared":
       return { ...state, activeDocument: null, activeHeadingKey: null };
     case "tabs/restored":
@@ -126,20 +162,28 @@ function readerReducer(state: ReaderState, action: ReaderAction): ReaderState {
         ...state,
         activeDocument: null,
         openDocumentTabs: action.tabs,
+        previewTabPath: null,
         recentFiles: uniquePaths(action.recentFiles),
         pinnedDocs: uniquePaths(action.pinnedDocs, 100),
         readerRightPanelTab: action.panel,
       };
     case "tab/closed": {
       const openDocumentTabs = state.openDocumentTabs.filter((tab) => tab.path !== action.path);
+      const previewTabPath = state.previewTabPath === action.path ? null : state.previewTabPath;
       if (state.activeDocument?.path !== action.path) {
-        return { ...state, openDocumentTabs, readerFocusMode: openDocumentTabs.length > 0 ? state.readerFocusMode : false };
+        return {
+          ...state,
+          openDocumentTabs,
+          previewTabPath,
+          readerFocusMode: openDocumentTabs.length > 0 ? state.readerFocusMode : false,
+        };
       }
       return {
         ...state,
         activeDocument: null,
         activeHeadingKey: null,
         openDocumentTabs,
+        previewTabPath,
         readerFocusMode: openDocumentTabs.length > 0 ? state.readerFocusMode : false,
       };
     }
@@ -149,6 +193,7 @@ function readerReducer(state: ReaderState, action: ReaderAction): ReaderState {
         activeDocument: null,
         activeHeadingKey: null,
         openDocumentTabs: [],
+        previewTabPath: null,
         readerFocusMode: false,
       };
     case "recent/recorded":
@@ -199,7 +244,9 @@ export function ReaderProvider({
       closeAllReaderTabs: () => dispatch({ type: "tabs/closedAll" }),
       closeReaderTab: (path) => dispatch({ type: "tab/closed", path }),
       collapseFolders: (keys) => dispatch({ type: "tree/collapsed", keys }),
-      openDocumentInReader: (document) => dispatch({ type: "document/opened", document }),
+      openDocumentInReader: (document, options) =>
+        dispatch({ type: "document/opened", document, pinned: options?.pinned ?? true }),
+      pinReaderTab: (path) => dispatch({ type: "tab/pinned", path }),
       readerScrollByPathRef,
       recordReaderScroll: (path, top) => {
         const nextScroll = {

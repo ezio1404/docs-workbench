@@ -301,6 +301,22 @@ def test_markdown_frontmatter_is_metadata_not_body_content(tmp_path: Path) -> No
     assert result.line_count == 8
 
 
+def test_markdown_frontmatter_parses_with_leading_utf8_bom(tmp_path: Path) -> None:
+    project = make_project(tmp_path)
+    write_bytes(
+        project / "ai_docs" / "reads" / "bom.md",
+        b"\xef\xbb\xbf---\ntitle: BOM Title\n---\n# Body Heading\n\nVisible body",
+    )
+    vault = Vault.from_input(project)
+
+    result = vault.read("reads/bom.md")
+
+    assert result.frontmatter == "title: BOM Title"
+    assert result.content == "# Body Heading\n\nVisible body"
+    assert "﻿" not in result.content
+    assert (result.display_title, result.title_source) == ("BOM Title", "frontmatter.title")
+
+
 def test_document_display_title_uses_metadata_heading_then_filename(tmp_path: Path) -> None:
     project = make_project(tmp_path)
     write(
@@ -625,11 +641,11 @@ def test_compare_selected_diff_and_tables_modes(tmp_path: Path) -> None:
 
 def test_compare_siblings_keeps_frontmatter_separate(tmp_path: Path) -> None:
     project = make_project(tmp_path)
-    write(project / "ai_docs" / "reads" / "metadata.md", "---\ntitle: Human\n---\n# Body")
-    write(project / "ai_docs" / "codex_reads" / "metadata.md", "---\ntitle: Codex\n---\n# Body")
+    write(project / "ai_docs" / "reads" / "notes.md", "---\ntitle: Human\n---\n# Body")
+    write(project / "ai_docs" / "codex_reads" / "notes.md", "---\ntitle: Codex\n---\n# Body")
     vault = Vault.from_input(project)
 
-    result = vault.compare_siblings("reads/metadata.md")
+    result = vault.compare_siblings("reads/notes.md")
 
     assert [pane.frontmatter for pane in result.panes] == ["title: Human", "title: Codex"]
     assert [pane.content for pane in result.panes] == ["# Body", "# Body"]

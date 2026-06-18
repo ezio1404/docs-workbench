@@ -18,15 +18,25 @@ export type WorkspaceRouteContextValue = {
     focusMode: boolean;
     onCloseAll: () => void;
     onCloseTab: (path: string) => void;
+    onCloseTabsToRight: (path: string) => void;
+    onCloseTabsToLeft: (path: string) => void;
+    onCloseOtherTabs: (path: string) => void;
     onOpenTab: (path: string) => void;
+    onPinTab: (path: string) => void;
     onPrefetchTab: (path: string) => void;
     onToggleFocusMode: () => void;
-    pageProps: ComponentProps<typeof ReaderPage>;
+    // scrollRef/onScroll/capped are injected by ReaderRoute from the top-level
+    // context (the reader body owns the scroll region), not by the upstream
+    // pageProps builder.
+    pageProps: Omit<ComponentProps<typeof ReaderPage>, "scrollRef" | "onScroll" | "capped" | "focusMode" | "onToggleFocusMode">;
+    // Path of the provisional preview tab, if any (rendered italic in the strip).
+    previewPath?: string;
     showFirstRun: boolean;
     tabs: DocumentSummary[];
     tabsRef: RefObject<HTMLDivElement | null>;
   };
   readerLayoutFocused: boolean;
+  readerMainCapped: boolean;
   readerScrollRef: RefObject<HTMLElement | null>;
   searchWorkspaceProps: ComponentProps<typeof SearchWorkspace>;
   urlSyncReady: boolean;

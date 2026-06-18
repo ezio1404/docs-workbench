@@ -14,6 +14,7 @@ export function AppShellWorkspaceMain({
   lastHandoff,
   reader,
   readerLayoutFocused,
+  readerMainCapped,
   readerScrollRef,
   searchWorkspaceProps,
   urlSyncReady,
@@ -25,33 +26,46 @@ export function AppShellWorkspaceMain({
     lastHandoff,
     reader,
     readerLayoutFocused,
+    readerMainCapped,
     readerScrollRef,
     searchWorkspaceProps,
     urlSyncReady,
   };
 
+  // Reader owns its own scroll region now: the column is a fixed-header /
+  // scrolling-body / fixed-footer flex stack (see ReaderPage), so `<main>` must
+  // NOT scroll for the reader and the scroll ref/handler move onto the reader
+  // body. Compare/Search/Ask keep `<main>` itself as their scroller.
+  const isReader = activePage === "reader";
   return (
     <main
-      ref={readerScrollRef}
+      ref={isReader ? undefined : readerScrollRef}
       className={cn(
-        "reader-main-scroll min-h-0 overflow-x-hidden p-4",
-        activePage === "ask" ? "overflow-hidden" : "overflow-y-auto",
-        activePage === "reader" && "pt-0",
-        readerLayoutFocused && "lg:mx-auto lg:w-full lg:max-w-5xl",
+        "min-h-0 overflow-x-hidden",
+        // `reader-main-scroll` carries scrollbar styling + `scrollbar-gutter: stable`.
+        // In reader mode `<main>` does not scroll (the inner body does), so applying
+        // it here would reserve a phantom gutter on the right and leave a gap; only
+        // attach it to the pages where `<main>` itself is the scroller.
+        isReader
+          ? "flex flex-col overflow-hidden px-4 pt-0"
+          : cn("reader-main-scroll p-4", activePage === "ask" ? "overflow-hidden" : "overflow-y-auto"),
       )}
-      onScroll={activePage === "reader" ? handleReaderScroll : undefined}
     >
       {activePage === "reader" && (
         <ReaderTabs
           activePath={reader.activePath}
           focusMode={reader.focusMode}
+          previewPath={reader.previewPath}
           tabs={reader.tabs}
           tabsRef={reader.tabsRef}
           onClose={reader.onCloseTab}
           onCloseAll={reader.onCloseAll}
+          onCloseToRight={reader.onCloseTabsToRight}
+          onCloseToLeft={reader.onCloseTabsToLeft}
+          onCloseOthers={reader.onCloseOtherTabs}
           onOpen={reader.onOpenTab}
+          onPin={reader.onPinTab}
           onPrefetch={reader.onPrefetchTab}
-          onToggleFocusMode={reader.onToggleFocusMode}
         />
       )}
       {activePage !== "reader" && <LineageNotice lineage={lastHandoff?.toPage === activePage ? lastHandoff : null} />}
