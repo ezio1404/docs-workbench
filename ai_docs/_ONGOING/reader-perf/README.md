@@ -1,7 +1,15 @@
 # Reader Render & File-Switch Performance — Phase Plan
 
 Date: 2026-06-18
-Status: Drafted; Phase 0 not started
+Status: Phase 0 + Phase 1 DONE (2026-06-18). Gate A = **fetch-bound at the cold tail** →
+**NOT render-bound (measured)** → Phases 2–3 dropped (render near-free: ~0 pre-warmed, DOM
+commit ≤16ms p95; telemetry was Preview-mode-gated, not dead). **Phase 1 landed:** cold
+`/api/read` collapsed from **5 source stats + double path-resolution to 1 stat + 1 resolution**
+(instrumented `os.stat` on source **9 → 3**); 439 API tests green + a new 304-revalidation
+guard. **Remaining:** wall-clock cold-mount p95 re-run (carried forward — needs a genuinely
+cold `/mnt/c`), then the Electron in-process read roadmap (`zennotes-evolution` Phase 5).
+Measurement: `ai_docs/performance/2026-06-18-reader-latency.md`. See `CHECKLIST.md` /
+`CLOSEOUT-HANDOFF.md`.
 Origin: 2026-06-18 latency analysis (this session). Every claim is grounded
 against the files in **Verified anchors** below — re-check a line before acting
 on it.

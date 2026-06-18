@@ -59,6 +59,28 @@ def test_read_response_includes_version_token(tmp_path: Path) -> None:
     assert len(data["version_token"]) == 16
 
 
+def test_read_revalidation_returns_304(tmp_path: Path) -> None:
+    # The cold read builds its ETag from the read's own stat; revalidation must
+    # regenerate the byte-identical ETag or If-None-Match never 304s (the warm
+    # path Phase 0 measured). Guards the single-stat collapse + parallel builder.
+    project = make_project(tmp_path)
+    client = TestClient(main.app)
+    vault_id = scan_project(client, project)
+
+    cold = client.get("/api/read", params={"path": "reads/doc.md", "vault_id": vault_id})
+    assert cold.status_code == 200
+    etag = cold.headers["etag"]
+    assert etag
+
+    revalidate = client.get(
+        "/api/read",
+        params={"path": "reads/doc.md", "vault_id": vault_id},
+        headers={"If-None-Match": etag},
+    )
+    assert revalidate.status_code == 304
+    assert revalidate.headers["etag"] == etag
+
+
 # ── annotation version_token in list result ───────────────────────────────────
 
 def test_annotation_list_includes_version_token(tmp_path: Path) -> None:

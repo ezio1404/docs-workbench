@@ -94,17 +94,21 @@ class VaultConflictError(Exception):
         self.conflict_kind = conflict_kind
 
 
-def compute_version_token(path: Path) -> str:
-    stat = path.stat()
-    suffix = path.suffix.lower()
+def version_token_from_stat(suffix: str, mtime_ns: int, size: int) -> str:
+    suffix = suffix.lower()
     if suffix == ".md":
         parser_name = "markdown"
     elif suffix == ".txt":
         parser_name = "text"
     else:
         parser_name = "default"
-    raw = f"{stat.st_mtime_ns}:{stat.st_size}:{parser_name}:1"
+    raw = f"{mtime_ns}:{size}:{parser_name}:1"
     return hashlib.sha256(raw.encode()).hexdigest()[:16]
+
+
+def compute_version_token(path: Path) -> str:
+    stat = path.stat()
+    return version_token_from_stat(path.suffix, stat.st_mtime_ns, stat.st_size)
 
 
 def source_for(rel_path: str) -> str:
@@ -826,9 +830,11 @@ class Vault:
         stat = path.stat()
         return parse_document_cached(str(path), stat.st_mtime_ns, stat.st_size)
 
-    def document_summary(self, path: Path, parsed: FileParseResult | None = None) -> DocumentSummary:
+    def document_summary(
+        self, path: Path, parsed: FileParseResult | None = None, mtime_ns: int | None = None
+    ) -> DocumentSummary:
         parsed = parsed or self.parse_document(path)
-        return document_summary_for(self.root, path, parsed)
+        return document_summary_for(self.root, path, parsed, mtime_ns)
 
     def asset_summary(self, path: Path) -> AssetSummary:
         return asset_summary_for(self.root, path)
@@ -884,10 +890,18 @@ class Vault:
         get_search_index(self.root)
         return result
 
-    def read(self, rel_path: str) -> ReadResult:
-        path = self.safe_path(rel_path, SUPPORTED_DOC_EXTENSIONS)
-        parsed = self.parse_document(path)
-        summary = self.document_summary(path, parsed)
+    def read(
+        self, rel_path: str, *, source: Path | None = None, stat: os.stat_result | None = None
+    ) -> ReadResult:
+        # One stat for the whole read. Each is a 9p round-trip on the /mnt/c mount,
+        # so thread it into the parse cache key, version token, summary mtime, and
+        # the mtime_ns field instead of re-statting the same file. ``source``/``stat``
+        # let the /api/read route hand in the path it already resolved+validated and
+        # the stat it took for the ETag, so a cold read touches the mount once.
+        path = source if source is not None else self.safe_path(rel_path, SUPPORTED_DOC_EXTENSIONS)
+        st = stat if stat is not None else path.stat()
+        parsed = parse_document_cached(str(path), st.st_mtime_ns, st.st_size)
+        summary = self.document_summary(path, parsed, st.st_mtime_ns)
         return ReadResult(
             path=summary.path,
             source=summary.source,
@@ -902,8 +916,8 @@ class Vault:
             headings=summary.headings,
             line_count=summary.line_count,
             pagination=summary.pagination,
-            version_token=compute_version_token(path),
-            mtime_ns=path.stat().st_mtime_ns,
+            version_token=version_token_from_stat(path.suffix, st.st_mtime_ns, st.st_size),
+            mtime_ns=st.st_mtime_ns,
             metadata=self._document_metadata_bag(rel_path, parsed),
         )
 

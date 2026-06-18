@@ -152,10 +152,10 @@ def set_server_timing(response: Response, name: str, started_at: float) -> None:
     response.headers["Server-Timing"] = f"{name};dur={duration_ms:.2f}"
 
 
-def reader_file_token(label: str, path: Path) -> dict[str, int | str | bool]:
-    try:
-        status = path.stat()
-    except FileNotFoundError:
+def reader_file_token_from_stat(
+    label: str, path: Path, status: os.stat_result | None
+) -> dict[str, int | str | bool]:
+    if status is None:
         return {"label": label, "path": path.as_posix(), "exists": False}
     return {
         "label": label,
@@ -166,9 +166,36 @@ def reader_file_token(label: str, path: Path) -> dict[str, int | str | bool]:
     }
 
 
+def reader_file_token(label: str, path: Path) -> dict[str, int | str | bool]:
+    try:
+        status: os.stat_result | None = path.stat()
+    except FileNotFoundError:
+        status = None
+    return reader_file_token_from_stat(label, path, status)
+
+
+def reader_read_etag(rel_path: str, source: Path, status: os.stat_result | None) -> str:
+    """ETag for /api/read built from an already-taken stat (no extra filesystem
+    hit). Must stay byte-identical to ``reader_resource_etag(..., "read")``, which
+    delegates here — the cold read and the revalidation must agree or the 304
+    path breaks."""
+    payload = {
+        "resource": "read",
+        "path": rel_path,
+        "files": [reader_file_token_from_stat("source", source, status)],
+    }
+    digest = hashlib.sha256(json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8")).hexdigest()
+    return f'"reader-read-{digest}"'
+
+
 def reader_resource_etag(vault: Vault, rel_path: str, resource: str) -> str:
     if resource == "read":
-        files = [reader_file_token("source", vault.document_path(rel_path))]
+        source = vault.document_path(rel_path)
+        try:
+            status: os.stat_result | None = source.stat()
+        except FileNotFoundError:
+            status = None
+        return reader_read_etag(rel_path, source, status)
     elif resource == "annotations":
         files = [
             reader_file_token("source", annotation_document_path(vault, rel_path)),
@@ -645,10 +672,15 @@ def read(
 ) -> ReadResult | Response:
     started_at = time.perf_counter()
     try:
-        etag = reader_resource_etag(vault, path, "read")
+        source = vault.document_path(path)
+        try:
+            status = source.stat()
+        except FileNotFoundError as exc:  # deleted between resolve and stat (TOCTOU)
+            raise VaultError(f"File not found: {path}") from exc
+        etag = reader_read_etag(path, source, status)
         if etag_matches(if_none_match, etag):
             return not_modified_response(etag, "read", started_at)
-        result = vault.read(path)
+        result = vault.read(path, source=source, stat=status)
         set_reader_cache_headers(response, etag)
         set_server_timing(response, "read", started_at)
         try:
