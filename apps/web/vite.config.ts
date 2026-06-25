@@ -7,6 +7,14 @@ const enableHttp2Dev = process.env.WEB_HTTP2 === "1";
 const enableLocalHttps = process.env.WEB_HTTPS === "1" || enableHttp2Dev;
 const disableDevProxy = process.env.WEB_DISABLE_PROXY === "1" || enableHttp2Dev;
 
+// One `/api` proxy target for both the dev server and `vite preview`, so the
+// preview origin reaches the FastAPI backend the same way dev does. The launcher
+// (docs-workbench-preview) exports API_HOST/API_PORT for the API it co-starts.
+const apiProxyTarget =
+  process.env.VITE_API_PROXY_TARGET ||
+  `http://${process.env.API_HOST || "127.0.0.1"}:${process.env.API_PORT || "8787"}`;
+const apiProxy = { "/api": { target: apiProxyTarget, changeOrigin: true } };
+
 export default defineConfig({
   plugins: [
     react(),
@@ -18,15 +26,11 @@ export default defineConfig({
     },
   },
   server: {
-    ...(disableDevProxy
-      ? {}
-      : {
-          proxy: {
-            "/api": {
-              target: "http://127.0.0.1:8787",
-              changeOrigin: true,
-            },
-          },
-        }),
+    ...(disableDevProxy ? {} : { proxy: apiProxy }),
+  },
+  // `vite preview` ignores `server.proxy`; it needs its own block. Without this,
+  // /api/* on the preview origin 404s (the gap BE/DB Phase 1.3 closes).
+  preview: {
+    proxy: apiProxy,
   },
 });

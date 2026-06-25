@@ -3,10 +3,11 @@ import { useCompareUrlOwnership } from "@/features/url-state/useCompareUrlOwners
 import { useWorkspaceRouteContext } from "@/routes/workspaceRouteContext";
 
 export function CompareRoute() {
-  const { comparePageProps, urlSyncReady } = useWorkspaceRouteContext();
+  const ctx = useWorkspaceRouteContext();
   useCompareUrlOwnership({
-    enabled: urlSyncReady,
-    selectedDocs: comparePageProps.selectedDocs,
+    enabled: Boolean(ctx?.urlSyncReady),
+    selectedDocs: ctx?.comparePageProps.selectedDocs ?? [],
   });
-  return <ComparePage {...comparePageProps} />;
+  if (!ctx) return null; // transitioning out of the workspace shell
+  return <ComparePage {...ctx.comparePageProps} />;
 }

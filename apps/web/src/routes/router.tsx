@@ -7,7 +7,7 @@ import {
   redirect,
 } from "@tanstack/react-router";
 
-import { AppProviders } from "@/app/AppProviders";
+import { RootLayout } from "@/app/AppProviders";
 import { getActiveVaultId } from "@/features/persistence/workspaceStorage";
 import { queryClient } from "@/lib/queryClient";
 import { readerRouteLoader, readerRouteLoaderDeps } from "@/routes/readerRouteLoader";
@@ -28,7 +28,7 @@ export type RouterContext = {
 };
 
 const rootRoute = createRootRouteWithContext<RouterContext>()({
-  component: AppProviders,
+  component: RootLayout,
   validateSearch: validateCompactRouteSearch,
 });
 
@@ -75,12 +75,31 @@ const askRoute = createRoute({
   component: lazyRouteComponent(() => import("@/routes/AskRoute"), "AskRoute"),
 });
 
+// Standalone operational routes (FE Phase 7): full-page utility views. RootLayout
+// branches by pathname so these render bare (no workspace chrome / providers)
+// while the content routes above render inside the AppShell workspace shell.
+const indexingRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "indexing",
+  validateSearch: validateCompactRouteSearch,
+  component: lazyRouteComponent(() => import("@/routes/IndexingRoute"), "IndexingRoute"),
+});
+
+const documentRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "documents/$documentId",
+  validateSearch: validateCompactRouteSearch,
+  component: lazyRouteComponent(() => import("@/routes/DocumentRoute"), "DocumentRoute"),
+});
+
 const routeTree = rootRoute.addChildren([
   indexRoute,
   readerRoute,
   searchRoute,
   compareRoute,
   askRoute,
+  indexingRoute,
+  documentRoute,
 ]);
 
 export const router = createRouter({

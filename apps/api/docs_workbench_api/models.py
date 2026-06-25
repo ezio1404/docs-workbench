@@ -142,6 +142,37 @@ class ReadResult(BaseModel):
     metadata: list[MetadataField] = Field(default_factory=list)
 
 
+class DocumentDetail(BaseModel):
+    """Route read model for ``/documents/$id`` (BE/DB Phase 1.1).
+
+    Stable ``id`` + identity + version token over the existing scan/read data.
+    No optimistic mutation guard yet — ``version_token`` is informational here.
+    """
+
+    id: str
+    vault_id: str
+    version_token: str = ""
+    size: int = 0
+    summary: DocumentSummary
+
+
+class IndexingStatus(BaseModel):
+    """Read model for the ``/indexing`` status page (BE/DB Phase 1.2).
+
+    A read-only snapshot of the durable Search-4 index vs the current scan: no
+    extraction jobs, no rebuild. ``stale`` means the scan-tracked content no
+    longer matches what's indexed (a build would change it).
+    """
+
+    durable: bool
+    indexed_count: int = 0
+    document_count: int = 0
+    stale: bool = False
+    last_built_at: str | None = None
+    fingerprint: str = ""
+    schema_version: int = 0
+
+
 class MetadataResult(BaseModel):
     path: str
     fields: list[MetadataField] = Field(default_factory=list)

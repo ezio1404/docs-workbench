@@ -1,3 +1,5 @@
+import { useNavigate } from "@tanstack/react-router";
+
 import type { CommandPaletteItem } from "@/components/CommandPalette";
 import type { CompareInteractions } from "@/features/compare/useCompareInteractions";
 import type { MarkNavigation } from "@/features/marks/useMarkNavigation";
@@ -11,7 +13,7 @@ import { useVault } from "@/features/vault/VaultProvider";
 import type { HandleScan } from "@/features/vault/useScanRestore";
 import type { VaultActions } from "@/features/vault/useVaultActions";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
-import type { DocumentSummary } from "@/lib/api";
+import { getDocumentByPath, type DocumentSummary } from "@/lib/api";
 import { isEditablePath, isViewOnlyDocument } from "@/lib/workbench";
 
 export type UseCommandItemsBindings = {
@@ -52,6 +54,7 @@ export function useCommandItems(bindings: UseCommandItemsBindings): CommandPalet
   const { openSettings } = useSettings();
   const { pathInput, scanResult, scanStatus, vaultId } = useVault();
   const { activatePage } = useWorkspace();
+  const navigate = useNavigate();
   const headerFolderTarget = (scanResult?.root || pathInput).trim();
 
   return [
@@ -84,6 +87,24 @@ export function useCommandItems(bindings: UseCommandItemsBindings): CommandPalet
         : "Open a file or compare result first",
       disabled: !ai.aiReady,
       run: () => activatePage("ask"),
+    },
+    {
+      id: "open-indexing",
+      label: "Open Indexing status",
+      detail: vaultId ? "Search-4 index health" : "Scan a vault first",
+      disabled: !vaultId,
+      run: () => void navigate({ to: "/indexing" }),
+    },
+    {
+      id: "open-document-details",
+      label: "Open document details",
+      detail: activeDocument?.path || "No reader file selected",
+      disabled: !activeDocument || !vaultId,
+      run: async () => {
+        if (!activeDocument || !vaultId) return;
+        const detail = await getDocumentByPath(vaultId, activeDocument.path);
+        void navigate({ to: "/documents/$documentId", params: { documentId: detail.id } });
+      },
     },
     {
       id: "edit-in-workbench",

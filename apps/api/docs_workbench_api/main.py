@@ -15,8 +15,8 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 
-from .ai_agents import AgentRun, AgentStreamEvent, list_agents, run_agent, stream_agent
-from .ai_agents import token_usage_dict
+from .agents import AgentRun, AgentStreamEvent, list_agents, run_agent, stream_agent
+from .agents import token_usage_dict
 from .ai_context import build_context_pack
 from .ai_memory import append_memory_turn, memory_path_for, read_memory, should_save_memory, source_document as memory_source_document
 from .ai_sessions import append_session_turn, create_session, list_sessions, read_session
@@ -51,11 +51,13 @@ from .models import (
     FolderPickRequest,
     FolderPickResult,
     BacklinkResult,
+    DocumentDetail,
     DocumentLinksResult,
     FacetKey,
     FacetListResult,
     FrontmatterFieldValuesResult,
     FrontmatterValueCount,
+    IndexingStatus,
     MetadataResult,
     LinkResolveResult,
     HtmlStylesheetAsset,
@@ -97,7 +99,7 @@ from .path_registry import PathRegistry
 from .bundle import build_bundle_html, build_bundle_zip
 from .vault_log import emit as log_emit, read_log
 from .file_ops import WriteConflictError, copy_file, create_directory, delete_file, move_file, read_text_file, write_file
-from .search_index import index_single_file, remove_file_from_index
+from .search_index import index_single_file, index_status, remove_file_from_index
 from .rg_search import RgUnavailable, rg_available, rg_search
 from .git_history import git_blame, git_log, is_git_repo
 from .recents import RECENTS_MAX, add_pin, read_pins, read_recents, record_recent, remove_pin
@@ -110,7 +112,13 @@ from .vault import (
     normalize_input_path,
     scan_fingerprint,
 )
-from .vault_tokens import ensure_token_secret, vault_from_id, vault_id_for
+from .vault_tokens import (
+    document_from_id,
+    document_id_for,
+    ensure_token_secret,
+    vault_from_id,
+    vault_id_for,
+)
 
 
 DEFAULT_CORS_ORIGINS = [
@@ -391,6 +399,38 @@ def metadata(vault: VaultDep, path: str = Query(..., min_length=1)) -> MetadataR
         raise vault_error(exc) from exc
 
 
+def build_document_detail(vault: Vault, vault_id: str, rel_path: str) -> DocumentDetail:
+    summary, version_token, size = vault.document_detail(rel_path)
+    return DocumentDetail(
+        id=document_id_for(vault_id, rel_path),
+        vault_id=vault_id,
+        version_token=version_token,
+        size=size,
+        summary=summary,
+    )
+
+
+@app.get("/api/documents", response_model=DocumentDetail)
+def document_by_path(vault: VaultDep, path: str = Query(..., min_length=1)) -> DocumentDetail:
+    """Document detail by path; returns the stable ``id`` so the FE can mint
+    ``/documents/$id`` links from a scan list it already holds."""
+    try:
+        return build_document_detail(vault, vault_id_for(vault.root), path)
+    except VaultError as exc:
+        raise vault_error(exc) from exc
+
+
+@app.get("/api/documents/{document_id}", response_model=DocumentDetail)
+def document_by_id(document_id: str) -> DocumentDetail:
+    """Document detail by stable id (self-contained: the id carries the signed
+    vault identity, so this route takes no ``vault_id`` query param)."""
+    try:
+        vault, vault_id, rel_path = document_from_id(document_id)
+        return build_document_detail(vault, vault_id, rel_path)
+    except VaultError as exc:
+        raise vault_error(exc) from exc
+
+
 @app.get("/api/backlinks", response_model=BacklinkResult)
 def backlinks(
     vault: VaultDep,
@@ -650,15 +690,36 @@ def tree(vault: VaultDep) -> ScanResult:
         raise vault_error(exc) from exc
 
 
+def vault_fingerprint_digest(root: str) -> tuple[str, list[dict[str, object]]]:
+    """One fingerprint formula shared by /api/fingerprint and /api/indexing so
+    the two endpoints report the same `fingerprint` string for the same state."""
+    files: list[dict[str, object]] = [
+        {"path": path, "mtime_ns": mtime_ns, "size": size}
+        for path, mtime_ns, size in reader_resource_fingerprint(root)
+    ]
+    digest = hashlib.sha256(
+        json.dumps(files, separators=(",", ":"), sort_keys=True).encode("utf-8")
+    ).hexdigest()
+    return digest, files
+
+
 @app.get("/api/fingerprint", response_model=VaultFingerprintResult)
 def fingerprint(vault: VaultDep) -> VaultFingerprintResult:
     try:
-        files = [
-            {"path": path, "mtime_ns": mtime_ns, "size": size}
-            for path, mtime_ns, size in reader_resource_fingerprint(str(vault.root))
-        ]
-        digest = hashlib.sha256(json.dumps(files, separators=(",", ":"), sort_keys=True).encode("utf-8")).hexdigest()
+        digest, files = vault_fingerprint_digest(str(vault.root))
         return VaultFingerprintResult(fingerprint=digest, files=files)
+    except VaultError as exc:
+        raise vault_error(exc) from exc
+
+
+@app.get("/api/indexing", response_model=IndexingStatus)
+def indexing(vault: VaultDep) -> IndexingStatus:
+    """Read-only Search-4 index status for the `/indexing` page (Phase 1.2).
+    No extraction jobs, no rebuild — reports healthy / missing / stale."""
+    try:
+        status = index_status(vault.root)
+        digest, _ = vault_fingerprint_digest(str(vault.root))
+        return status.model_copy(update={"fingerprint": digest})
     except VaultError as exc:
         raise vault_error(exc) from exc
 

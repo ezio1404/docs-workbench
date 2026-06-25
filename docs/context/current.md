@@ -5,7 +5,7 @@
 - Current AI documentation workflow source of truth is
   `docs/3-dev/ai-documentation-policy.md`.
 - Shared agent procedure is
-  `.agent/skills/ai-documentation-policy/SKILL.md`.
+  `.agents/skills/ai-documentation-policy/SKILL.md`.
 - Use Hybrid Lightweight Closeout as the default workflow: one compact
   `ai_docs/closeouts/YYYY-MM-DD-short-title.md` note for every meaningful
   AI/dev session.
@@ -17,17 +17,14 @@
 - Keep `docs/context/current.md` short and current. Update it only when current
   focus, architecture, workflow, known issues, verification state, or source of
   truth changes.
-- **Active track (2026-06-13): ZenNotes visual parity.** Source of truth:
-  `ai_docs/_ONGOING/zennotes-polish/MASTER-PLAN.md` (one big plan, **3 / 8**).
-  Closes the visual "polish" gap: Family × Mode × Variant theme system (GitHub
-  first), real syntax highlighting, a Settings → Appearance home, a
-  large-resolution scaling fix, and denser chrome — read-only semantics
-  untouched. Phase 0 closed (owner ratified the 5 defaults; PRD/AC + ADR-007/008
-  written). Phase 1 closed and verified in-browser at 1280/2560/3840px (76ch
-  measure cap, no overflow; `playwright/phase-1-layout/`). Phase 2 (theme token
-  architecture) closed and verified: GitHub Light/Dark/Dark-Dimmed + Warm via
-  `data-theme`/`data-variant`, user-level persistence, `dark` boolean retired
-  (`playwright/phase-2-theme/`). Next: Phase 3 (highlight.js). Ledger In Progress.
+- **ZenNotes visual parity — COMPLETE (closed 2026-06-14).** Source of truth:
+  `ai_docs/_ONGOING/zennotes-polish/MASTER-PLAN.md` (**8 / 8** done, verified
+  in-browser). Closed the visual "polish" gap: Family × Mode × Variant theme
+  system (GitHub + Warm + 6 more families in Phase 7), real syntax highlighting
+  (highlight.js wired in `apps/web/src/lib/markdown/index.ts`, themed `.hljs-*`
+  CSS vars), Settings → Appearance home, large-resolution scaling fix, and denser
+  chrome — read-only semantics untouched. ADR-007/008 cover the theme + syntax
+  decisions. Nothing parked.
 - Local frontend dev defaults to `http://127.0.0.1:5173`. Set `WEB_HTTPS=1`
   with `./docs-workbench-run` or `pnpm --dir apps/web run dev:https` for a
   trusted mkcert-backed HTTPS frontend behind Vite's `/api` proxy. Use
@@ -243,13 +240,13 @@
   JS caller of `/api/read`, `/api/files/content`, or `/api/files/write` must do
   the same or optimistic-concurrency saves will spuriously 409.
 - Start with `AGENTS.md`.
-- Read `.agent/specs/SPEC.md` for the docs map.
+- Read `.agents/specs/SPEC.md` for the docs map.
 - Current performance source of truth is
   `ai_docs/performance/2026-05-16-reader-performance-integrated-strategy.md`.
 - Current AI documentation policy is
   `docs/3-dev/ai-documentation-policy.md`.
 - Shared AI documentation skill is
-  `.agent/skills/ai-documentation-policy/SKILL.md`.
+  `.agents/skills/ai-documentation-policy/SKILL.md`.
 - Default AI/dev session closeouts go in `ai_docs/closeouts/`.
 - Durable discussion guidance goes in `ai_docs/discussions/`.
 - Latest active-focus closeout is

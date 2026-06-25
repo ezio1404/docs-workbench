@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from hashlib import sha256
 from pathlib import Path
 
-from .ai_agents import clean_agent_output
+from .agents import clean_agent_output
 from .agent_labels import agent_label
 from .models import AIMemoryAppendResult, AIMemoryReadResult
 from .vault import AIREAD_DIR, Vault, VaultError

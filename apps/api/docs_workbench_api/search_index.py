@@ -3,11 +3,12 @@ from __future__ import annotations
 import sqlite3
 import threading
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from .file_parsers import TEXT_DOC_EXTENSIONS
-from .models import SearchMatch, SearchResultPage
+from .models import IndexingStatus, SearchMatch, SearchResultPage
 from .vault import (
     document_summary_for,
     nearest_heading,
@@ -192,11 +193,7 @@ def _update_index(root: Path, con: sqlite3.Connection) -> None:
         for row in con.execute("SELECT rel_path, mtime_ns, size FROM documents WHERE pinned = 0").fetchall()
     }
 
-    current: dict[str, tuple[int, int]] = {
-        rel_path: (mtime_ns, size)
-        for rel_path, mtime_ns, size in scan_fingerprint(root)
-        if (root / rel_path).suffix.lower() in TEXT_DOC_EXTENSIONS
-    }
+    current = _current_text_docs(root)
 
     removed = set(existing) - set(current)
     for rel_path in removed:
@@ -371,6 +368,75 @@ def remove_file_from_index(root: Path, rel_path: str) -> bool:
         return False
     finally:
         con.close()
+
+
+def _current_text_docs(root: Path) -> dict[str, tuple[int, int]]:
+    return {
+        rel_path: (mtime_ns, size)
+        for rel_path, mtime_ns, size in scan_fingerprint(root)
+        if (root / rel_path).suffix.lower() in TEXT_DOC_EXTENSIONS
+    }
+
+
+def index_status(root: Path) -> IndexingStatus:
+    """Read-only snapshot of the durable Search-4 index (Phase 1.2).
+
+    Does NOT open via ``_open_db`` (which rebuilds the schema on a version
+    mismatch) and does NOT call ``_update_index`` — it must not mutate or rebuild
+    the index. Reports what's on disk vs the current scan so ``/indexing`` can
+    show healthy / missing / stale without side effects.
+    """
+    current = _current_text_docs(root)
+    db_path = _db_path(root)
+    if not db_path.exists():
+        return IndexingStatus(
+            durable=False,
+            indexed_count=0,
+            document_count=len(current),
+            stale=len(current) > 0,  # files exist but nothing is indexed yet
+            schema_version=SCHEMA_VERSION,
+        )
+
+    built_at = _iso_from_ns(db_path.stat().st_mtime_ns)
+    try:
+        con = sqlite3.connect(str(db_path), check_same_thread=False)
+        try:
+            version = con.execute("PRAGMA user_version").fetchone()[0]
+            if version != SCHEMA_VERSION:
+                # stale schema; a search would rebuild it. Don't read possibly
+                # divergent tables and don't rebuild here.
+                return IndexingStatus(
+                    durable=True, indexed_count=0, document_count=len(current),
+                    stale=True, last_built_at=built_at, schema_version=SCHEMA_VERSION,
+                )
+            indexed_count = int(con.execute("SELECT COUNT(*) FROM documents").fetchone()[0])
+            indexed_scan = {
+                row[0]: (row[1], row[2])
+                for row in con.execute(
+                    "SELECT rel_path, mtime_ns, size FROM documents WHERE pinned = 0"
+                ).fetchall()
+            }
+        finally:
+            con.close()
+    except sqlite3.Error:
+        # corrupt/unreadable index file → present but needs a rebuild
+        return IndexingStatus(
+            durable=True, indexed_count=0, document_count=len(current),
+            stale=True, last_built_at=built_at, schema_version=SCHEMA_VERSION,
+        )
+
+    return IndexingStatus(
+        durable=True,
+        indexed_count=indexed_count,
+        document_count=len(current),
+        stale=indexed_scan != current,
+        last_built_at=built_at,
+        schema_version=SCHEMA_VERSION,
+    )
+
+
+def _iso_from_ns(mtime_ns: int) -> str:
+    return datetime.fromtimestamp(mtime_ns / 1_000_000_000, tz=timezone.utc).isoformat()
 
 
 def get_search_index(root: Path) -> SearchIndex:

@@ -140,3 +140,35 @@ def vault_from_id(vault_id: str) -> Vault:
     if data.get("version") != TOKEN_VERSION or not isinstance(data.get("root"), str):
         raise VaultError("Unsupported vault_id")
     return vault_for_signed_root(data["root"])
+
+
+def document_id_for(vault_id: str, rel_path: str) -> str:
+    """Stable, route-safe id for a document = (signed vault_id, rel_path).
+
+    No new signature: the embedded vault_id is already HMAC-signed, so the vault
+    root can't be forged, and ``Vault.safe_path`` rejects any path that escapes
+    the vault. The id is therefore base64url(JSON) with no secret of its own.
+    """
+    payload = json.dumps({"v": vault_id, "p": rel_path}, separators=(",", ":"))
+    return b64encode(payload.encode("utf-8"))
+
+
+def document_from_id(document_id: str) -> tuple[Vault, str, str]:
+    """Decode a document id back to ``(vault, vault_id, rel_path)``.
+
+    Raises ``VaultError`` on a malformed id or a forged/invalid vault_id. The
+    returned ``rel_path`` is still untrusted — the caller must run it through
+    ``Vault.safe_path``/``document_path`` (which it does to fetch the file).
+    """
+    clean = (document_id or "").strip()
+    if not clean:
+        raise VaultError("A valid document id is required")
+    try:
+        data = json.loads(b64decode(clean).decode("utf-8"))
+    except (ValueError, json.JSONDecodeError) as exc:
+        raise VaultError("Invalid document id") from exc
+    vault_id = data.get("v") if isinstance(data, dict) else None
+    rel_path = data.get("p") if isinstance(data, dict) else None
+    if not isinstance(vault_id, str) or not isinstance(rel_path, str) or not rel_path.strip():
+        raise VaultError("Invalid document id")
+    return vault_from_id(vault_id), vault_id, rel_path

@@ -7,6 +7,6 @@
     "lint": "UV_CACHE_DIR=../../.uv-cache uv run python -m py_compile docs_workbench_api/*.py",
     "test": "UV_CACHE_DIR=../../.uv-cache uv run pytest tests",
     "build": "mkdir -p .turbo && UV_CACHE_DIR=../../.uv-cache uv run python -m py_compile docs_workbench_api/*.py && touch .turbo/build",
-    "smoke": "UV_CACHE_DIR=../../.uv-cache uv run python -c \"from docs_workbench_api.main import app; print(app.title)\""
+    "smoke": "UV_CACHE_DIR=../../.uv-cache uv run python -c \"from docs_workbench_api.main import app; paths={r.path for r in app.routes}; assert '/api/health' in paths and '/api/ready' in paths, 'health/readiness probes missing'; print(app.title, '- /api/health + /api/ready registered')\""
   }
 }

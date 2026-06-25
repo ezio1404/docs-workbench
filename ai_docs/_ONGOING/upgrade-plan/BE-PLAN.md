@@ -5,6 +5,10 @@ Status: planning artifact. No code change implied. Synthesis of cgp_6 (RAG path)
 Current execution note (2026-05-21): start from
 `BE-DB-FOUNDATION-PLAN.md` before implementing this broader feature pack. New
 product features remain separate phases after the BE/DB foundation gates pass.
+The foundation boundary is fixed by
+[`ADR-011 — Backend / DB Foundation Boundary`](../../../docs/2-architecture/adr/011-backend-foundation-boundary.md)
+(local-first SQLite default; Postgres/worker tiers optional; version-token +
+citation contracts parser-independent).
 
 ## 1. Goals and non-goals
 

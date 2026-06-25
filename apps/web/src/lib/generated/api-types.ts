@@ -123,6 +123,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Document By Path
+         * @description Document detail by path; returns the stable ``id`` so the FE can mint
+         *     ``/documents/$id`` links from a scan list it already holds.
+         */
+        get: operations["document_by_path_api_documents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documents/{document_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Document By Id
+         * @description Document detail by stable id (self-contained: the id carries the signed
+         *     vault identity, so this route takes no ``vault_id`` query param).
+         */
+        get: operations["document_by_id_api_documents__document_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/backlinks": {
         parameters: {
             query?: never;
@@ -461,6 +503,27 @@ export interface paths {
         };
         /** Fingerprint */
         get: operations["fingerprint_api_fingerprint_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/indexing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Indexing
+         * @description Read-only Search-4 index status for the `/indexing` page (Phase 1.2).
+         *     No extraction jobs, no rebuild — reports healthy / missing / stale.
+         */
+        get: operations["indexing_api_indexing_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1511,6 +1574,30 @@ export interface components {
              */
             truncated: boolean;
         };
+        /**
+         * DocumentDetail
+         * @description Route read model for ``/documents/$id`` (BE/DB Phase 1.1).
+         *
+         *     Stable ``id`` + identity + version token over the existing scan/read data.
+         *     No optimistic mutation guard yet — ``version_token`` is informational here.
+         */
+        DocumentDetail: {
+            /** Id */
+            id: string;
+            /** Vault Id */
+            vault_id: string;
+            /**
+             * Version Token
+             * @default
+             */
+            version_token: string;
+            /**
+             * Size
+             * @default 0
+             */
+            size: number;
+            summary: components["schemas"]["DocumentSummary"];
+        };
         /** DocumentLinksResult */
         DocumentLinksResult: {
             /** Path */
@@ -1788,6 +1875,45 @@ export interface components {
             path: string;
             /** Stylesheets */
             stylesheets: components["schemas"]["HtmlStylesheetAsset"][];
+        };
+        /**
+         * IndexingStatus
+         * @description Read model for the ``/indexing`` status page (BE/DB Phase 1.2).
+         *
+         *     A read-only snapshot of the durable Search-4 index vs the current scan: no
+         *     extraction jobs, no rebuild. ``stale`` means the scan-tracked content no
+         *     longer matches what's indexed (a build would change it).
+         */
+        IndexingStatus: {
+            /** Durable */
+            durable: boolean;
+            /**
+             * Indexed Count
+             * @default 0
+             */
+            indexed_count: number;
+            /**
+             * Document Count
+             * @default 0
+             */
+            document_count: number;
+            /**
+             * Stale
+             * @default false
+             */
+            stale: boolean;
+            /** Last Built At */
+            last_built_at?: string | null;
+            /**
+             * Fingerprint
+             * @default
+             */
+            fingerprint: string;
+            /**
+             * Schema Version
+             * @default 0
+             */
+            schema_version: number;
         };
         /** LinkResolveResult */
         LinkResolveResult: {
@@ -2267,6 +2393,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MetadataResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    document_by_path_api_documents_get: {
+        parameters: {
+            query: {
+                path: string;
+                vault_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    document_by_id_api_documents__document_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentDetail"];
                 };
             };
             /** @description Validation Error */
@@ -3014,6 +3203,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VaultFingerprintResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    indexing_api_indexing_get: {
+        parameters: {
+            query: {
+                vault_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndexingStatus"];
                 };
             };
             /** @description Validation Error */

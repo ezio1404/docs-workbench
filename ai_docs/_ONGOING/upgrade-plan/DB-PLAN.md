@@ -5,7 +5,10 @@ Status: planning artifact. No schema change implied. Synthesis of cgp_5 (data-mo
 Current execution note (2026-05-21): start from
 `BE-DB-FOUNDATION-PLAN.md` before implementing the broader schema roadmap. New
 product features and optional database tiers remain separate phases after the
-foundation gates pass.
+foundation gates pass. The default-vs-optional boundary (SQLite default,
+Postgres + pgvector as an optional read-only mirror, never the source of truth)
+is fixed by
+[`ADR-011 — Backend / DB Foundation Boundary`](../../../docs/2-architecture/adr/011-backend-foundation-boundary.md).
 
 ## 1. Goals and non-goals
 

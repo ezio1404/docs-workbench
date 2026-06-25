@@ -4,12 +4,14 @@ import { useReaderUrlOwnership } from "@/features/url-state/useReaderUrlOwnershi
 import { useWorkspaceRouteContext } from "@/routes/workspaceRouteContext";
 
 export function ReaderRoute() {
-  const { reader, urlSyncReady, readerScrollRef, handleReaderScroll, readerMainCapped } = useWorkspaceRouteContext();
+  const ctx = useWorkspaceRouteContext();
   useReaderUrlOwnership({
-    activeSearchHighlight: reader.pageProps.activeSearchHighlight,
-    activePath: reader.activePath,
-    enabled: urlSyncReady,
+    activeSearchHighlight: ctx?.reader.pageProps.activeSearchHighlight ?? null,
+    activePath: ctx?.reader.activePath,
+    enabled: Boolean(ctx?.urlSyncReady),
   });
+  if (!ctx) return null; // transitioning out of the workspace shell
+  const { reader, readerScrollRef, handleReaderScroll, readerMainCapped } = ctx;
   return reader.showFirstRun ? (
     <FirstRunState {...reader.firstRunProps} />
   ) : (

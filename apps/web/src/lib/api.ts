@@ -21,6 +21,8 @@ export type PathEntry = Schema["PathEntry"];
 export type PathRegistryResult = Schema["PathRegistryResult"];
 export type ReadResult = Schema["ReadResult"];
 export type MetadataField = Schema["MetadataField"];
+export type DocumentDetail = Schema["DocumentDetail"];
+export type IndexingStatus = Schema["IndexingStatus"];
 export type SearchHighlight = Schema["SearchHighlight"];
 export type SearchMatch = Omit<Schema["SearchMatch"], "highlights"> & { highlights: SearchHighlight[] };
 export type SearchResultPage = Omit<Schema["SearchResultPage"], "items"> & { items: SearchMatch[] };
@@ -253,6 +255,30 @@ export async function writeFileContent(
 
 export function getVaultFingerprint(vaultId: string) {
   return openApiJson("get", "/api/fingerprint", { query: { vault_id: vaultId } }) as Promise<VaultFingerprintResult>;
+}
+
+// Operational read models (BE/DB Phase 1.1 / 1.2).
+export function getIndexingStatus(vaultId: string, init?: Pick<RequestInit, "signal">) {
+  return openApiJson("get", "/api/indexing", {
+    query: { vault_id: vaultId },
+    signal: requestSignal(init),
+  }) as Promise<IndexingStatus>;
+}
+
+export function getDocumentDetailById(documentId: string, init?: Pick<RequestInit, "signal">) {
+  return openApiJson("get", "/api/documents/{document_id}", {
+    pathParams: { document_id: documentId },
+    signal: requestSignal(init),
+  }) as Promise<DocumentDetail>;
+}
+
+// Detail by (vault, path) — also returns the stable id, so callers can mint a
+// /documents/$id link from a path they already hold (the server owns id encoding).
+export function getDocumentByPath(vaultId: string, path: string, init?: Pick<RequestInit, "signal">) {
+  return openApiJson("get", "/api/documents", {
+    query: { path, vault_id: vaultId },
+    signal: requestSignal(init),
+  }) as Promise<DocumentDetail>;
 }
 
 export function assetUrl(vaultId: string, path: string) {

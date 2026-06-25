@@ -33,6 +33,12 @@ smoke:
   @if [ -f package.json ]; then pnpm run smoke --if-present; fi
   @if [ -f src/template_contract.py ]; then python -c 'from src.template_contract import project_contract; contract = project_contract(); assert contract["status"] == "template"; print("smoke ok")'; else echo "No Python smoke target found."; fi
 
+# Preview-origin API smoke (BE/DB Phase 1.3): scan/read/search/indexing against a
+# running origin. Start it with `./docs-workbench-preview` (co-starts the API and
+# health-gates it), then run this in another shell. Override BASE_URL / VAULT_PATH.
+preview-smoke:
+  python3 tools/preview-api-smoke.py
+
 # Run the desktop shell in dev (Phase 5, Stage A). Starts the Vite dev server,
 # then launches Electron, which spawns the API on a free port and gates the
 # window on /api/health, killing the backend on quit. The browser flow is

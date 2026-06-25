@@ -74,14 +74,20 @@ Production-like web preview:
 ./docs-workbench-preview
 ```
 
-This builds `apps/web` and then runs:
+This co-starts the FastAPI backend (so it now needs `uv` as well as `pnpm`),
+health-gates it on `/api/health`, builds `apps/web`, and then runs:
 
 ```bash
 pnpm --dir apps/web exec vite preview --host 127.0.0.1 --port 4173
 ```
 
-The preview host and port can be overridden with `WEB_HOST` and
-`WEB_PREVIEW_PORT`.
+Vite's `preview.proxy` forwards `/api/*` on the preview origin to that backend,
+so scan/read/search work without starting the API separately. The API is killed
+when the launcher exits. The preview host and port can be overridden with
+`WEB_HOST` and `WEB_PREVIEW_PORT` (API with `API_HOST` / `API_PORT`).
+
+To smoke the preview origin end-to-end (in a second shell, while the launcher
+runs): `just preview-smoke` (drives health/ready + scan/read/search/indexing).
 
 Optional local AI CLI command overrides:
 

@@ -28,6 +28,7 @@ Write one when you:
 | [008](./008-syntax-highlighting-highlightjs.md) | Syntax Highlighting via highlight.js in markdown-it + CM6 | Proposed | 2026-06-13 |
 | [009](./009-open-metadata-model-typed-lenses.md) | Open, Provenance-Tagged Metadata Model with Typed Lenses | Proposed | 2026-06-14 |
 | [010](./010-unified-reader-editor-workspace.md) | Unified Reader/Editor Workspace (CodeMirror 6 in place) | Accepted | 2026-06-15 |
+| [011](./011-backend-foundation-boundary.md) | Backend / DB Foundation Boundary | Accepted | 2026-06-19 |
 
 ## Statuses
 

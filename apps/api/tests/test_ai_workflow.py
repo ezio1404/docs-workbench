@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 
 from apps.api.docs_workbench_api import main
 from apps.api.docs_workbench_api import ai_sessions
-from apps.api.docs_workbench_api.ai_agents import configured_agents, stream_agent
+from apps.api.docs_workbench_api.agents import configured_agents, stream_agent
 from apps.api.docs_workbench_api.ai_context import build_context_pack
 from apps.api.docs_workbench_api.ai_memory import append_memory_turn, read_memory
 from apps.api.docs_workbench_api.ai_sessions import append_session_turn, create_session, list_sessions, read_session

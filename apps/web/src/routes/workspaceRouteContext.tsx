@@ -54,10 +54,11 @@ export function WorkspaceRouteContextProvider({
   return <WorkspaceRouteContext.Provider value={value}>{children}</WorkspaceRouteContext.Provider>;
 }
 
-export function useWorkspaceRouteContext() {
-  const context = useContext(WorkspaceRouteContext);
-  if (!context) {
-    throw new Error("Workspace route context is only available inside AppShellWorkspaceMain");
-  }
-  return context;
+// Returns null when rendered outside AppShellWorkspaceMain. This happens for one
+// frame during a workspace→standalone navigation: the router keeps the leaving
+// workspace route mounted while the next (lazy) route loads, but RootLayout has
+// already swapped to the bare branch and dropped this provider. The workspace
+// route components guard on null and render nothing in that window.
+export function useWorkspaceRouteContext(): WorkspaceRouteContextValue | null {
+  return useContext(WorkspaceRouteContext);
 }

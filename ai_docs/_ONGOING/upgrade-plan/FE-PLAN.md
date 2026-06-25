@@ -304,7 +304,36 @@ ownership.
 
 ### Phase 7 — Operational routes and dashboards
 
-Once the route shape and Query layer are in, these become cheap additions and pair with the BE plan.
+**Status note, 2026-06-19 — foundation-aligned first slice shipped.** The two
+routes now exist as the *foundation* versions backed by BE/DB Phase 1 read models
+(not the extraction/citation versions below, which stay gated on BE A-5 / B):
+
+- `/indexing` — read-only Search-4 status page (`GET /api/indexing`):
+  durable/indexed/stale/last-built/fingerprint. No SSE job dashboard yet (needs
+  BE A-5).
+- `/documents/$documentId` — document metadata view (`GET /api/documents/{id}`):
+  title/path/renderer/size/version-token/headings. No versions/chunks/citation
+  debug yet (needs BE B + DB chunk tables).
+
+**Architecture (owner-directed — separation of concerns, scalability, perf):**
+both render as **standalone pages without the AppShell chrome**, code-split into
+their own chunks (`IndexingRoute-*.js`, `DocumentRoute-*.js`). The workspace
+provider stack stays **always mounted** (`WorkspaceLayout` under `RootLayout`); a
+`WorkspaceChrome` component *below* the providers branches by pathname — standalone
+paths render a bare `<Outlet/>`, everything else renders `AppShell`. So ops pages
+skip the heavy part (the tree + reader render) but the cheap context providers stay
+up. Why always-mounted, not branched at the provider level: branching providers by
+pathname tears them down for one frame while the leaving workspace route still
+renders, crashing its `useMarks`/`useReader`/`useWorkspaceRouteContext` calls — the
+workspace route components now also guard on a null route-context for that window.
+No change to the `WorkspacePage` union or its chrome sites. Reachable via a
+command-palette entry ("Open Indexing status"). Verified in-browser at 1280×900
+(`apps/web/playwright/phase-7-*.png`), incl. reader↔indexing round-trips with no
+console errors. **Follow-on:** a layout route would let the providers themselves be
+scoped per-route (the full separation), but it folds the layout id into TanStack's
+typed route ids — deferred as its own slice.
+
+The full dashboards remain as written, gated on the BE feature lanes:
 
 1. `/indexing` — extraction job dashboard. Subscribes to `GET /api/jobs/{id}/events` via SSE (BE Phase A-5). Renders queued/running/done/failed with retry affordance. Uses the same reducer envelope as `AIChatProvider` (BE Phase F-23) so we do not invent a second event shape.
 2. `/documents/$documentId` — metadata + versions + chunks debug view. Backed by BE Phase B citation API and DB Phase 1/2.

@@ -921,6 +921,21 @@ class Vault:
             metadata=self._document_metadata_bag(rel_path, parsed),
         )
 
+    def document_detail(self, rel_path: str) -> tuple[DocumentSummary, str, int]:
+        """Summary + version token + size for the route read model (Phase 1.1).
+
+        One stat, reused for the version token, summary mtime, and size. The
+        caller assembles the stable id/vault_id around this.
+        """
+        path = self.document_path(rel_path)
+        try:
+            st = path.stat()
+        except FileNotFoundError as exc:  # deleted between resolve and stat (TOCTOU)
+            raise VaultError(f"File not found: {rel_path}") from exc
+        summary = self.document_summary(path, mtime_ns=st.st_mtime_ns)
+        version_token = version_token_from_stat(path.suffix, st.st_mtime_ns, st.st_size)
+        return summary, version_token, st.st_size
+
     def document_metadata(self, rel_path: str) -> list[MetadataField]:
         path = self.safe_path(rel_path, SUPPORTED_DOC_EXTENSIONS)
         parsed = self.parse_document(path)

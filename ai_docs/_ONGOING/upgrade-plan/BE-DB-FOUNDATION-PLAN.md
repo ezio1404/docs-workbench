@@ -87,6 +87,12 @@ Acceptance:
 
 ### P0.3 Architecture decision
 
+Status: **Done 2026-06-19.** ADR
+[`ADR-011 — Backend / DB Foundation Boundary`](../../../docs/2-architecture/adr/011-backend-foundation-boundary.md)
+**Accepted** (owner-ratified). ADR-004 already covers the extraction-lane parser
+extras + process isolation; ADR-011 generalizes the wider datastore/isolation
+boundary and pins the version-token + citation contracts as parser-independent.
+
 Scope:
 
 - Add an ADR for the backend foundation boundary:
@@ -98,8 +104,9 @@ Scope:
 
 Acceptance:
 
-- ADR accepted before parser feature work begins.
-- BE/DB plans link to the ADR.
+- ADR accepted before parser feature work begins. — ✅ ADR-011 **Accepted**
+  2026-06-19 (owner-ratified).
+- BE/DB plans link to the ADR. — ✅ done (this file; `BE-PLAN.md`, `DB-PLAN.md`).
 
 ## Phase 1 — Operational Read Models
 
@@ -107,6 +114,15 @@ Goal: provide route data for FE Phase 7 without starting extraction or Studio
 features.
 
 ### 1.1 Document identity read model
+
+Status: **Done 2026-06-19.** Stable id = `base64url(JSON{v: vault_id, p: rel_path})`
+— no new secret; the embedded `vault_id` is already HMAC-signed and `safe_path`
+rejects traversal (`vault_tokens.document_id_for` / `document_from_id`). New
+`DocumentDetail` read model (`models.py`) = `DocumentSummary` + `version_token` +
+`size`, built by `Vault.document_detail` (one stat). Two routes:
+`GET /api/documents?path=&vault_id=` (mints the id from a scan list the FE holds)
+and `GET /api/documents/{id}` (self-contained; no `vault_id` param). 14 new tests
+in `apps/api/tests/test_document_identity.py`; full suite 453 green.
 
 Scope:
 
@@ -118,11 +134,24 @@ Scope:
 
 Acceptance:
 
-- FE can route to `/documents/$id` with current metadata.
-- Existing path-based reader behavior remains unchanged.
-- Tests cover ID encode/decode and stale/missing file cases.
+- FE can route to `/documents/$id` with current metadata. — ✅ both routes return
+  `DocumentDetail`.
+- Existing path-based reader behavior remains unchanged. — ✅ additive; no
+  existing route touched; full API suite green.
+- Tests cover ID encode/decode and stale/missing file cases. — ✅ round-trip,
+  malformed/non-object/tampered id, missing file, delete-then-stale, traversal.
 
 ### 1.2 Indexing status read model
+
+Status: **Done 2026-06-19.** `GET /api/indexing` → `IndexingStatus`
+(`durable`, `indexed_count`, `document_count`, `stale`, `last_built_at`,
+`fingerprint`, `schema_version`). `search_index.index_status()` is **read-only**
+— it opens the durable db without `_open_db`/`_update_index`, so a status read
+never rebuilds the index. `last_built_at` = `search.sqlite3` mtime (ISO/UTC);
+`fingerprint` shares one formula with `/api/fingerprint`
+(`vault_fingerprint_digest`) so the two endpoints agree. `stale` = scan-tracked
+text docs ≠ indexed (pinned-0) set. 8 new tests in
+`apps/api/tests/test_indexing_status.py`; full suite 461 green.
 
 Scope:
 
@@ -132,10 +161,22 @@ Scope:
 
 Acceptance:
 
-- FE can render `/indexing` as a status page without extraction features.
-- Tests cover healthy, missing-index, and stale-index states.
+- FE can render `/indexing` as a status page without extraction features. — ✅
+  `GET /api/indexing` returns the status read model; no extraction surface.
+- Tests cover healthy, missing-index, and stale-index states. — ✅ all three at
+  function + HTTP level, plus a "status read does not rebuild" guard.
 
 ### 1.3 Health and readiness
+
+Status: **Done 2026-06-19.** `GET /api/health` + `GET /api/ready` already existed
+and are vault-independent (`/api/ready` → `{"status":"ready"}`, no per-vault index
+state — that lives in `/api/indexing`). Closed the preview-routing gap: Vite gained
+a `preview.proxy` block (it ignores `server.proxy`) sharing one `/api` target with
+dev; `docs-workbench-preview` now co-starts uvicorn, health-gates `/api/health`,
+and cleans it up on exit, so the preview origin serves `/api/*` with no manual API
+startup. New `tools/preview-api-smoke.py` (stdlib) + `just preview-smoke`. **Verified
+live:** built + launched the preview, smoke ran health/ready + scan→read→search→
+indexing against `:4173` — all 200 (252 docs indexed, not stale).
 
 Scope:
 
@@ -145,9 +186,14 @@ Scope:
 
 Acceptance:
 
-- Local verification can use stable health/readiness probes.
-- API smoke names both endpoints.
-- docs-workbench-preview routes /api/* to the FastAPI backend (via VITE_API_BASE_URL set before build, or a Vite preview proxy, or by starting the API alongside vite preview). Smoke scan/read/search work against the preview origin without manual API startup.
+- Local verification can use stable health/readiness probes. — ✅ both exist,
+  vault-independent.
+- API smoke names both endpoints. — ✅ `apps/api` smoke asserts `/api/health` +
+  `/api/ready` are registered.
+- docs-workbench-preview routes /api/* to the FastAPI backend ... Smoke
+  scan/read/search work against the preview origin without manual API startup. —
+  ✅ `preview.proxy` + co-started/health-gated API; `tools/preview-api-smoke.py`
+  passed against the live `:4173` preview origin.
 
 ## Phase 2 — Feature Phases Start After Foundation
 

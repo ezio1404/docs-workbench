@@ -1,4 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
+import { Outlet, useLocation } from "@tanstack/react-router";
 import { lazy, Suspense, useState } from "react";
 
 import { AppShell } from "@/app/AppShell";
@@ -24,40 +25,28 @@ const RouterDevtools = import.meta.env.DEV
     )
   : null;
 
-export function AppProviders() {
-  const [initialUrlState] = useState<CompactUrlState>(() => readCompactUrlState());
+// Operational/utility routes that render OUTSIDE the AppShell workspace chrome —
+// bare, full-page. The workspace *providers* stay mounted (cheap context/state);
+// only AppShell (the tree + reader render, the heavy part) is skipped. Keeping the
+// providers mounted avoids a navigation race where the leaving workspace route
+// renders for one frame while its providers are torn down (it crashed on
+// useMarks/useReader/useWorkspaceRouteContext otherwise).
+const STANDALONE_PREFIXES = ["/indexing", "/documents/"];
 
-  // Provider order is intentional: server cache -> theme/settings/commands -> vault ->
-  // editor -> workspace -> reader -> compare -> search -> reader cache -> marks -> shell.
+function isStandalonePath(pathname: string): boolean {
+  return STANDALONE_PREFIXES.some((p) => pathname === p || pathname.startsWith(p));
+}
+
+// Root layout: the providers EVERY route needs (server cache, theme, settings,
+// command palette, vault identity), then the always-mounted workspace stack.
+export function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <SettingsProvider>
           <CommandPaletteProvider>
             <VaultProvider>
-              <EditorProvider>
-                <WorkspaceProvider
-                  initialAiContextMode={initialUrlState.aiContextMode}
-                  initialPage={initialUrlState.page || "reader"}
-                >
-                  <ReaderProvider initialRightPanelTab={initialUrlState.panel || "outline"}>
-                    <CompareProvider
-                      initialCompareLimit={initialUrlState.compareLimit}
-                      initialCompareMode={initialUrlState.compareMode}
-                      initialSyncScroll={initialUrlState.syncScroll}
-                    >
-                      <SearchProvider initialQuery={initialUrlState.query || ""}>
-                        <ReaderMarksBridge initialUrlState={initialUrlState} />
-                        {RouterDevtools ? (
-                          <Suspense fallback={null}>
-                            <RouterDevtools initialIsOpen={false} position="bottom-right" />
-                          </Suspense>
-                        ) : null}
-                      </SearchProvider>
-                    </CompareProvider>
-                  </ReaderProvider>
-                </WorkspaceProvider>
-              </EditorProvider>
+              <WorkspaceLayout />
             </VaultProvider>
           </CommandPaletteProvider>
         </SettingsProvider>
@@ -66,14 +55,55 @@ export function AppProviders() {
   );
 }
 
-function ReaderMarksBridge({ initialUrlState }: { initialUrlState: CompactUrlState }) {
+// Workspace layout: the workspace provider stack, always mounted so context
+// (reader tabs, marks, search) survives navigation to/from standalone routes
+// without a teardown race. The AppShell-vs-bare-Outlet branch happens below the
+// providers, in WorkspaceChrome.
+function WorkspaceLayout() {
+  const [initialUrlState] = useState<CompactUrlState>(() => readCompactUrlState());
+
+  // Provider order is intentional:
+  // editor -> workspace -> reader -> compare -> search -> reader cache -> marks -> chrome.
+  return (
+    <EditorProvider>
+      <WorkspaceProvider
+        initialAiContextMode={initialUrlState.aiContextMode}
+        initialPage={initialUrlState.page || "reader"}
+      >
+        <ReaderProvider initialRightPanelTab={initialUrlState.panel || "outline"}>
+          <CompareProvider
+            initialCompareLimit={initialUrlState.compareLimit}
+            initialCompareMode={initialUrlState.compareMode}
+            initialSyncScroll={initialUrlState.syncScroll}
+          >
+            <SearchProvider initialQuery={initialUrlState.query || ""}>
+              <WorkspaceChrome initialUrlState={initialUrlState} />
+              {RouterDevtools ? (
+                <Suspense fallback={null}>
+                  <RouterDevtools initialIsOpen={false} position="bottom-right" />
+                </Suspense>
+              ) : null}
+            </SearchProvider>
+          </CompareProvider>
+        </ReaderProvider>
+      </WorkspaceProvider>
+    </EditorProvider>
+  );
+}
+
+// Sits below every workspace provider (incl. Marks), so the leaving route's hooks
+// keep working during a transition. Renders the full AppShell for workspace routes
+// and a bare <Outlet /> for standalone routes — the standalone page renders inside
+// the (idle) providers but without the AppShell chrome.
+function WorkspaceChrome({ initialUrlState }: { initialUrlState: CompactUrlState }) {
   const { vaultId } = useVault();
   const { activeDocument } = useReader();
+  const { pathname } = useLocation();
 
   return (
     <ReaderResourceCacheProvider>
       <MarksProvider activeDocument={activeDocument} vaultId={vaultId}>
-        <AppShell initialUrlState={initialUrlState} />
+        {isStandalonePath(pathname) ? <Outlet /> : <AppShell initialUrlState={initialUrlState} />}
       </MarksProvider>
     </ReaderResourceCacheProvider>
   );
