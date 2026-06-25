@@ -1,7 +1,7 @@
 # Documentation Index
 
 Use this file as the human-readable map of project documentation. Agents should
-also read `.agent/specs/SPEC.md`.
+also read `.agents/specs/SPEC.md`.
 
 ## Product
 
@@ -29,7 +29,7 @@ also read `.agent/specs/SPEC.md`.
 
 ## AI Documentation
 
-- `../.agent/skills/ai-documentation-policy/SKILL.md`
+- `../.agents/skills/ai-documentation-policy/SKILL.md`
 - `../ai_docs/closeouts/`
 - `../ai_docs/bugs/`
 - `../ai_docs/concerns/`

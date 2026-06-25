@@ -1,7 +1,7 @@
 # AGENTS.md
 
 This file provides shared guidance for AI agents working in this repository.
-Keep durable agent guidance in `.agent/` so Claude, Codex, Cursor, Gemini, and
+Keep durable agent guidance in `.agents/` so Claude, Codex, Cursor, Gemini, and
 other local agent tools can read the same source.
 
 ## Tone And Style
@@ -13,30 +13,35 @@ other local agent tools can read the same source.
 
 ## Shared Agent System
 
-`.agent/` is the canonical source of shared agent context:
+`.agents/` is the single source of truth — one copy of every command, rule,
+skill, spec, and workflow. `AGENTS.md` enumerates them in the tables below, so
+**every** CLI can see and use them. Each agent loads the same files through its
+own native mechanism:
+
+| Agent | Sees shared skills/commands via |
+|---|---|
+| Codex | reads `AGENTS.md` natively |
+| Gemini CLI | reads `GEMINI.md` -> `@AGENTS.md` import |
+| Claude Code | `@AGENTS.md` import **plus** native discovery — `.claude/skills` and `.claude/commands` symlink to `.agents/` |
 
 ```text
-.agent/
-|-- commands/
-|-- rules/
-|-- skills/
-|-- specs/
-`-- workflows/
+.agents/
+|-- commands/    # slash-command source — Claude loads via .claude/commands symlink
+|-- rules/       # project rules — imported in "Read First" below
+|-- skills/      # agent skills — Claude loads via .claude/skills symlink
+|-- specs/       # spec / index docs
+`-- workflows/   # repeatable workflows
 ```
 
-Tool-specific folders link back to `.agent/`:
-
-- `.claude/commands`, `.claude/rules`, `.claude/skills`, `.claude/specs`, `.claude/workflows`
-- `.codex/commands`, `.codex/rules`, `.codex/skills`, `.codex/specs`, `.codex/workflows`
-- `.cursor/commands`, `.cursor/rules`, `.cursor/skills`, `.cursor/specs`, `.cursor/workflows`
-- `.gemini/commands`, `.gemini/rules`, `.gemini/skills`, `.gemini/specs`, `.gemini/workflows`
-
-When adding shared guidance, edit `.agent/...` first. Do not edit the linked
-copies as separate sources of truth.
+To add a skill/command/rule: put it under `.agents/...` and list it in this
+file. That one step makes it visible to every CLI — Codex and Gemini read it
+here; Claude also picks it up natively through the two `.claude/` symlinks.
+The only other thing in `.claude/` is Claude-only config (`settings*.json`).
+Codex and Gemini need no folder of their own, so there is no `.codex/`.
 
 ## Commands
 
-Command source material lives in `.agent/commands/`.
+Command source material lives in `.agents/commands/`.
 
 | Command | Purpose |
 |---|---|
@@ -51,10 +56,10 @@ Command source material lives in `.agent/commands/`.
 
 For non-trivial work, read these before editing:
 
-- `@.agent/rules/overall-architecture/RULE.md`
-- `@.agent/rules/repo-hygiene/RULE.md`
-- `@.agent/rules/cpo-cto/RULE.md`
-- `@.agent/specs/SPEC.md`
+- `@.agents/rules/overall-architecture/RULE.md`
+- `@.agents/rules/repo-hygiene/RULE.md`
+- `@.agents/rules/cpo-cto/RULE.md`
+- `@.agents/specs/SPEC.md`
 
 ## Skills
 
@@ -93,6 +98,6 @@ Use these files to preserve context between sessions:
 3. Work in CTO mode second: architecture, implementation, quality, operations, and delivery.
 4. Make focused edits that match the current project conventions.
 5. Run the cheapest meaningful verification.
-6. Use `.agent/skills/ai-documentation-policy/SKILL.md` for meaningful
+6. Use `.agents/skills/ai-documentation-policy/SKILL.md` for meaningful
    AI-assisted sessions, then summarize changed files, verification, and
    remaining risk.

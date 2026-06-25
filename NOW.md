@@ -212,7 +212,7 @@ Recommended next lanes from the companion evidence:
 - Preserve the rating and roadmap history. Add new closeouts or focused follow-on
   docs instead of overwriting prior review artifacts.
 - Keep roadmap work scoped to the selected phase and its named files/surfaces.
-- Keep `.agent/` as the shared AI guidance source.
+- Keep `.agents/` as the shared AI guidance source.
 - Preserve local changes and update docs when behavior changes.
 
 ## Next Checkpoint

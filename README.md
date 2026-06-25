@@ -65,5 +65,7 @@ backend on quit — so it does not collide with a separate `./docs-workbench-run
 on `8787`. Under WSLg, pass `--no-sandbox` if the renderer fails to start.
 Requires `uv` on `PATH`. (`just desktop` runs the same flow.)
 
-Shared AI-agent guidance lives in `.agent/`. Tool entrypoints are available in
-`AGENTS.md`, `CLAUDE.md`, `CODEX.md`, and `GEMINI.md`.
+Shared AI-agent guidance lives in `.agents/`, with `AGENTS.md` as the single
+source that lists every skill and command. Codex reads `AGENTS.md` natively,
+`GEMINI.md` imports it, and Claude Code also discovers skills/commands natively
+via `.claude/skills` and `.claude/commands` symlinks into `.agents/`.

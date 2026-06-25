@@ -109,7 +109,7 @@ derivations:
 - The reducer becomes the single source of truth; `AppShell.tsx` just
   dispatches.
 
-This is a bigger change. Per `.agent/rules/cpo-cto/RULE.md`, write an ADR
+This is a bigger change. Per `.agents/rules/cpo-cto/RULE.md`, write an ADR
 under `docs/2-architecture/adr/` before implementing.
 
 ## Acceptance

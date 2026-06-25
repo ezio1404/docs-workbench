@@ -47,9 +47,10 @@ logs/
 
 # Local AI/session artifacts
 .claude/settings.local.json
-.codex/session*
-.cursor/session*
-.gemini/session*
+
+# This repo tracks shared agent guidance as its single source of truth;
+# override the global ~/.config/git/ignore '**/.agents/' rule.
+!/.agents/
 
 # Compiled binaries / desktop launcher exe
 *.exe

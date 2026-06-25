@@ -7,7 +7,7 @@ This policy defines where AI-assisted development notes belong. The default is
 Hybrid Lightweight Closeout: every meaningful AI/dev session gets one compact
 closeout, and only durable issues or decisions get routed into specialized docs.
 
-Shared agent procedure: `.agent/skills/ai-documentation-policy/SKILL.md`.
+Shared agent procedure: `.agents/skills/ai-documentation-policy/SKILL.md`.
 Agents that read `AGENTS.md` should use that skill before closing meaningful
 AI-assisted sessions.
 
