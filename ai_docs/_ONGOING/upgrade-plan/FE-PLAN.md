@@ -233,10 +233,17 @@ AppShell-level URL writer.
 6. Convert workspace components into lazy route components: each route file does `component: lazyRouteComponent(() => import('./ReaderWorkspace'))` (use the TanStack Router-supplied helper).
 7. Replace `useUrlSync` with route-level `useSearch()` + `useNavigate()` calls inside the workspace components. `useUrlSync` can stay around as a thin compatibility shim during the transition; remove it only after every consumer is migrated.
 
+**Status note, 2026-06-26.** Compatibility soak **closed** — Phase 4 complete.
+Router compatibility held across the soak window (8-case CDP compact-URL check
+from 4.1, no regressions). `urlState.ts` did **not** become deletable: it stayed
+load-bearing for initial compact-URL reads and path helpers (10+ importers), so
+the "schedule deletion after soak" item is dropped, not actioned. Decision in
+DECISIONS.md 2026-06-26.
+
 **Acceptance gate.**
 
 - Every known compact URL still opens the same workspace as before.
-- `apps/web/src/lib/urlState.ts` is deletable (do not delete in this phase — schedule deletion after one release of soak).
+- ~~`urlState.ts` is deletable, schedule deletion after one release of soak~~ — moot; it stayed load-bearing, keep it.
 - Bundle visualizer shows separate chunks for reader, search, compare, ask.
 - No initial chunk contains compare/search/ask code on a cold open of `/reader`.
 

@@ -156,6 +156,26 @@ class DocumentDetail(BaseModel):
     summary: DocumentSummary
 
 
+class DocumentVersion(BaseModel):
+    """One file in a logical document's version history (BE H-30)."""
+
+    id: str
+    path: str
+    name: str
+    version_label: str = ""
+    is_current: bool = False
+
+
+class DocumentVersionsResult(BaseModel):
+    """Version history for a document. ``enabled`` is False (and ``versions`` holds
+    only the document itself) unless the vault opts in via ``.airead/config.yaml``."""
+
+    document_id: str
+    slug: str
+    enabled: bool = False
+    versions: list[DocumentVersion] = Field(default_factory=list)
+
+
 class IndexingStatus(BaseModel):
     """Read model for the ``/indexing`` status page (BE/DB Phase 1.2).
 

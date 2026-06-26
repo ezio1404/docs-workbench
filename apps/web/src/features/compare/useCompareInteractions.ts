@@ -4,7 +4,7 @@ import { useReader } from "@/features/reader/ReaderProvider";
 import { useVault } from "@/features/vault/VaultProvider";
 import { subjectFromDocument } from "@/features/workspace/handoffs";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
-import { compareSelected, compareSiblings, type DocumentSummary } from "@/lib/api";
+import { compareSelected, compareSiblings, compareVersions, type DocumentSummary } from "@/lib/api";
 import { isViewOnlyDocument, type compareReadiness } from "@/lib/workbench";
 
 export type UseCompareInteractionsBindings = {
@@ -20,6 +20,7 @@ export type CompareInteractions = {
   handleCompare: () => Promise<void>;
   updateCompareFile: (source: string, path: string) => void;
   handleCompareSameFilename: () => Promise<void>;
+  handleCompareVersions: () => Promise<void>;
   startCompareFromReader: () => void;
 };
 
@@ -102,6 +103,39 @@ export function useCompareInteractions(bindings: UseCompareInteractionsBindings)
     }
   };
 
+  // Same base-path resolution as handleCompareSameFilename, but compares the
+  // logical document's dated/versioned siblings (BE H-30 version_pair mode).
+  const handleCompareVersions = async () => {
+    const baseDocument = selectedCompareDocs.find((document) => document.source === baseCompareSource);
+    const basePath =
+      baseDocument?.path ||
+      (activeDocument?.source === baseCompareSource ? activeDocument.path : undefined) ||
+      selectedCompareDocs[0]?.path ||
+      activeDocument?.path;
+    if (!basePath || !vaultId) return;
+    const baseSummary = baseDocument || documentsByPath[basePath];
+    if (isViewOnlyDocument(baseSummary)) {
+      setError("Compare is available for Markdown and text files.");
+      return;
+    }
+    setError("");
+    activatePage("compare");
+    setCompareResult(null);
+    setIsComparing(true);
+    markRuntimeMetric("compare:request");
+    try {
+      const result = await compareVersions(vaultId, basePath, syncScroll, compareLimit, compareMode);
+      markCompareSucceeded(result, { baseSource: result.panes[0]?.source || "" });
+      markRuntimeMetric("compare:firstResult");
+      measureRuntimeMetric("compare:timeToFirstResult", "compare:request", "compare:firstResult");
+      setAskRemovedPaths([]);
+    } catch (compareError) {
+      setError(compareError instanceof Error ? compareError.message : "Compare versions failed");
+    } finally {
+      setIsComparing(false);
+    }
+  };
+
   const startCompareFromReader = () => {
     if (!activeDocument) return;
     if (isViewOnlyDocument(activeDocument)) {
@@ -125,6 +159,7 @@ export function useCompareInteractions(bindings: UseCompareInteractionsBindings)
     handleCompare,
     updateCompareFile,
     handleCompareSameFilename,
+    handleCompareVersions,
     startCompareFromReader,
   };
 }

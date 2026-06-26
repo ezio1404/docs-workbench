@@ -19,7 +19,7 @@ NORTH STAR ───────────────────────
   "local-first NotebookLM for docs"  by the execution tracks below, not on their own)
 
 ENGINEERING FOUNDATION (the only thing still moving) ─────────────────────
-  FE   ███████████████████░░░  7/9   (P0-3,5,6 done · P7 foundation shipped · P4 soak · P8 blocked)
+  FE   ███████████████████░░░  7/9   (P0-6 done · P7 foundation shipped · P8 blocked)
   BE   foundation DONE ✓ · feature lanes mostly deferred by choice
   DB   ███████████░░░░░░░░░░░  2/4   (FTS5 + versioning done · PG/Redis gated)
 
@@ -34,7 +34,8 @@ PRODUCT TRACKS (all shipped & browser-verified) ──────────�
 **Bottom line:** 5 tracks are fully shipped. The BE/DB foundation is done enough
 that FE operational routes are unblocked and partly shipped. **What actually
 remains is one big product fork (open the extraction → retrieval → citations
-arc, or not) plus two cheap independent moves.** See §3.
+arc, or not) plus one cheap independent move (Visual Source Board); version-aware
+Compare shipped 2026-06-26.** See §3.
 
 ---
 
@@ -43,7 +44,7 @@ arc, or not) plus two cheap independent moves.** See §3.
 | Track | Role | Phases | Done | Open | Status |
 |---|---|---:|---:|---|---|
 | **Local Knowledge Workbench** | North-star direction | 9 | — | — | Direction only; realized via the tracks below |
-| **Upgrade Plan — FE** | Frontend foundation | 9 | 6 (+P7 slice) | P4 soak, P7 dashboards, P8 | In flight |
+| **Upgrade Plan — FE** | Frontend foundation | 9 | 7 (+P7 slice) | P7 dashboards, P8 | In flight |
 | **Upgrade Plan — BE** | Backend foundation | — | Foundation ✓ | Feature lanes deferred | Foundation complete |
 | **Upgrade Plan — DB** | Data layer | 4 | 2 | P3/P4 gated | In flight |
 | **ZenNotes Evolution** | Editor / CLI / Electron | 6 | 6 | Stage-B installers parked | Closed |
@@ -56,17 +57,19 @@ arc, or not) plus two cheap independent moves.** See §3.
 
 ## 3. What's actually left (the de-creeped view)
 
-Everything still open collapses to **three independent things plus one fork.**
+Everything still open collapses to **two independent things plus one fork.**
 
-### A. Cheap bookkeeping — do anytime
-- **Close FE Phase 4 soak.** Router compatibility has held; explicitly retire the
-  soak to mark FE Phase 4 complete (FE 6 → 7 by count). No code, just a decision.
+### A. Cheap bookkeeping
+- ~~**Close FE Phase 4 soak.**~~ ✅ **Done 2026-06-26** — router compatibility held;
+  soak retired, FE Phase 4 complete (FE 6 → 7 by count). `urlState.ts` stays
+  load-bearing. See DECISIONS.md 2026-06-26.
 
-### B. Two independent product moves — no heavy dependencies
-- **Version-aware Compare** (north-star Phase 1 = BE **H-30**). Treat dated
-  siblings (`2026-05-17-topic.md`, `2026-05-18-topic.md`) as one doc's history.
-  *Blocked only on an owner decision about the config/heuristic shape.* Cleanest
-  next product step that adds no heavy deps.
+### B. Independent product moves — no heavy dependencies
+- ~~**Version-aware Compare**~~ (north-star Phase 1 = BE **H-30**). ✅ **Done
+  2026-06-26** — dated/`vN` siblings in one folder read as one doc's history,
+  opt-in via `<vault>/.airead/config.yaml`. `GET /api/documents/{id}/versions`
+  + `/api/compare?version_pair`. BE only; an FE "Versions" affordance is the
+  remaining slice. See DECISIONS.md 2026-06-26.
 - **Visual Source Board** (north-star Phase 7). A tldraw canvas + Assistant
   Console for arranging sources/notes/citations. Big new surface, fully
   independent. Needs its own phase plan + an SDK decision (tldraw vs Excalidraw)
@@ -101,16 +104,16 @@ is intentional deferral, not unfinished work.
 
 ## 4. Recommended next moves
 
-1. **Close FE Phase 4 soak** (free, tidies the FE count). — §3A
-2. **Make the version-aware-Compare config decision** — the highest-value
-   no-heavy-deps step; unblocks the workbench's "source control" identity. — §3B
+1. ~~Close FE Phase 4 soak~~ — ✅ done 2026-06-26 (§3A).
+2. ~~Make the version-aware-Compare config decision~~ — ✅ done 2026-06-26;
+   BE H-30 shipped (§3B). Remaining slice is the FE "Versions" affordance.
 3. **Decide the extraction fork** (§3C). This is the single decision that
    determines whether the next quarter is "polish + compare" or "RAG/citations."
    Everything labelled *blocked* hangs off it.
 4. Optionally scope **Visual Source Board** as a fresh phase plan if a new
    surface is wanted in parallel. — §3B
 
-Until #3 is decided, default forward work = #1, #2, and continued polish.
+Until #3 is decided, default forward work = continued polish + the H-30 FE slice.
 
 ---
 
@@ -123,7 +126,7 @@ track. Mapping to reality:
 | # | Phase | Realized by | State |
 |---|---|---|---|
 | 0 | Roadmap hygiene | this file + the ledger | ✅ ongoing |
-| 1 | **Version-aware compare** | BE H-30 | ⏸ deferred — owner config decision (§3B) |
+| 1 | **Version-aware compare** | BE H-30 | ✅ shipped 2026-06-26 (BE; FE "Versions" affordance pending) — §3B |
 | 2 | Read-only editor + preview page | **Unify Reader/Editor** (Editor/Split/Preview) | ✅ shipped — note: Unify made editing *default-on*, reversing the roadmap's read-only framing (ADR-010) |
 | 3 | Extraction lane | BE Phase A | ⏸ deferred (§3C) |
 | 4 | Citation-first retrieval | BE Phase B | ⏸ blocked on Phase 3 |
@@ -143,7 +146,7 @@ track. Mapping to reality:
 | 1 Lazy-load heavy viewers | ✅ |
 | 2 TanStack Query | ✅ |
 | 3 AppShell decomposition | ✅ (`AppShell.tsx` → 29 lines) |
-| 4 TanStack Router | 4.1+4.2 landed; **compatibility soak open** (§3A) |
+| 4 TanStack Router | ✅ 4.1+4.2 landed; **soak closed 2026-06-26** — router compat held (§3A) |
 | 5 Reader cache Query wrap | ✅ |
 | 6 Prefetch / deferred data | ✅ (+ loader & sidecar-consumer migrations) |
 | 7 Operational routes | ◐ **foundation slice shipped 2026-06-19** — `/indexing` + `/documents/$id` standalone, code-split, browser-verified. Full SSE/citation dashboards gated on BE A-5/B. |
@@ -156,7 +159,7 @@ Two BE documents exist and **this caused much of the confusion** (see §8):
   - **Phase 1 operational read models** (2026-06-19) — 1.1 document identity (`GET /api/documents`, `/api/documents/{id}`), 1.2 indexing status (`GET /api/indexing`), 1.3 health/readiness + preview `/api` routing. **461 API tests green.** This unblocked FE Phase 7.
 - `BE-PLAN.md` — the **broad** lane roadmap (Phase 0 + lanes A–H):
   - ✅ Shipped slices: G-27, G-29 (security), H-31…H-35 (backlinks, git history, recents/pins, tags/health), F-24, F-25.
-  - ⏸ Deferred: **A** (extraction parsers — heavy deps), **H-30** (version-aware compare), G-28.
+  - ✅ H-30 (version-aware compare) shipped 2026-06-26. ⏸ Deferred: **A** (extraction parsers — heavy deps), G-28.
   - ⏸ Blocked behind A: **B** retrieval, **C** studio, **D** annotation/memory, **E** file I/O, **F** streaming.
 
 ### DB — Upgrade Plan (4 phases)

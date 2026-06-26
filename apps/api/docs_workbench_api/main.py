@@ -52,6 +52,8 @@ from .models import (
     FolderPickResult,
     BacklinkResult,
     DocumentDetail,
+    DocumentVersion,
+    DocumentVersionsResult,
     DocumentLinksResult,
     FacetKey,
     FacetListResult,
@@ -104,6 +106,7 @@ from .rg_search import RgUnavailable, rg_available, rg_search
 from .git_history import git_blame, git_log, is_git_repo
 from .recents import RECENTS_MAX, add_pin, read_pins, read_recents, record_recent, remove_pin
 from .vault import (
+    TEXT_DOC_EXTENSIONS,
     Vault,
     VaultConflictError,
     VaultError,
@@ -112,6 +115,9 @@ from .vault import (
     normalize_input_path,
     scan_fingerprint,
 )
+from .versions import discover_versions, slug_key, split_version, versions_enabled
+from .extraction.jobs import JobManager
+from .extraction.router import router as extraction_router
 from .vault_tokens import (
     document_from_id,
     document_id_for,
@@ -137,10 +143,16 @@ def cors_origins() -> list[str]:
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     ensure_token_secret()
-    yield
+    # Extraction job pool (BE A-5): process-isolated, created once per process.
+    _app.state.job_manager = JobManager()
+    try:
+        yield
+    finally:
+        _app.state.job_manager.shutdown()
 
 
 app = FastAPI(title="Docs Workbench API", version="0.1.0", lifespan=lifespan)
+app.include_router(extraction_router)
 
 app.add_middleware(
     CORSMiddleware,
@@ -427,6 +439,35 @@ def document_by_id(document_id: str) -> DocumentDetail:
     try:
         vault, vault_id, rel_path = document_from_id(document_id)
         return build_document_detail(vault, vault_id, rel_path)
+    except VaultError as exc:
+        raise vault_error(exc) from exc
+
+
+@app.get("/api/documents/{document_id}/versions", response_model=DocumentVersionsResult)
+def document_versions(document_id: str) -> DocumentVersionsResult:
+    """Version history for a document (BE H-30). Opt-in per vault; when off, a
+    document is simply its own only version."""
+    try:
+        vault, vault_id, rel_path = document_from_id(document_id)
+        base_summary = vault.document_summary(vault.safe_path(rel_path, TEXT_DOC_EXTENSIONS))
+        enabled = versions_enabled(vault.root)
+        group = discover_versions(vault.scan().documents, base_summary.path) if enabled else [base_summary]
+        versions = [
+            DocumentVersion(
+                id=document_id_for(vault_id, doc.path),
+                path=doc.path,
+                name=doc.name,
+                version_label=split_version(Path(doc.path).stem)[1],
+                is_current=doc.path == base_summary.path,
+            )
+            for doc in group
+        ]
+        return DocumentVersionsResult(
+            document_id=document_id,
+            slug=slug_key(split_version(Path(base_summary.path).stem)[0]),
+            enabled=enabled,
+            versions=versions,
+        )
     except VaultError as exc:
         raise vault_error(exc) from exc
 
@@ -997,12 +1038,15 @@ def compare(
     mode: str = "side-by-side",
     sync_scroll: bool = True,
     max_panes: int = Query(3, ge=2, le=12),
+    version_pair: bool = False,
 ) -> CompareResult:
     try:
         if files:
             return vault.compare_selected(files, mode=mode, sync_scroll=sync_scroll)
         if not path:
             raise VaultError("Path or files are required")
+        if version_pair:
+            return vault.compare_versions(path, sync_scroll=sync_scroll, max_panes=max_panes, mode=mode)
         return vault.compare_siblings(path, sync_scroll=sync_scroll, max_panes=max_panes, mode=mode)
     except VaultError as exc:
         raise vault_error(exc) from exc

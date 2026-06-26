@@ -425,8 +425,7 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
     targets.forEach((tab) => { closeEditorTab(tab.path); closeReaderTab(tab.path); });
   };
 
-  const handleCloseAllReaderTabs = () =>
-    closeReaderTabSet(openDocumentTabs.filter((tab) => !pinnedSet.has(tab.path)));
+  const handleCloseAllReaderTabs = () => closeReaderTabSet(openDocumentTabs.filter((tab) => !pinnedSet.has(tab.path)));
 
   const closeReaderTabsRelative = (path: string, side: "right" | "left" | "others") => {
     const index = orderedReaderTabs.findIndex((tab) => tab.path === path);
@@ -652,6 +651,8 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
         onCompareModeChange: updateCompareMode,
         onFileChange: compareInteractions.updateCompareFile,
         onSameFilename: () => void compareInteractions.handleCompareSameFilename(),
+        onCompareVersions: () => void compareInteractions.handleCompareVersions(),
+        canCompareVersions: Boolean(activeDocument && !isViewOnlyDocument(activeDocument)),
         onSyncScrollChange: setSyncScroll,
         onToggleSource: (source: string) => toggleCompareSourceSelection(source, compareDocumentsBySource),
         onRevealDocument: handleRevealDocument,
@@ -710,8 +711,7 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
           onCompare: compareInteractions.startCompareFromReader,
           onOpenDocument: openReaderTabWithIntent,
           onOpenFile: (path: string) => void handleOpenFile(path),
-          onPrefetchAsk: () =>
-            activeDocument && preloadWorkspacePage("ask", { aiContextMode, doc: activeDocument.path }),
+          onPrefetchAsk: () => activeDocument && preloadWorkspacePage("ask", { aiContextMode, doc: activeDocument.path }),
           onPrefetchCompare: () => activeDocument && preloadWorkspacePage("compare", { doc: activeDocument.path }),
           onPrefetchDocument: (path: string) => prefetchDocument(path, "intent", "reader-pagination-intent"),
           onPrefetchSearch: () => activeDocument && preloadWorkspacePage("search", { query }),

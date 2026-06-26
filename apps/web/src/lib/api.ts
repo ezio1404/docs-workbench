@@ -469,6 +469,15 @@ export function compareSelected(vaultId: string, paths: string[], mode: CompareM
   }) as Promise<CompareResult>;
 }
 
+// Version-aware Compare (BE H-30): same-folder dated/versioned siblings of one
+// logical document. Opt-in per vault; the API errors clearly when versions are
+// off or none are found, and that message surfaces to the user.
+export function compareVersions(vaultId: string, path: string, syncScroll = true, maxPanes = 3, mode: CompareMode = "side-by-side") {
+  return openApiJson("get", "/api/compare", {
+    query: { path, version_pair: true, sync_scroll: syncScroll, max_panes: maxPanes, mode, vault_id: vaultId },
+  }) as Promise<CompareResult>;
+}
+
 export function getAiAgents() {
   return openApiJson("get", "/api/ai/agents", {}) as Promise<AgentInfo[]>;
 }

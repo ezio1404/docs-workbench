@@ -40,6 +40,7 @@ from .models import (
     SearchMatch,
     SearchResultPage,
 )
+from .versions import discover_versions, versions_enabled
 
 
 ASSET_EXTENSIONS = {".avif", ".css", ".gif", ".jpeg", ".jpg", ".png", ".svg", ".webp"}
@@ -1126,6 +1127,44 @@ class Vault:
             sync_scroll=sync_scroll,
             max_panes=len(panes),
             eligible_count=len(panes),
+            content=self.render_compare_content(panes, mode),
+        )
+
+    def compare_versions(
+        self,
+        rel_path: str,
+        sync_scroll: bool = True,
+        max_panes: int = 3,
+        mode: str = "side-by-side",
+    ) -> CompareResult:
+        """Compare versions of one logical document — same-folder dated/versioned
+        siblings (BE H-30). Opt-in per vault; the base file is the first pane,
+        then the most recent other versions."""
+        if mode not in COMPARE_MODES:
+            raise VaultError(f"Unknown compare mode: {mode}")
+        if not versions_enabled(self.root):
+            raise VaultError(
+                "Version-aware compare is off; set versions.enabled: true in .airead/config.yaml"
+            )
+        base = self.safe_path(rel_path, TEXT_DOC_EXTENSIONS)
+        base_summary = self.document_summary(base)
+        group = discover_versions(self.scan().documents, base_summary.path)
+        if len(group) < 2:
+            raise VaultError("No other versions of this document were found")
+        base_in_group = next((doc for doc in group if doc.path == base_summary.path), base_summary)
+        others = [doc for doc in group if doc.path != base_summary.path]
+        ordered = [base_in_group, *reversed(others)]
+        pane_limit = max(2, min(max_panes, 12))
+        panes = [self.compare_pane(summary) for summary in ordered[:pane_limit]]
+        return CompareResult(
+            base_path=base_summary.path,
+            name=base_summary.name,
+            mode=mode,
+            panes=panes,
+            missing=[],
+            sync_scroll=sync_scroll,
+            max_panes=pane_limit,
+            eligible_count=len(group),
             content=self.render_compare_content(panes, mode),
         )
 

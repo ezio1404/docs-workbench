@@ -165,6 +165,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/documents/{document_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Document Versions
+         * @description Version history for a document (BE H-30). Opt-in per vault; when off, a
+         *     document is simply its own only version.
+         */
+        get: operations["document_versions_api_documents__document_id__versions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/backlinks": {
         parameters: {
             query?: never;
@@ -1654,6 +1675,46 @@ export interface components {
             pagination?: components["schemas"]["DocumentPagination"] | null;
         };
         /**
+         * DocumentVersion
+         * @description One file in a logical document's version history (BE H-30).
+         */
+        DocumentVersion: {
+            /** Id */
+            id: string;
+            /** Path */
+            path: string;
+            /** Name */
+            name: string;
+            /**
+             * Version Label
+             * @default
+             */
+            version_label: string;
+            /**
+             * Is Current
+             * @default false
+             */
+            is_current: boolean;
+        };
+        /**
+         * DocumentVersionsResult
+         * @description Version history for a document. ``enabled`` is False (and ``versions`` holds
+         *     only the document itself) unless the vault opts in via ``.airead/config.yaml``.
+         */
+        DocumentVersionsResult: {
+            /** Document Id */
+            document_id: string;
+            /** Slug */
+            slug: string;
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /** Versions */
+            versions?: components["schemas"]["DocumentVersion"][];
+        };
+        /**
          * FacetKey
          * @description A metadata key offered as a facet, with the number of documents carrying it.
          */
@@ -2456,6 +2517,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocumentDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    document_versions_api_documents__document_id__versions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentVersionsResult"];
                 };
             };
             /** @description Validation Error */
@@ -3809,6 +3901,7 @@ export interface operations {
                 mode?: string;
                 sync_scroll?: boolean;
                 max_panes?: number;
+                version_pair?: boolean;
                 vault_id: string;
             };
             header?: never;

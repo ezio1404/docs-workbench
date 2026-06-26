@@ -268,7 +268,7 @@ All Studio responses go through `StudioCitationResolver` that maps the model's f
 
 ### Phase H — Workbench-native features (cgp_7 §H)
 
-- **H-30. Version-aware Compare.** Treat date-prefixed siblings (`2026-05-17-foo.md` vs `2026-05-18-foo.md`) and explicit version sidecars as versions of one logical document. `GET /api/documents/{id}/versions`; Compare API gains a `version_pair` mode. Heuristic is configurable per vault via `<vault>/.airead/config.yaml`.
+- **H-30. Version-aware Compare.** ✅ **Shipped 2026-06-26.** Date/`vN`-marked siblings in the same folder read as one logical document's history. `GET /api/documents/{id}/versions`; Compare API gains a `version_pair` mode. Opt-in per vault via `<vault>/.airead/config.yaml` (`versions.enabled`); heuristic = leading/trailing `YYYY-MM-DD` + trailing `vN`/`(N)` (`versions.py`, 15 tests). BE only — an FE "Versions" affordance is the remaining slice.
 - **H-31. Wiki-link / backlink graph.** `MarkdownParser.has_obsidian_syntax` already detects `[[link]]`. New endpoints `GET /api/documents/{id}/backlinks`, `POST /api/links/resolve`. Index built during the same scan that feeds the search index.
 - **H-32. Git integration (read-only).** `GET /api/documents/{id}/history` and `/blame`. Shells out to `git`; degrades gracefully when not a git repo. Caches by `(path, HEAD sha)`.
 - **H-33. Tag / frontmatter aggregate index.** `GET /api/tags`, `GET /api/tags/{tag}/documents`, `GET /api/frontmatter/{field}/values`. `pagination_metadata(parsed.frontmatter)` in `vault.py` already extracts frontmatter. Collapse case-insensitively; warn on near-duplicates.

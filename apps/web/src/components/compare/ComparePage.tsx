@@ -34,6 +34,8 @@ export function ComparePage({
   onCompareModeChange,
   onFileChange,
   onSameFilename,
+  onCompareVersions,
+  canCompareVersions,
   onSyncScrollChange,
   onToggleSource,
 }: {
@@ -62,6 +64,8 @@ export function ComparePage({
   onCompareModeChange: (value: CompareMode) => void;
   onFileChange: (source: string, path: string) => void;
   onSameFilename: () => void;
+  onCompareVersions: () => void;
+  canCompareVersions: boolean;
   onSyncScrollChange: (value: boolean) => void;
   onToggleSource: (source: string) => void;
 }) {
@@ -98,6 +102,11 @@ export function ComparePage({
           </label>
           <Button variant="secondary" disabled={!targetName || selectedSources.length === 0} onClick={onSameFilename}>
             Compare same filename
+          </Button>
+          {/* version_pair compares the active doc's same-folder dated/versioned
+              siblings (BE H-30) — needs only the open document, not folders. */}
+          <Button variant="secondary" disabled={!canCompareVersions} onClick={onCompareVersions}>
+            Compare versions
           </Button>
           <Button variant="secondary" disabled={!result} onClick={() => result && downloadCompareMarkdown(result)}>
             <Download className="h-4 w-4" />
