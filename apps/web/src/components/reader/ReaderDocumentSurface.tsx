@@ -77,12 +77,12 @@ export function Reader({
   onCreateBookmark: (selection: ReaderSelection, message: string, color: BookmarkColor) => Promise<ReaderMarkSaveResult>;
   onAnnotationSelect: (id: string) => void;
   onOpenDocument: (path: string) => void;
-  onAskSelection: (selection: ReaderSelection) => void;
+  onAskSelection?: (selection: ReaderSelection) => void; // optional: panes omit Ask/Search (no cross-route target)
   onBookmarkSelect: (id: string) => void;
   onCancelPendingSelection: () => void;
   onHighlightDeselect: () => void;
   onMarkdownClick: MarkdownClickHandler;
-  onSearchSelection: (selection: ReaderSelection) => void;
+  onSearchSelection?: (selection: ReaderSelection) => void;
   onSelectTag?: (tag: string) => void;
   vaultId: string;
 }) {

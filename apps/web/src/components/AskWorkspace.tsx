@@ -6,11 +6,13 @@ import {
   TONE_OPTIONS,
 } from "@/components/AIChatPersonalizationControls";
 import { AIChatContextSummary, settingLabel } from "@/components/AIChatContextSummary";
+import { AskSourcesPanel } from "@/components/AskSourcesPanel";
 import { ChatMessageList } from "@/components/ChatMessageList";
 import { useAIChat } from "@/components/AIChatProvider";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import type { AIChatSettings } from "@/lib/api";
+import type { AIChatSettings, Citation } from "@/lib/api";
+import { useWorkspaceRouteContext } from "@/routes/workspaceRouteContext";
 import { agentAccent, agentDisplayName, sessionOptionLabel } from "@/lib/workbench";
 
 function BehaviorSettingsPopover({
@@ -51,6 +53,7 @@ export function AskWorkspace() {
     patchSettings,
     previewPrompt,
     runPrompt,
+    setGrounding,
     setIncludeMemory,
     setPrompt,
     setSelectedAgent,
@@ -59,6 +62,13 @@ export function AskWorkspace() {
     state,
     workspace,
   } = useAIChat();
+  const ctx = useWorkspaceRouteContext();
+  // Reuse the reader's tab-open (opens + activates the doc, navigating to the
+  // Reader) with the citation's heading queued on the pending-heading channel —
+  // the reader scrolls to it on arrival and reflects the doc in the URL.
+  function openCitation(citation: Citation) {
+    ctx?.reader.onOpenTabAtHeading(citation.path, citation.heading_slug ?? null);
+  }
   const selectedAgentInfo = state.agents.find((agent) => agent.alias === state.selectedAgent);
   const accent = agentAccent(state.selectedAgent);
   const accentStyle = { "--agent-accent": accent.hsl } as CSSProperties;
@@ -103,7 +113,30 @@ export function AskWorkspace() {
         {state.error && <div className="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{state.error}</div>}
       </div>
 
-      <div className="min-h-0 overflow-y-auto p-3">
+      <div className="min-h-0 space-y-3 overflow-y-auto p-3">
+        <AskSourcesPanel
+          vaultId={workspace.vaultId}
+          defaultQuery={state.prompt}
+          contextFolder={workspace.contextFolder}
+          readerPath={workspace.readerPath}
+          groundedCount={state.grounding?.length ?? 0}
+          onOpen={openCitation}
+          onUseAsContext={setGrounding}
+        />
+        {state.grounding && state.grounding.length > 0 && (
+          <div className="flex items-center justify-between gap-2 rounded-md border border-[hsl(var(--agent-accent)/0.32)] bg-[hsl(var(--agent-accent)/0.08)] px-3 py-1.5 text-xs">
+            <span className="text-[hsl(var(--agent-accent))]">
+              The answer will cite {state.grounding.length} retrieved {state.grounding.length === 1 ? "passage" : "passages"}.
+            </span>
+            <button
+              type="button"
+              className="font-medium text-muted-foreground underline-offset-2 hover:underline"
+              onClick={() => setGrounding(null)}
+            >
+              Clear
+            </button>
+          </div>
+        )}
         <ChatMessageList
           messages={state.messages}
           empty={
@@ -136,7 +169,9 @@ export function AskWorkspace() {
               <span className="shrink-0 text-xs font-semibold text-muted-foreground">Session</span>
               <select
                 aria-label="AI session"
-                className="h-8 min-w-40 flex-1 rounded-md border bg-background px-2 text-sm"
+                // min-w-0 so a long auto-generated session title can shrink instead
+                // of pushing Mode/Behavior off the row; max-w caps its growth (QA #7).
+                className="h-8 min-w-0 max-w-[16rem] flex-1 truncate rounded-md border bg-background px-2 text-sm"
                 disabled={state.busy}
                 value={state.selectedSessionId}
                 onChange={(event) => setSelectedSessionId(event.target.value)}

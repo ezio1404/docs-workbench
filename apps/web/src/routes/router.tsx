@@ -85,6 +85,13 @@ const indexingRoute = createRoute({
   component: lazyRouteComponent(() => import("@/routes/IndexingRoute"), "IndexingRoute"),
 });
 
+const boardRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "board",
+  validateSearch: validateCompactRouteSearch,
+  component: lazyRouteComponent(() => import("@/routes/BoardRoute"), "BoardRoute"),
+});
+
 const documentRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "documents/$documentId",
@@ -99,6 +106,7 @@ const routeTree = rootRoute.addChildren([
   compareRoute,
   askRoute,
   indexingRoute,
+  boardRoute,
   documentRoute,
 ]);
 

@@ -3,12 +3,14 @@ import { useEffect, useMemo } from "react";
 
 import { useReader } from "@/features/reader/ReaderProvider";
 import { buildAskSearch, compactRouteSearchEqual } from "@/features/url-state/routeSearchBuilders";
+import { useRouteUrlWriteGuard } from "@/features/url-state/useRouteUrlWriteGuard";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
 import type { CompactRouteSearch } from "@/routes/searchValidators";
 
 export function useAskUrlOwnership({ enabled }: { enabled: boolean }) {
   const currentSearch = useRouterSearch({ from: "/ask" }) as CompactRouteSearch;
   const navigate = useNavigate({ from: "/ask" });
+  const canWriteUrl = useRouteUrlWriteGuard("/ask");
   const { activeDocument } = useReader();
   const { aiContextMode } = useWorkspace();
 
@@ -18,7 +20,7 @@ export function useAskUrlOwnership({ enabled }: { enabled: boolean }) {
   );
 
   useEffect(() => {
-    if (!enabled || compactRouteSearchEqual(currentSearch, nextSearch)) return;
+    if (!enabled || !canWriteUrl || compactRouteSearchEqual(currentSearch, nextSearch)) return;
     void navigate({ search: nextSearch, replace: true });
-  }, [currentSearch, enabled, navigate, nextSearch]);
+  }, [canWriteUrl, currentSearch, enabled, navigate, nextSearch]);
 }

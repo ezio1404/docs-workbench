@@ -6,7 +6,11 @@ import { searchDocs, type SearchDocsOptions, type SearchMatch, type SearchMode, 
 import { qk } from "@/lib/queryKeys";
 import type { CurrentSubject } from "@/lib/workbench";
 
-export type SearchScopeMode = "vault" | "folder" | "document" | "saved-set";
+export type SearchScopeMode = "vault" | "folder" | "document" | "saved-set" | "notebook";
+
+// P-g: the picked Notebook, denormalized to what scope needs (paths travel to
+// the BE as the existing saved-set lane; "notebook" is an FE-only mode label).
+export type SearchNotebookScope = { id: string; name: string; paths: string[] };
 export const DEFAULT_SEARCH_LIMIT = 50;
 const SEARCH_RESULTS_STALE_TIME_MS = 30 * 1000;
 
@@ -21,6 +25,7 @@ type SearchState = {
   query: string;
   searchScopeMode: SearchScopeMode;
   searchScopeSubject: CurrentSubject | null;
+  searchNotebook: SearchNotebookScope | null;
   searchResults: SearchMatch[];
   searchTotal: number;
   searchLimit: number;
@@ -36,6 +41,7 @@ type SearchAction =
   | { type: "query/changed"; value: string }
   | { type: "scope-mode/changed"; value: SearchScopeMode }
   | { type: "scope/changed"; value: CurrentSubject | null }
+  | { type: "notebook/changed"; value: SearchNotebookScope | null }
   | { type: "scope/cleared" }
   | { type: "page/changed"; value: SearchResultPage }
   | { type: "source-filter/changed"; value: string }
@@ -60,6 +66,7 @@ type SearchContextValue = SearchState & {
   setSearchLimit: (value: number) => void;
   setSearchScopeMode: (value: SearchScopeMode) => void;
   setSearchScopeSubject: (value: CurrentSubject | null) => void;
+  setSearchNotebook: (value: SearchNotebookScope | null) => void;
 };
 
 const SearchContext = createContext<SearchContextValue | null>(null);
@@ -69,6 +76,7 @@ function createInitialSearchState(initialQuery = ""): SearchState {
     query: initialQuery,
     searchScopeMode: "vault",
     searchScopeSubject: null,
+    searchNotebook: null,
     searchResults: [],
     searchTotal: 0,
     searchLimit: DEFAULT_SEARCH_LIMIT,
@@ -104,8 +112,10 @@ function searchReducer(state: SearchState, action: SearchAction): SearchState {
       return { ...state, searchScopeMode: action.value };
     case "scope/changed":
       return { ...state, searchScopeSubject: action.value };
+    case "notebook/changed":
+      return { ...state, searchNotebook: action.value };
     case "scope/cleared":
-      return { ...state, searchScopeMode: "vault", searchScopeSubject: null };
+      return { ...state, searchScopeMode: "vault", searchScopeSubject: null, searchNotebook: null };
     case "page/changed":
       return {
         ...state,
@@ -131,6 +141,7 @@ function searchReducer(state: SearchState, action: SearchAction): SearchState {
         ...state,
         searchScopeMode: "vault",
         searchScopeSubject: null,
+        searchNotebook: null,
         searchResults: [],
         searchTotal: 0,
         searchOffset: 0,
@@ -193,6 +204,7 @@ export function SearchProvider({
       setSearchLimit: (value) => dispatch({ type: "limit/changed", value }),
       setSearchScopeMode: (value) => dispatch({ type: "scope-mode/changed", value }),
       setSearchScopeSubject: (value) => dispatch({ type: "scope/changed", value }),
+      setSearchNotebook: (value) => dispatch({ type: "notebook/changed", value }),
     }),
     [runSearch, state],
   );

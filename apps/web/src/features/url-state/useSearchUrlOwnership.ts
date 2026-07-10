@@ -6,17 +6,19 @@ import {
   buildSearchSearch,
   compactRouteSearchEqual,
 } from "@/features/url-state/routeSearchBuilders";
+import { useRouteUrlWriteGuard } from "@/features/url-state/useRouteUrlWriteGuard";
 import type { CompactRouteSearch } from "@/routes/searchValidators";
 
 export function useSearchUrlOwnership({ enabled }: { enabled: boolean }) {
   const currentSearch = useRouterSearch({ from: "/search" }) as CompactRouteSearch;
   const navigate = useNavigate({ from: "/search" });
+  const canWriteUrl = useRouteUrlWriteGuard("/search");
   const { query } = useSearch();
 
   const nextSearch = useMemo(() => buildSearchSearch({ query }), [query]);
 
   useEffect(() => {
-    if (!enabled || compactRouteSearchEqual(currentSearch, nextSearch)) return;
+    if (!enabled || !canWriteUrl || compactRouteSearchEqual(currentSearch, nextSearch)) return;
     void navigate({ search: nextSearch, replace: true });
-  }, [currentSearch, enabled, navigate, nextSearch]);
+  }, [canWriteUrl, currentSearch, enabled, navigate, nextSearch]);
 }

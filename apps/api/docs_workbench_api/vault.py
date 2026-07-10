@@ -176,21 +176,6 @@ def is_same_named_file_in_sibling_folder(base_path: str, candidate_path: str) ->
     return candidate.parent != base.parent and candidate.parent.parent == base.parent.parent
 
 
-def validate_sibling_selection(rel_paths: list[str]) -> None:
-    if len(rel_paths) < 2:
-        raise VaultError("Choose at least two files to compare")
-    parents = [Path(rel_path).parent for rel_path in rel_paths]
-    names = {Path(rel_path).name for rel_path in rel_paths}
-    if len(names) != 1:
-        raise VaultError("Selected compare files must have the same file name")
-    if any(parent == Path(".") for parent in parents):
-        raise VaultError("Selected compare files must be inside sibling folders")
-    if len(set(parents)) != len(parents):
-        raise VaultError("Choose one file per sibling folder")
-    if len({parent.parent for parent in parents}) != 1:
-        raise VaultError("Selected compare folders must be siblings")
-
-
 def normalize_title(value: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9]+", " ", value.lower())).strip()
 
@@ -1114,7 +1099,13 @@ class Vault:
             summaries.append(self.document_summary(path))
 
         selected_paths = [summary.path for summary in summaries]
-        validate_sibling_selection(selected_paths)
+        # Basket compare (P-d / D3): user-chosen files compare as-is — no same-name
+        # or sibling-folder constraint. compare_siblings still auto-discovers
+        # same-named siblings and keeps its own rules; this lane is "open any N".
+        if len(selected_paths) < 2:
+            raise VaultError("Choose at least two files to compare")
+        if len(set(selected_paths)) != len(selected_paths):
+            raise VaultError("Choose distinct files to compare")
         panes = [self.compare_pane(summary) for summary in summaries]
         base_summary = summaries[0]
 

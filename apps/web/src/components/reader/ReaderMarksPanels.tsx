@@ -112,7 +112,7 @@ export function AnnotationsPanel({
           <div className="mt-2 flex justify-end">
             <Button disabled={isSaving || !comment.trim()} onClick={onSave}>
               <Check className="h-4 w-4" />
-              Save
+              {isSaving ? "Saving…" : "Save"}
             </Button>
           </div>
         </section>
@@ -267,7 +267,7 @@ export function BookmarksPanel({
           <div className="mt-2 flex justify-end">
             <Button disabled={isSaving || !message.trim()} onClick={onSave}>
               <BookmarkIcon className="h-4 w-4" />
-              Save
+              {isSaving ? "Saving…" : "Save"}
             </Button>
           </div>
         </section>
@@ -317,7 +317,7 @@ export function BookmarksPanel({
                       size="sm"
                       disabled={!editingMessage.trim()}
                       onClick={() => {
-                        onUpdate(bookmark, editingMessage, editingColor);
+                        onUpdate(bookmark, editingMessage.trim(), editingColor);
                         setEditingId(null);
                       }}
                     >

@@ -215,6 +215,12 @@ class SearchMatch(BaseModel):
     highlights: list[SearchHighlight] = Field(default_factory=list)
     match_kind: str
     score: int
+    # A-1/A-2: filled only for hits from extracted view-only docs (PDF page
+    # anchor, the extractor that produced the text, and the doc-level OCR
+    # score when OCR ran); None for markdown chunks.
+    page: int | None = None
+    engine: str | None = None
+    confidence: float | None = None
 
 
 class SearchResultPage(BaseModel):
@@ -222,6 +228,97 @@ class SearchResultPage(BaseModel):
     total: int = Field(..., ge=0)
     limit: int = Field(..., ge=1)
     offset: int = Field(..., ge=0)
+
+
+class Citation(BaseModel):
+    """Stable retrieval contract (B-6) — one addressable passage.
+
+    FTS/markdown fills path/heading*/line/snippet/source/engine/score/rank today;
+    page (PDF/A-1), confidence (OCR/A-2), and version stay nullable until their
+    producers land, so extending the set is additive, never breaking. Also the
+    future MCP/AI grounding contract (D13). See CITATION-SCHEMA-DECISION-2026-06-28.md.
+    """
+
+    path: str
+    heading: str | None = None
+    heading_slug: str | None = None
+    heading_line: int | None = None
+    line: int
+    page: int | None = None
+    snippet: str
+    source: str
+    engine: str = "fts"
+    confidence: float | None = None
+    score: int = 0
+    rank: int = 0
+    version: str | None = None
+
+
+class RetrieveRequest(BaseModel):
+    query: str = Field(..., min_length=1)
+    top_k: int = Field(8, ge=1, le=50)
+    scope: str = Field("vault", pattern="^(vault|folder|document|saved-set)$")
+    scope_path: str | None = Field(default=None, min_length=1)
+    scope_folder: str | None = Field(default=None, min_length=1)
+    paths: list[str] | None = None
+    source: str | None = Field(default=None, min_length=1)
+    extension: str | None = Field(default=None, min_length=1)
+
+
+class RetrieveResult(BaseModel):
+    query: str
+    citations: list[Citation] = Field(default_factory=list)
+
+
+class Notebook(BaseModel):
+    """P-g / D12 — named bundle of source paths shared by Search/Compare/Ask.
+
+    v1 holds sources only; notes/chats/saved-searches are future additive
+    fields (same forward-compat philosophy as Citation).
+    """
+
+    id: str
+    name: str
+    paths: list[str]
+    created_at: str
+    updated_at: str
+
+
+class NotebookCreateRequest(BaseModel):
+    name: str = Field(..., min_length=1)
+    paths: list[str] = Field(..., min_length=1)
+
+
+class NotebookUpdateRequest(BaseModel):
+    name: str | None = Field(default=None, min_length=1)
+    paths: list[str] | None = Field(default=None, min_length=1)
+
+
+class NotebookListResult(BaseModel):
+    notebooks: list[Notebook] = Field(default_factory=list)
+
+
+class BoardMeta(BaseModel):
+    """P7 Visual Source Board — listing entry for a persisted canvas."""
+
+    name: str
+    updated_at: str
+
+
+class BoardDoc(BaseModel):
+    """One board sidecar: name + opaque tldraw store snapshot."""
+
+    name: str
+    updated_at: str
+    snapshot: dict
+
+
+class BoardSaveRequest(BaseModel):
+    snapshot: dict
+
+
+class BoardListResult(BaseModel):
+    boards: list[BoardMeta] = Field(default_factory=list)
 
 
 class Annotation(BaseModel):
@@ -367,6 +464,9 @@ class AIPackRequest(BaseModel):
     include_session: bool = True
     session_id: str | None = None
     current_section: str | None = None
+    # Retrieved passages (P-a Sources panel) the user chose to ground the answer in.
+    # None/absent = ungrounded run; existing reader/compare packing is untouched.
+    grounding: list[Citation] | None = None
     settings: AIChatSettings = Field(default_factory=AIChatSettings)
 
 

@@ -158,6 +158,90 @@ def test_events_sse_reaches_terminal(tmp_path: Path) -> None:
         assert "event: done" in resp.text
 
 
+# --- A-1 -> B-6: extracted view-only docs enter search + retrieve ---
+
+class _StubPdfParser:
+    """Stands in for docling so the index/retrieve seam tests run dep-light."""
+
+    name = "docling"
+    version = "test"
+
+    def supports(self, suffix: str) -> bool:
+        return suffix == ".pdf"
+
+    def extract(self, path: Path):  # pragma: no cover - cache_put takes a result
+        raise NotImplementedError
+
+
+def _extraction_result(text: str, page: int, confidence: float | None = None):
+    from apps.api.docs_workbench_api.extraction.parsers import ExtractionResult
+
+    return ExtractionResult(
+        markdown=text,
+        blocks=[{"page": page, "label": "text", "text": text}],
+        engine="docling",
+        confidence=confidence,
+    )
+
+
+def test_extracted_pdf_is_searchable_and_cited_with_page(tmp_path: Path) -> None:
+    """Job-driven lane: once a PDF has a fresh A-4 cache entry, its blocks are
+    FTS-searchable and /api/retrieve cites them with page + engine filled."""
+    project = tmp_path / "vault"
+    write(project / "notes" / "context.md", "# Context\n\nMarkdown neighbor.\n")
+    (project / "docs").mkdir(parents=True)
+    pdf = project / "docs" / "report.pdf"
+    pdf.write_bytes(b"%PDF-1.4 fake binary payload")
+    cache_put(
+        project, "docs/report.pdf", _StubPdfParser(),
+        _extraction_result("Zanzibar revenue rose eleven percent.", page=2, confidence=0.97),
+    )
+
+    client = TestClient(main.app)
+    vault_id = client.post("/api/scan", json={"path": str(project)}).json()["vault_id"]
+
+    resp = client.post(
+        "/api/retrieve", params={"vault_id": vault_id},
+        json={"query": "zanzibar revenue", "top_k": 5},
+    )
+    assert resp.status_code == 200
+    cites = resp.json()["citations"]
+    assert any(
+        c["path"] == "docs/report.pdf" and c["page"] == 2 and c["engine"] == "docling"
+        and c["confidence"] == 0.97
+        for c in cites
+    ), f"expected a page-anchored docling citation with confidence, got {cites}"
+
+
+def test_stale_extraction_cache_drops_pdf_from_index(tmp_path: Path) -> None:
+    """Editing the PDF invalidates its cache key, so the old text stops
+    surfacing — no stale citations from a superseded extraction."""
+    project = tmp_path / "vault"
+    write(project / "notes" / "context.md", "# Context\n\nMarkdown neighbor.\n")
+    (project / "docs").mkdir(parents=True)
+    pdf = project / "docs" / "report.pdf"
+    pdf.write_bytes(b"%PDF-1.4 fake binary payload")
+    cache_put(
+        project, "docs/report.pdf", _StubPdfParser(),
+        _extraction_result("Zanzibar revenue rose eleven percent.", page=2),
+    )
+
+    client = TestClient(main.app)
+    vault_id = client.post("/api/scan", json={"path": str(project)}).json()["vault_id"]
+    search = client.get(
+        "/api/search", params={"vault_id": vault_id, "q": "zanzibar", "limit": 10}
+    ).json()
+    assert any(m["path"] == "docs/report.pdf" for m in search["items"])
+
+    time.sleep(0.01)
+    pdf.write_bytes(b"%PDF-1.4 fake binary payload, now edited longer")
+
+    search = client.get(
+        "/api/search", params={"vault_id": vault_id, "q": "zanzibar", "limit": 10}
+    ).json()
+    assert not any(m["path"] == "docs/report.pdf" for m in search["items"])
+
+
 # --- A-1 Docling lane (skips until the [docling] extra is installed) ---
 
 def test_docling_registered_and_extracts_via_cache(tmp_path: Path) -> None:
@@ -204,3 +288,23 @@ def test_docling_pdf_blocks_carry_pages(tmp_path: Path) -> None:
     result = parser_by_name("docling").extract(fixture)
     assert result.markdown.strip()
     assert any(b["page"] is not None for b in result.blocks), "blocks must be page-anchored"
+
+
+def test_docling_ocr_reads_scanned_pdf_with_confidence(tmp_path: Path) -> None:
+    """Exit criterion from BE-PLAN A-2: a scanned (image-only) PDF yields OCR'd
+    text plus a doc-level confidence score. Rides docling's bundled rapidocr —
+    no [ocr] extra. Slow (~30s: OCR model load + inference)."""
+    import pytest
+
+    pytest.importorskip("docling")
+    fixture = Path(__file__).parent / "fixtures" / "scanned.pdf"
+    if not fixture.exists():
+        pytest.skip(f"drop a scanned PDF at {fixture} to run the A-2 OCR check")
+
+    from apps.api.docs_workbench_api.extraction.parsers import parser_by_name
+
+    result = parser_by_name("docling").extract(fixture)
+    text = result.markdown.lower()
+    assert "invoice" in text and "4711" in text, f"OCR missed the fixture text: {result.markdown!r}"
+    assert result.confidence is not None and 0.5 < result.confidence <= 1.0
+    assert any(b["page"] == 1 for b in result.blocks)

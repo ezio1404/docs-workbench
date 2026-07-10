@@ -235,7 +235,7 @@ function parentFolderPath(path: string) {
   return parts.join("/") || ".";
 }
 
-function folderLabel(source: string) {
+export function folderLabel(source: string) {
   return source === "." ? "root" : source;
 }
 
@@ -270,6 +270,15 @@ export function compareReadiness(documents: DocumentSummary[], baseSource: strin
   const parents = new Set(documents.map((document) => parentFolderPath(document.path)));
   if (parents.size !== 1) return { ready: false, label: "Folders are not siblings" };
   return { ready: true, label: `Base + ${documents.length - 1} compare ${documents.length === 2 ? "folder" : "folders"} ready` };
+}
+
+// Basket compare (P-d): explicitly chosen files compare as-is. Unlike
+// compareReadiness, there is no same-name or sibling-folder requirement —
+// any 2+ text/Markdown files are ready (matches the relaxed BE contract).
+export function compareBasketReadiness(documents: DocumentSummary[]) {
+  if (documents.length < 2) return { ready: false, label: "Add at least 2 files" };
+  if (documents.some(isViewOnlyDocument)) return { ready: false, label: "Choose Markdown or text files" };
+  return { ready: true, label: `${documents.length} files ready` };
 }
 
 export function sourcesForFileName(sources: string[], documentsBySource: Record<string, DocumentSummary[]>, name: string) {

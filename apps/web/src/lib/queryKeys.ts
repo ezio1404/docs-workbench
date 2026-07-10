@@ -36,6 +36,12 @@ export const qk = {
     versions: (vaultId: string, path: string) => ["documents", vaultId, "versions", path] as const,
     chunks: (vaultId: string, versionId: string) => ["documents", "chunks", versionId] as const,
   },
+  boards: {
+    list: (vaultId: string) => ["boards", vaultId] as const,
+  },
+  notebooks: {
+    list: (vaultId: string) => ["notebooks", vaultId] as const,
+  },
   indexing: {
     status: (vaultId: string) => ["indexing", vaultId, "status"] as const,
   },

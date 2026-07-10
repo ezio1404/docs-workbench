@@ -26,6 +26,8 @@ export type IndexingStatus = Schema["IndexingStatus"];
 export type SearchHighlight = Schema["SearchHighlight"];
 export type SearchMatch = Omit<Schema["SearchMatch"], "highlights"> & { highlights: SearchHighlight[] };
 export type SearchResultPage = Omit<Schema["SearchResultPage"], "items"> & { items: SearchMatch[] };
+export type Citation = Schema["Citation"];
+export type RetrieveResult = Omit<Schema["RetrieveResult"], "citations"> & { citations: Citation[] };
 export type SearchDocsOptions = {
   limit?: number;
   offset?: number;
@@ -328,6 +330,91 @@ export function searchDocs(vaultId: string, query: string, options: SearchDocsOp
       mode: options.mode && options.mode !== "fts" ? options.mode : undefined,
     },
   }) as Promise<SearchResultPage>;
+}
+
+export type RetrieveOptions = {
+  topK?: number;
+  scope?: "vault" | "folder" | "document" | "saved-set";
+  scopePath?: string | null;
+  scopeFolder?: string | null;
+  paths?: string[];
+  source?: string | null;
+  extension?: string | null;
+  signal?: AbortSignal;
+};
+
+export function retrieveSources(vaultId: string, query: string, options: RetrieveOptions = {}) {
+  return openApiJson("post", "/api/retrieve", {
+    query: { vault_id: vaultId },
+    body: {
+      query,
+      top_k: options.topK ?? 8,
+      scope: options.scope ?? "vault",
+      scope_path: options.scopePath || undefined,
+      scope_folder: options.scopeFolder || undefined,
+      paths: options.paths?.length ? options.paths : undefined,
+      source: options.source || undefined,
+      extension: options.extension || undefined,
+    },
+    signal: requestSignal(options),
+  }) as Promise<RetrieveResult>;
+}
+
+export type Notebook = Schema["Notebook"];
+
+export function listNotebooks(vaultId: string, init?: Pick<RequestInit, "signal">) {
+  return openApiJson("get", "/api/notebooks", {
+    query: { vault_id: vaultId },
+    signal: requestSignal(init),
+  }) as Promise<{ notebooks: Notebook[] }>;
+}
+
+export function createNotebook(vaultId: string, name: string, paths: string[]) {
+  return openApiJson("post", "/api/notebooks", {
+    query: { vault_id: vaultId },
+    body: { name, paths },
+  }) as Promise<Notebook>;
+}
+
+export function updateNotebook(vaultId: string, notebookId: string, patch: { name?: string; paths?: string[] }) {
+  return openApiJson("patch", "/api/notebooks/{notebook_id}", {
+    pathParams: { notebook_id: notebookId },
+    query: { vault_id: vaultId },
+    body: patch,
+  }) as Promise<Notebook>;
+}
+
+export function deleteNotebook(vaultId: string, notebookId: string) {
+  return openApiJson("delete", "/api/notebooks/{notebook_id}", {
+    pathParams: { notebook_id: notebookId },
+    query: { vault_id: vaultId },
+  }) as Promise<{ notebooks: Notebook[] }>;
+}
+
+export type BoardMeta = Schema["BoardMeta"];
+export type BoardDoc = Schema["BoardDoc"];
+
+export function listBoards(vaultId: string, init?: Pick<RequestInit, "signal">) {
+  return openApiJson("get", "/api/boards", {
+    query: { vault_id: vaultId },
+    signal: requestSignal(init),
+  }) as Promise<{ boards: BoardMeta[] }>;
+}
+
+export function getBoard(vaultId: string, name: string, init?: Pick<RequestInit, "signal">) {
+  return openApiJson("get", "/api/boards/{name}", {
+    pathParams: { name },
+    query: { vault_id: vaultId },
+    signal: requestSignal(init),
+  }) as Promise<BoardDoc>;
+}
+
+export function saveBoard(vaultId: string, name: string, snapshot: Record<string, unknown>) {
+  return openApiJson("put", "/api/boards/{name}", {
+    pathParams: { name },
+    query: { vault_id: vaultId },
+    body: { snapshot },
+  }) as Promise<BoardDoc>;
 }
 
 export function getTags(vaultId: string, init?: Pick<RequestInit, "signal">) {

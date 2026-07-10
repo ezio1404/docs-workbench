@@ -7,6 +7,7 @@ import type {
 import { useCompare } from "@/features/compare/CompareProvider";
 import { loadWorkspaceState, saveLastWorkspaceVault } from "@/features/persistence/workspaceStorage";
 import { useMarks } from "@/features/marks/MarksProvider";
+import type { PendingUrlHeading } from "@/features/marks/useMarkNavigation";
 import { useReader } from "@/features/reader/ReaderProvider";
 import type { ReaderLifecycle } from "@/features/reader/useReaderLifecycle";
 import { useReaderResourceCache } from "@/features/reader-cache/ReaderResourceCacheProvider";
@@ -56,7 +57,7 @@ export type UseScanRestoreBindings = {
     pendingInitialUrlStateRef: MutableRefObject<CompactUrlState | null>;
     pendingUrlAnnotationRef: MutableRefObject<string | null>;
     pendingUrlBookmarkRef: MutableRefObject<string | null>;
-    pendingUrlHeadingRef: MutableRefObject<string | null>;
+    pendingUrlHeadingRef: MutableRefObject<PendingUrlHeading | null>;
   };
   urlSync: {
     setUrlSyncReady: (value: boolean) => void;
@@ -197,13 +198,17 @@ export function useScanRestore(bindings: UseScanRestoreBindings): { handleScan: 
         baseCompareSource: nextBaseCompareSource,
         selectedCompareSources: nextCompareSources,
         selectedCompareFiles: nextCompareFiles,
+        // Basket (P-d): the URL's `f` list is the authoritative ordered basket —
+        // it preserves same-folder / differently-named pairs the source/file
+        // reconstruction above can't represent.
+        comparePaths: urlCompareDocs.map((document) => document.path),
         syncScroll: nextSyncScroll,
       };
       const nextActivePage = urlState?.page || restored?.activePage || "reader";
       if (urlState?.query !== undefined) {
         setQuery(urlState.query);
       }
-      pendingUrlHeadingRef.current = urlState?.heading || null;
+      pendingUrlHeadingRef.current = urlState?.heading ? { slug: urlState.heading } : null;
       pendingUrlAnnotationRef.current = urlState?.annotation || null;
       pendingUrlBookmarkRef.current = urlState?.bookmark || null;
       setScannedVault(result);
@@ -240,7 +245,7 @@ export function useScanRestore(bindings: UseScanRestoreBindings): { handleScan: 
       if (restoredActivePath) {
         recordRecentFiles([restoredActivePath, ...restoredRecent]);
       }
-      activatePage(nextActivePage);
+      activatePage(nextActivePage, { navigate: false });
       setWorkspaceHydrated(true);
       pendingInitialUrlStateRef.current = null;
       setUrlSyncReady(true);
@@ -282,7 +287,14 @@ export function useScanRestore(bindings: UseScanRestoreBindings): { handleScan: 
             options: {
               limit: nextActivePage === "reader" ? 200 : searchLimit,
               offset: 0,
-              scope: nextActivePage === "reader" && restoredDocument ? "document" : searchScopeMode,
+              // "notebook" is FE-only and can't survive a reload (paths live in
+              // provider state) — degrade to vault scope on restore.
+              scope:
+                nextActivePage === "reader" && restoredDocument
+                  ? "document"
+                  : searchScopeMode === "notebook"
+                    ? "vault"
+                    : searchScopeMode,
               scopePath: nextActivePage === "reader" ? restoredDocument?.path : searchScopeSubject?.path,
               scopeFolder: nextActivePage === "search" && searchScopeMode === "folder" ? searchScopeSubject?.folder : null,
             },

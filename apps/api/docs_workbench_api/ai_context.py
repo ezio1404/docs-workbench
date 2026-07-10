@@ -3,7 +3,7 @@ from __future__ import annotations
 from .ai_memory import read_memory
 from .ai_sessions import session_attachment
 from .file_parsers import TEXT_RENDERERS
-from .models import AIChatSettings, AIMemoryAttachment, AISessionAttachment, AIPackRequest, AIPackResult, DocumentSummary, ReadResult
+from .models import AIChatSettings, AIMemoryAttachment, AISessionAttachment, AIPackRequest, AIPackResult, Citation, DocumentSummary, ReadResult
 from .vault import Vault, VaultError
 
 
@@ -162,6 +162,7 @@ def build_context_pack(vault: Vault, request: AIPackRequest) -> AIPackResult:
         session=session,
         omitted=omitted,
         current_section=request.current_section,
+        grounding=request.grounding or [],
     )
     return AIPackResult(
         mode=mode,
@@ -184,6 +185,7 @@ def render_context_markdown(
     session: AISessionAttachment | None,
     omitted: list[str],
     current_section: str | None,
+    grounding: list[Citation],
 ) -> str:
     lines = [
         "# Docs Workbench AI Context",
@@ -252,6 +254,35 @@ def render_context_markdown(
         else:
             lines.append("(new session, no previous messages)")
             lines.append("")
+
+    if grounding:
+        lines.extend(
+            [
+                "",
+                "## Retrieved Sources",
+                "",
+                "Ranked passages the user retrieved for this prompt. Ground the answer in"
+                " these and cite each claim by path and heading.",
+                "",
+            ]
+        )
+        for citation in grounding:
+            location = citation.heading or f"line {citation.line}"
+            lines.extend(
+                [
+                    f"### {citation.rank}. {citation.path} - {location}",
+                    "",
+                    f"- Path: {citation.path}",
+                    f"- Heading: {citation.heading or '(none)'}",
+                    f"- Line: {citation.line}",
+                    f"- Score: {citation.score}",
+                    "",
+                    "````markdown",
+                    citation.snippet.strip(),
+                    "````",
+                    "",
+                ]
+            )
 
     lines.extend(["", "## Document Content", ""])
     for document in documents:

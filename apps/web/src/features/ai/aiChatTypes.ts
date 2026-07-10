@@ -5,6 +5,7 @@ import type {
   AIPackResult,
   AISessionReadResult,
   AISessionSummary,
+  Citation,
 } from "@/lib/api";
 import type { AIChatMessage, AIContextMode, CurrentSubject } from "@/lib/workbench";
 
@@ -33,6 +34,7 @@ export type AIChatState = {
   includeMemory: boolean;
   settings: AIChatSettings;
   prompt: string;
+  grounding: Citation[] | null;
   messages: AIChatMessage[];
   memory: AIMemoryReadResult | null;
   sessions: AISessionSummary[];
@@ -52,6 +54,7 @@ export type AIChatAction =
   | { type: "include_memory_changed"; includeMemory: boolean }
   | { type: "settings_patched"; settings: Partial<AIChatSettings> }
   | { type: "prompt_changed"; prompt: string }
+  | { type: "grounding_changed"; grounding: Citation[] | null }
   | { type: "context_reset"; close: boolean }
   | { type: "memory_loaded"; memory: AIMemoryReadResult | null }
   | { type: "sessions_loaded"; sessions: AISessionSummary[] }
@@ -77,6 +80,7 @@ export type AIChatContextValue = {
   setSelectedAgent: (value: string) => void;
   setIncludeMemory: (value: boolean) => void;
   setPrompt: (value: string) => void;
+  setGrounding: (value: Citation[] | null) => void;
   patchSettings: (value: Partial<AIChatSettings>) => void;
   setSelectedSessionId: (value: string) => void;
   startNewSession: () => void;
@@ -104,6 +108,7 @@ export const INITIAL_STATE: AIChatState = {
     warmth: "warm",
   },
   prompt: "",
+  grounding: null,
   messages: [],
   memory: null,
   sessions: [],

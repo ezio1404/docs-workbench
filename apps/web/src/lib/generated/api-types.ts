@@ -4,6 +4,91 @@
  */
 
 export interface paths {
+    "/api/extract": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit Extraction */
+        post: operations["submit_extraction_api_extract_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Job Status */
+        get: operations["job_status_api_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{job_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Job */
+        post: operations["cancel_job_api_jobs__job_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{job_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Job Events */
+        get: operations["job_events_api_jobs__job_id__events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cache": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cache Entry */
+        get: operations["cache_entry_api_cache_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -268,6 +353,78 @@ export interface paths {
         post: operations["pin_api_pins_post"];
         /** Unpin */
         delete: operations["unpin_api_pins_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notebooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Notebooks List */
+        get: operations["notebooks_list_api_notebooks_get"];
+        put?: never;
+        /** Notebooks Create */
+        post: operations["notebooks_create_api_notebooks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notebooks/{notebook_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Notebooks Delete */
+        delete: operations["notebooks_delete_api_notebooks__notebook_id__delete"];
+        options?: never;
+        head?: never;
+        /** Notebooks Update */
+        patch: operations["notebooks_update_api_notebooks__notebook_id__patch"];
+        trace?: never;
+    };
+    "/api/boards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Boards List */
+        get: operations["boards_list_api_boards_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/boards/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Boards Get */
+        get: operations["boards_get_api_boards__name__get"];
+        /** Boards Save */
+        put: operations["boards_save_api_boards__name__put"];
+        post?: never;
+        /** Boards Delete */
+        delete: operations["boards_delete_api_boards__name__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -649,6 +806,26 @@ export interface paths {
         get: operations["search_api_search_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/retrieve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retrieve Route
+         * @description B-6 — FTS-backed ranked passages as the stable Citation contract.
+         */
+        post: operations["retrieve_route_api_retrieve_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1101,6 +1278,8 @@ export interface components {
             session_id?: string | null;
             /** Current Section */
             current_section?: string | null;
+            /** Grounding */
+            grounding?: components["schemas"]["Citation"][] | null;
             settings?: components["schemas"]["AIChatSettings"];
         };
         /** AIPackResult */
@@ -1150,6 +1329,8 @@ export interface components {
             session_id?: string | null;
             /** Current Section */
             current_section?: string | null;
+            /** Grounding */
+            grounding?: components["schemas"]["Citation"][] | null;
             settings?: components["schemas"]["AIChatSettings"];
             /** Agent */
             agent: string;
@@ -1417,6 +1598,42 @@ export interface components {
             /** Backlinks */
             backlinks: string[];
         };
+        /**
+         * BoardDoc
+         * @description One board sidecar: name + opaque tldraw store snapshot.
+         */
+        BoardDoc: {
+            /** Name */
+            name: string;
+            /** Updated At */
+            updated_at: string;
+            /** Snapshot */
+            snapshot: {
+                [key: string]: unknown;
+            };
+        };
+        /** BoardListResult */
+        BoardListResult: {
+            /** Boards */
+            boards?: components["schemas"]["BoardMeta"][];
+        };
+        /**
+         * BoardMeta
+         * @description P7 Visual Source Board — listing entry for a persisted canvas.
+         */
+        BoardMeta: {
+            /** Name */
+            name: string;
+            /** Updated At */
+            updated_at: string;
+        };
+        /** BoardSaveRequest */
+        BoardSaveRequest: {
+            /** Snapshot */
+            snapshot: {
+                [key: string]: unknown;
+            };
+        };
         /** Bookmark */
         Bookmark: {
             /** Id */
@@ -1533,6 +1750,52 @@ export interface components {
              * @default html
              */
             format: string;
+        };
+        /**
+         * Citation
+         * @description Stable retrieval contract (B-6) — one addressable passage.
+         *
+         *     FTS/markdown fills path/heading*\/line/snippet/source/engine/score/rank today;
+         *     page (PDF/A-1), confidence (OCR/A-2), and version stay nullable until their
+         *     producers land, so extending the set is additive, never breaking. Also the
+         *     future MCP/AI grounding contract (D13). See CITATION-SCHEMA-DECISION-2026-06-28.md.
+         */
+        Citation: {
+            /** Path */
+            path: string;
+            /** Heading */
+            heading?: string | null;
+            /** Heading Slug */
+            heading_slug?: string | null;
+            /** Heading Line */
+            heading_line?: number | null;
+            /** Line */
+            line: number;
+            /** Page */
+            page?: number | null;
+            /** Snippet */
+            snippet: string;
+            /** Source */
+            source: string;
+            /**
+             * Engine
+             * @default fts
+             */
+            engine: string;
+            /** Confidence */
+            confidence?: number | null;
+            /**
+             * Score
+             * @default 0
+             */
+            score: number;
+            /**
+             * Rank
+             * @default 0
+             */
+            rank: number;
+            /** Version */
+            version?: string | null;
         };
         /** ComparePane */
         ComparePane: {
@@ -1713,6 +1976,13 @@ export interface components {
             enabled: boolean;
             /** Versions */
             versions?: components["schemas"]["DocumentVersion"][];
+        };
+        /** ExtractRequest */
+        ExtractRequest: {
+            /** Paths */
+            paths: string[];
+            /** Parser */
+            parser?: string | null;
         };
         /**
          * FacetKey
@@ -2027,6 +2297,44 @@ export interface components {
             /** Expected Name */
             expected_name: string;
         };
+        /**
+         * Notebook
+         * @description P-g / D12 — named bundle of source paths shared by Search/Compare/Ask.
+         *
+         *     v1 holds sources only; notes/chats/saved-searches are future additive
+         *     fields (same forward-compat philosophy as Citation).
+         */
+        Notebook: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Paths */
+            paths: string[];
+            /** Created At */
+            created_at: string;
+            /** Updated At */
+            updated_at: string;
+        };
+        /** NotebookCreateRequest */
+        NotebookCreateRequest: {
+            /** Name */
+            name: string;
+            /** Paths */
+            paths: string[];
+        };
+        /** NotebookListResult */
+        NotebookListResult: {
+            /** Notebooks */
+            notebooks?: components["schemas"]["Notebook"][];
+        };
+        /** NotebookUpdateRequest */
+        NotebookUpdateRequest: {
+            /** Name */
+            name?: string | null;
+            /** Paths */
+            paths?: string[] | null;
+        };
         /** OutgoingLink */
         OutgoingLink: {
             /** Link */
@@ -2122,6 +2430,38 @@ export interface components {
             /** Entries */
             entries: components["schemas"]["RecentEntry"][];
         };
+        /** RetrieveRequest */
+        RetrieveRequest: {
+            /** Query */
+            query: string;
+            /**
+             * Top K
+             * @default 8
+             */
+            top_k: number;
+            /**
+             * Scope
+             * @default vault
+             */
+            scope: string;
+            /** Scope Path */
+            scope_path?: string | null;
+            /** Scope Folder */
+            scope_folder?: string | null;
+            /** Paths */
+            paths?: string[] | null;
+            /** Source */
+            source?: string | null;
+            /** Extension */
+            extension?: string | null;
+        };
+        /** RetrieveResult */
+        RetrieveResult: {
+            /** Query */
+            query: string;
+            /** Citations */
+            citations?: components["schemas"]["Citation"][];
+        };
         /** ScanRequest */
         ScanRequest: {
             /** Path */
@@ -2181,6 +2521,12 @@ export interface components {
             match_kind: string;
             /** Score */
             score: number;
+            /** Page */
+            page?: number | null;
+            /** Engine */
+            engine?: string | null;
+            /** Confidence */
+            confidence?: number | null;
         };
         /** SearchResultPage */
         SearchResultPage: {
@@ -2263,6 +2609,180 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    submit_extraction_api_extract_post: {
+        parameters: {
+            query: {
+                vault_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExtractRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    job_status_api_jobs__job_id__get: {
+        parameters: {
+            query: {
+                vault_id: string;
+            };
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_job_api_jobs__job_id__cancel_post: {
+        parameters: {
+            query: {
+                vault_id: string;
+            };
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    job_events_api_jobs__job_id__events_get: {
+        parameters: {
+            query: {
+                vault_id: string;
+            };
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cache_entry_api_cache_get: {
+        parameters: {
+            query: {
+                path: string;
+                vault_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     health_api_health_get: {
         parameters: {
             query?: never;
@@ -2775,6 +3295,276 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PinsResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    notebooks_list_api_notebooks_get: {
+        parameters: {
+            query: {
+                vault_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotebookListResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    notebooks_create_api_notebooks_post: {
+        parameters: {
+            query: {
+                vault_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotebookCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notebook"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    notebooks_delete_api_notebooks__notebook_id__delete: {
+        parameters: {
+            query: {
+                vault_id: string;
+            };
+            header?: never;
+            path: {
+                notebook_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotebookListResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    notebooks_update_api_notebooks__notebook_id__patch: {
+        parameters: {
+            query: {
+                vault_id: string;
+            };
+            header?: never;
+            path: {
+                notebook_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotebookUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notebook"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    boards_list_api_boards_get: {
+        parameters: {
+            query: {
+                vault_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardListResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    boards_get_api_boards__name__get: {
+        parameters: {
+            query: {
+                vault_id: string;
+            };
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardDoc"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    boards_save_api_boards__name__put: {
+        parameters: {
+            query: {
+                vault_id: string;
+            };
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BoardSaveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardDoc"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    boards_delete_api_boards__name__delete: {
+        parameters: {
+            query: {
+                vault_id: string;
+            };
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardListResult"];
                 };
             };
             /** @description Validation Error */
@@ -3533,6 +4323,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SearchResultPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retrieve_route_api_retrieve_post: {
+        parameters: {
+            query: {
+                vault_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetrieveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetrieveResult"];
                 };
             };
             /** @description Validation Error */

@@ -607,21 +607,36 @@ def test_search_index_incremental_update(tmp_path: Path) -> None:
     assert vault5.search("refresh-needle") == []
 
 
-def test_compare_selected_rejects_different_file_names(tmp_path: Path) -> None:
+def test_compare_selected_allows_different_file_names(tmp_path: Path) -> None:
+    # Basket compare (P-d / D3): explicitly chosen files compare as-is, even with
+    # different names or in the same folder — the old same-name gate is gone.
     project = make_project(tmp_path)
     vault = Vault.from_input(project)
 
-    with pytest.raises(VaultError, match="same file name"):
-        vault.compare_selected(["reads/review.md", "notes/plain.txt"])
+    result = vault.compare_selected(["reads/review.md", "notes/plain.txt"])
+
+    assert [pane.path for pane in result.panes] == ["reads/review.md", "notes/plain.txt"]
+    assert result.name == "review.md"
 
 
-def test_compare_selected_rejects_non_sibling_folders(tmp_path: Path) -> None:
+def test_compare_selected_allows_non_sibling_folders(tmp_path: Path) -> None:
     project = make_project(tmp_path)
     write(project / "ai_docs" / "nested" / "deep" / "review.md", "# Nested")
     vault = Vault.from_input(project)
 
-    with pytest.raises(VaultError, match="must be siblings"):
-        vault.compare_selected(["reads/review.md", "nested/deep/review.md"])
+    result = vault.compare_selected(["reads/review.md", "nested/deep/review.md"])
+
+    assert [pane.path for pane in result.panes] == ["reads/review.md", "nested/deep/review.md"]
+
+
+def test_compare_selected_rejects_duplicate_and_too_few(tmp_path: Path) -> None:
+    project = make_project(tmp_path)
+    vault = Vault.from_input(project)
+
+    with pytest.raises(VaultError, match="distinct files"):
+        vault.compare_selected(["reads/review.md", "reads/review.md"])
+    with pytest.raises(VaultError, match="at least two"):
+        vault.compare_selected(["reads/review.md"])
 
 
 def test_compare_selected_diff_and_tables_modes(tmp_path: Path) -> None:

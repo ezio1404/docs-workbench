@@ -1,5 +1,7 @@
+import { useRouter } from "@tanstack/react-router";
 import { createContext, useCallback, useContext, useMemo, useReducer, type ReactNode } from "react";
 
+import { workspacePageFromPath, workspacePathForPage } from "@/lib/urlState";
 import type { AIContextMode, CurrentSubject, HandoffLineage, WorkspacePage } from "@/lib/workbench";
 
 type Updater<T> = T | ((previous: T) => T);
@@ -28,7 +30,7 @@ type WorkspaceAction =
   | { type: "workspace/contextReset" };
 
 type WorkspaceContextValue = WorkspaceState & {
-  activatePage: (page: WorkspacePage) => void;
+  activatePage: (page: WorkspacePage, options?: { navigate?: boolean }) => void;
   activatePageFromHandoff: (lineage: HandoffLineage) => void;
   resetWorkspaceContext: () => void;
   setAiContextMode: (value: AIContextMode) => void;
@@ -140,10 +142,33 @@ export function WorkspaceProvider({
     createInitialWorkspaceState,
   );
 
-  const activatePage = useCallback((page: WorkspacePage) => dispatch({ type: "page/activated", page }), []);
+  const router = useRouter();
+
+  // Render follows the route, so activating a page must move the router too
+  // (pre-router semantics: "activate" = show it). Scan-restore opts out with
+  // navigate:false — a mid-session rescan re-applies snapshot state and must
+  // not yank the user off their current page.
+  const navigateToPage = useCallback(
+    (page: WorkspacePage) => {
+      if (workspacePageFromPath(router.state.location.pathname) !== page) {
+        void router.navigate({ to: workspacePathForPage(page) });
+      }
+    },
+    [router],
+  );
+  const activatePage = useCallback(
+    (page: WorkspacePage, options: { navigate?: boolean } = {}) => {
+      dispatch({ type: "page/activated", page });
+      if (options.navigate !== false) navigateToPage(page);
+    },
+    [navigateToPage],
+  );
   const activatePageFromHandoff = useCallback(
-    (lineage: HandoffLineage) => dispatch({ type: "handoff/activated", lineage }),
-    [],
+    (lineage: HandoffLineage) => {
+      dispatch({ type: "handoff/activated", lineage });
+      navigateToPage(lineage.toPage);
+    },
+    [navigateToPage],
   );
   const resetWorkspaceContext = useCallback(() => dispatch({ type: "workspace/contextReset" }), []);
   const setAiContextMode = useCallback((value: AIContextMode) => dispatch({ type: "aiContextMode/changed", value }), []);

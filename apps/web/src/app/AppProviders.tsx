@@ -31,7 +31,7 @@ const RouterDevtools = import.meta.env.DEV
 // providers mounted avoids a navigation race where the leaving workspace route
 // renders for one frame while its providers are torn down (it crashed on
 // useMarks/useReader/useWorkspaceRouteContext otherwise).
-const STANDALONE_PREFIXES = ["/indexing", "/documents/"];
+const STANDALONE_PREFIXES = ["/indexing", "/documents/", "/board"];
 
 function isStandalonePath(pathname: string): boolean {
   return STANDALONE_PREFIXES.some((p) => pathname === p || pathname.startsWith(p));

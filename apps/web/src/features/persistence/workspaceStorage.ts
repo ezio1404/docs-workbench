@@ -404,6 +404,29 @@ export function saveWorkspaceState(vaultId: string, state: StoredWorkspaceState)
   }
 }
 
+// One-shot cross-route open request (standalone routes like /board can't reach
+// the workspace controller's onOpenTab, and a plain /reader?d= navigate is
+// clobbered by reader URL ownership). Session-scoped so it never goes stale.
+const PENDING_OPEN_KEY = "docs-workbench.pending-open.v1";
+
+export function requestPendingOpen(path: string) {
+  try {
+    window.sessionStorage.setItem(PENDING_OPEN_KEY, path);
+  } catch {
+    // Storage can be disabled; the navigation still lands on the reader.
+  }
+}
+
+export function takePendingOpen(): string | null {
+  try {
+    const path = window.sessionStorage.getItem(PENDING_OPEN_KEY);
+    if (path) window.sessionStorage.removeItem(PENDING_OPEN_KEY);
+    return path;
+  } catch {
+    return null;
+  }
+}
+
 export function getActiveVaultId(): string | null {
   const saved = loadLastWorkspaceVault();
   return saved?.vaultId || null;

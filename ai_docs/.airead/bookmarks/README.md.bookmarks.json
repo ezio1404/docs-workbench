@@ -1,0 +1,24 @@
+{
+  "bookmark_schema": "airead.bookmarks.v1",
+  "doc": "README.md",
+  "doc_sha": "5d96a0add0a9c00c01d73bc1e4a39bb014d85f01b7868e1f858a8c5fb879de51",
+  "version_token": "7ac1858dc052becb",
+  "bookmarks": [
+    {
+      "id": "eedaed361426459db9ec682811e3d2a8",
+      "path": "README.md",
+      "message": "spaced label",
+      "color": "yellow",
+      "selected_text": "discussions",
+      "start_offset": 425,
+      "end_offset": 436,
+      "prefix": " concerns, ideas,\ndiscussions, and case studies of difficult bugs. Some ",
+      "suffix": " are promoted\ninto a roadmap. A roadmap is direction and sequencing; it ",
+      "heading_slug": "purpose",
+      "heading_title": "Purpose",
+      "created_at": "2026-07-01T06:03:19Z",
+      "updated_at": "2026-07-01T06:03:19Z",
+      "document_version": "7ac1858dc052becb"
+    }
+  ]
+}

@@ -12,7 +12,6 @@ export function ComparePanel({
   isComparing,
   readiness,
   result,
-  baseSource,
   selectedDocs,
   syncScroll,
   onCompare,
@@ -26,7 +25,6 @@ export function ComparePanel({
   isComparing: boolean;
   readiness: { ready: boolean; label: string };
   result: CompareResult | null;
-  baseSource: string;
   selectedDocs: DocumentSummary[];
   syncScroll: boolean;
   onCompare: () => void;
@@ -41,12 +39,12 @@ export function ComparePanel({
         <h2 className="mb-2 text-xs font-bold uppercase text-muted-foreground">Selection</h2>
         {selectedDocs.length > 0 ? (
           <div className="space-y-2">
-            {selectedDocs.map((document) => (
+            {selectedDocs.map((document, index) => (
               <div key={document.path} className="space-y-1 rounded-md border bg-background p-2 text-sm">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="truncate font-medium">{document.source === "." ? "root" : document.source}</div>
+                  <div className="truncate font-medium">{document.name}</div>
                   <div className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-bold uppercase text-muted-foreground">
-                    {document.source === baseSource ? "Base" : "Compare"}
+                    {index === 0 ? "Base" : "Compare"}
                   </div>
                 </div>
                 <div className="truncate text-xs text-muted-foreground">{document.path}</div>
@@ -54,7 +52,7 @@ export function ComparePanel({
             ))}
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">No folders selected.</p>
+          <p className="text-sm text-muted-foreground">No files selected.</p>
         )}
       </section>
 
@@ -62,7 +60,7 @@ export function ComparePanel({
         <h2 className="mb-2 text-xs font-bold uppercase text-muted-foreground">Options</h2>
         <div className="space-y-3 rounded-md border bg-background p-3">
           <label className="block text-sm">
-            <span className="mb-1 block text-xs font-semibold uppercase text-muted-foreground">Total folders</span>
+            <span className="mb-1 block text-xs font-semibold uppercase text-muted-foreground">Max files</span>
             <CompareLimitInput value={compareLimit} onCommit={onCompareLimitChange} />
           </label>
           <label className="block text-sm">
@@ -83,11 +81,11 @@ export function ComparePanel({
             Sync scroll
           </label>
           <Button className="w-full" variant="secondary" disabled={selectedDocs.length === 0} onClick={onSameFilename}>
-            Compare same filename
+            Compare siblings
           </Button>
           <Button className="w-full" variant="secondary" disabled={!readiness.ready || isComparing} onClick={onCompare}>
             {isComparing ? <RefreshCw className="h-4 w-4 animate-spin" /> : <GitCompare className="h-4 w-4" />}
-            Compare selected
+            Compare
           </Button>
           <Button className="w-full" variant="secondary" disabled={!result} onClick={() => result && downloadCompareMarkdown(result)}>
             <Download className="h-4 w-4" />
@@ -109,7 +107,7 @@ export function ComparePanel({
         {result ? (
           <div className="space-y-2 text-sm">
             <div className="rounded-md bg-muted px-2 py-1">
-              {result.panes.length} folders compared
+              {result.panes.length} files compared
             </div>
             <div className="rounded-md bg-muted px-2 py-1">{result.mode}</div>
             <div className="truncate text-muted-foreground">{result.name}</div>

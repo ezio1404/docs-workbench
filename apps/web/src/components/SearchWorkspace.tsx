@@ -1,9 +1,12 @@
 import { ChevronLeft, ChevronRight, ExternalLink, FileText, Files, Folder, FolderOpen, Pencil, Search, X } from "lucide-react";
-import { useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 
+import { SearchPreviewPane } from "@/components/SearchPreviewPane";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { SearchScopeMode } from "@/features/search/SearchProvider";
+import { useNotebooks } from "@/features/notebooks/useNotebooks";
+import type { SearchNotebookScope, SearchScopeMode } from "@/features/search/SearchProvider";
+import { useVault } from "@/features/vault/VaultProvider";
 import type { DocumentSummary, SearchMatch, SearchMode } from "@/lib/api";
 import { compactChipText, type CurrentSubject, rendererLabel } from "@/lib/workbench";
 import { cn } from "@/lib/utils";
@@ -21,6 +24,7 @@ type SearchWorkspaceProps = {
   savedSetPaths: string[];
   scopeMode: SearchScopeMode;
   scopeSubject: CurrentSubject | null;
+  notebook: SearchNotebookScope | null;
   searchMode: SearchMode;
   sourceFilter: string;
   total: number;
@@ -36,6 +40,7 @@ type SearchWorkspaceProps = {
   onRevealDocument: (path: string) => void;
   onSearch: () => void;
   onScopeModeChange: (mode: SearchScopeMode) => void;
+  onNotebookScope: (notebook: SearchNotebookScope) => void;
   onSourceFilterChange: (value: string) => void;
 };
 
@@ -78,6 +83,7 @@ function scopeModeLabel(mode: SearchScopeMode) {
   if (mode === "folder") return "Current folder";
   if (mode === "document") return "Current doc";
   if (mode === "saved-set") return "Saved set";
+  if (mode === "notebook") return "Notebook";
   return "Vault";
 }
 
@@ -94,6 +100,7 @@ export function SearchWorkspace({
   savedSetPaths,
   scopeMode,
   scopeSubject,
+  notebook,
   searchMode,
   sourceFilter,
   total,
@@ -109,14 +116,20 @@ export function SearchWorkspace({
   onRevealDocument,
   onSearch,
   onScopeModeChange,
+  onNotebookScope,
   onSourceFilterChange,
 }: SearchWorkspaceProps) {
   const savedSet = useMemo(() => new Set(savedSetPaths), [savedSetPaths]);
+  // Self-contained like SearchPreviewPane: pull the notebook list here instead
+  // of threading it through the line-capped controller.
+  const { vaultId } = useVault();
+  const { notebooks } = useNotebooks(vaultId);
   const scopeAvailable = {
     vault: true,
     folder: Boolean(scopeSubject),
     document: Boolean(scopeSubject),
     "saved-set": savedSet.size > 0,
+    notebook: Boolean(notebook) || notebooks.length > 0,
   } satisfies Record<SearchScopeMode, boolean>;
   const effectiveScopeMode: SearchScopeMode = scopeAvailable[scopeMode] ? scopeMode : "vault";
 
@@ -127,6 +140,9 @@ export function SearchWorkspace({
   );
   const kindOptions = ["all", "title", "heading", "body"];
   const documentsByPath = useMemo(() => Object.fromEntries(documents.map((document) => [document.path, document])), [documents]);
+  const [previewMatch, setPreviewMatch] = useState<SearchMatch | null>(null);
+  // A new result set (search rerun / page change) makes the open preview stale.
+  useEffect(() => setPreviewMatch(null), [results]);
   const pageStart = total === 0 ? 0 : offset + 1;
   const pageEnd = Math.min(offset + results.length, total);
   const currentPage = total === 0 ? 0 : Math.floor(offset / limit) + 1;
@@ -209,6 +225,29 @@ export function SearchWorkspace({
             </Button>
           );
         })}
+        <select
+          aria-label="Notebook scope"
+          className={cn(
+            "h-9 rounded-md border px-3 text-sm disabled:opacity-50",
+            effectiveScopeMode === "notebook" ? "border-primary bg-primary text-primary-foreground" : "bg-background",
+          )}
+          value={effectiveScopeMode === "notebook" && notebook ? notebook.id : ""}
+          disabled={notebooks.length === 0}
+          title={notebooks.length === 0 ? "Save a notebook from the Compare basket first" : "Search within a saved notebook"}
+          onChange={(event) => {
+            const picked = notebooks.find((candidate) => candidate.id === event.target.value);
+            if (picked) onNotebookScope({ id: picked.id, name: picked.name, paths: picked.paths });
+          }}
+        >
+          <option value="" disabled>
+            {notebooks.length === 0 ? "No notebooks" : "Notebook…"}
+          </option>
+          {notebooks.map((candidate) => (
+            <option key={candidate.id} value={candidate.id}>
+              {candidate.name} ({candidate.paths.length})
+            </option>
+          ))}
+        </select>
       </div>
 
       <div className="flex flex-wrap gap-2 rounded-md border bg-background p-2">
@@ -293,13 +332,18 @@ export function SearchWorkspace({
         </div>
       )}
 
-      <div className="space-y-2">
+      <div className="flex flex-col gap-4 lg:flex-row">
+        <div className="min-w-0 flex-1 space-y-2">
         {results.map((match) => {
           const document = documentsByPath[match.path];
+          const isPreviewing = previewMatch?.path === match.path && previewMatch.line === match.line && previewMatch.match_kind === match.match_kind;
           return (
-            <article key={`${match.path}-${match.line}-${match.match_kind}-${match.score}`} className="rounded-md border bg-background p-3">
+            <article
+              key={`${match.path}-${match.line}-${match.match_kind}-${match.score}`}
+              className={cn("rounded-md border bg-background p-3", isPreviewing && "ring-2 ring-primary/60")}
+            >
               <div className="flex items-start justify-between gap-3">
-                <button className="min-w-0 flex-1 text-left" type="button" onClick={() => onOpenMatch(match)}>
+                <button className="min-w-0 flex-1 text-left" type="button" onClick={() => setPreviewMatch(match)}>
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <span className="truncate font-semibold">{match.path}</span>
                     <span className="rounded-full border bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
@@ -340,6 +384,15 @@ export function SearchWorkspace({
           <div className="rounded-md border border-dashed bg-muted/25 p-6 text-center text-sm text-muted-foreground">
             No matches on this page.
           </div>
+        )}
+        </div>
+        {previewMatch && (
+          <SearchPreviewPane
+            match={previewMatch}
+            documentsByPath={documentsByPath}
+            onOpenInReader={() => onOpenMatch(previewMatch)}
+            onClose={() => setPreviewMatch(null)}
+          />
         )}
       </div>
     </div>

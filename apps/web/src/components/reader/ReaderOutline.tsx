@@ -52,7 +52,9 @@ export function Outline({
       )}
       {searchResults.length > 0 && (
         <section>
-          <h2 className="mb-2 text-xs font-bold uppercase text-muted-foreground">Search Results</h2>
+          <h2 className="mb-2 text-xs font-bold uppercase text-muted-foreground">
+            Search Results{searchResults.length > 12 ? ` · showing 12 of ${searchResults.length}` : ""}
+          </h2>
           <div className="space-y-2">
             {searchResults.slice(0, 12).map((match) => (
               <div key={`${match.path}-${match.line}`} className="rounded-md border p-2 text-sm">

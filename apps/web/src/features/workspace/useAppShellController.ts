@@ -10,7 +10,7 @@ import { useEditor } from "@/features/editor/EditorProvider";
 import { useCompareInteractions } from "@/features/compare/useCompareInteractions";
 import { useAiWorkspaceBinding } from "@/features/ai/useAiWorkspaceBinding";
 import { useMarks } from "@/features/marks/MarksProvider";
-import { useMarkNavigation } from "@/features/marks/useMarkNavigation";
+import { useMarkNavigation, type PendingUrlHeading } from "@/features/marks/useMarkNavigation";
 import { useMarksActions } from "@/features/marks/useMarksActions";
 import { useAppShortcuts } from "@/features/keyboard/useAppShortcuts";
 import {
@@ -61,7 +61,9 @@ declare global {
 
 export function useAppShellController(initialUrlState: CompactUrlState) {
   const pendingInitialUrlStateRef = useRef<CompactUrlState | null>(initialUrlState);
-  const pendingUrlHeadingRef = useRef<string | null>(initialUrlState.heading || null);
+  const pendingUrlHeadingRef = useRef<PendingUrlHeading | null>(
+    initialUrlState.heading ? { slug: initialUrlState.heading } : null,
+  );
   const pendingUrlAnnotationRef = useRef<string | null>(initialUrlState.annotation || null);
   const pendingUrlBookmarkRef = useRef<string | null>(initialUrlState.bookmark || null);
   const [error, setError] = useState("");
@@ -72,18 +74,14 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
   const [readerIntentPath, setReaderIntentPath] = useState<string | null>(null);
   const [activeSearchHighlight, setActiveSearchHighlight] = useState<ReaderSearchHighlight | null>(null);
   const {
-    baseCompareSource,
-    chooseCompareBase,
     compareLimit,
     compareMode,
     compareResult,
     compareTargetName,
     isComparing,
-    selectedCompareFiles,
-    selectedCompareSources,
+    setComparePaths,
     setSyncScroll,
     syncScroll,
-    toggleCompareSource: toggleCompareSourceSelection,
     updateCompareLimit,
     updateCompareMode,
   } = useCompare();
@@ -123,6 +121,7 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
     searchMode,
     searchScopeMode,
     searchScopeSubject,
+    searchNotebook,
     searchSourceFilter,
     searchTotal,
     isSearching,
@@ -635,26 +634,21 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
         onOpenFile: (path: string) => void handleOpenFile(path),
         readiness: compareStatus,
         result: compareResult,
-        baseSource: baseCompareSource,
         selectedDocs: selectedCompareDocs,
-        selectedFiles: selectedCompareFiles,
-        selectedSources: selectedCompareSources,
         sources: compareSources,
         syncScroll,
         targetName: compareTargetName,
         documentsBySource: compareDocumentsBySource,
         documentsByPath,
         vaultId,
-        onBaseSourceChange: chooseCompareBase,
         onCompare: () => void compareInteractions.handleCompare(),
         onCompareLimitChange: updateCompareLimit,
         onCompareModeChange: updateCompareMode,
-        onFileChange: compareInteractions.updateCompareFile,
+        onSetComparePaths: setComparePaths,
         onSameFilename: () => void compareInteractions.handleCompareSameFilename(),
         onCompareVersions: () => void compareInteractions.handleCompareVersions(),
         canCompareVersions: Boolean(activeDocument && !isViewOnlyDocument(activeDocument)),
         onSyncScrollChange: setSyncScroll,
-        onToggleSource: (source: string) => toggleCompareSourceSelection(source, compareDocumentsBySource),
         onRevealDocument: handleRevealDocument,
       },
       handleReaderScroll,
@@ -679,6 +673,10 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
         onCloseTabsToLeft: (path: string) => closeReaderTabsRelative(path, "left"),
         onCloseOtherTabs: (path: string) => closeReaderTabsRelative(path, "others"),
         onOpenTab: openReaderTabWithIntent,
+        onOpenTabAtHeading: (path: string, headingSlug: string | null) => {
+          pendingUrlHeadingRef.current = headingSlug ? { slug: headingSlug, path } : null;
+          openReaderTabWithIntent(path);
+        },
         onPinTab: openReaderTabPinned,
         onPrefetchTab: (path: string) => prefetchDocument(path, "intent", "reader-tab-intent"),
         previewPath: previewTabPath ?? undefined,
@@ -741,6 +739,7 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
         savedSetPaths: searchSavedSetPaths,
         scopeMode: searchScopeMode,
         scopeSubject: searchScopeSubject,
+        notebook: searchNotebook,
         sourceFilter: searchSourceFilter,
         extensionFilter: searchExtensionFilter,
         kindFilter: searchKindFilter,
@@ -758,6 +757,7 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
         onRevealDocument: handleRevealDocument,
         onSearch: () => void searchInteractions.handleSearch(),
         onScopeModeChange: searchInteractions.handleSearchScopeModeChange,
+        onNotebookScope: searchInteractions.handleNotebookScopeChange,
         onSourceFilterChange: searchInteractions.handleSearchSourceFilterChange,
       },
       urlSyncReady,
@@ -772,7 +772,6 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
         isComparing,
         readiness: compareStatus,
         result: compareResult,
-        baseSource: baseCompareSource,
         selectedDocs: selectedCompareDocs,
         syncScroll,
         onCompare: () => void compareInteractions.handleCompare(),

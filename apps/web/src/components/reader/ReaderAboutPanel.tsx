@@ -43,7 +43,13 @@ export function SourceBadge({ source }: { source: string }) {
 function formatDate(raw: string) {
   const parsed = new Date(raw);
   if (Number.isNaN(parsed.getTime())) return raw;
-  return parsed.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+  // An invalid default locale (e.g. en-US@posix under a POSIX LANG) makes this
+  // throw, which kills the reader route render mid-navigation — fall back.
+  try {
+    return parsed.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+  } catch {
+    return parsed.toISOString().slice(0, 10);
+  }
 }
 
 function fieldValues(field: MetadataField) {

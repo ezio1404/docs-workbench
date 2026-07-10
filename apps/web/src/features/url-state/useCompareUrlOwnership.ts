@@ -7,6 +7,7 @@ import {
   buildCompareSearch,
   compactRouteSearchEqual,
 } from "@/features/url-state/routeSearchBuilders";
+import { useRouteUrlWriteGuard } from "@/features/url-state/useRouteUrlWriteGuard";
 import type { DocumentSummary } from "@/lib/api";
 import type { CompactRouteSearch } from "@/routes/searchValidators";
 
@@ -19,6 +20,7 @@ export function useCompareUrlOwnership({
 }) {
   const currentSearch = useRouterSearch({ from: "/compare" }) as CompactRouteSearch;
   const navigate = useNavigate({ from: "/compare" });
+  const canWriteUrl = useRouteUrlWriteGuard("/compare");
   const { baseCompareSource, compareLimit, compareMode, syncScroll } = useCompare();
   const { activeDocument } = useReader();
 
@@ -36,7 +38,7 @@ export function useCompareUrlOwnership({
   );
 
   useEffect(() => {
-    if (!enabled || compactRouteSearchEqual(currentSearch, nextSearch)) return;
+    if (!enabled || !canWriteUrl || compactRouteSearchEqual(currentSearch, nextSearch)) return;
     void navigate({ search: nextSearch, replace: true });
-  }, [currentSearch, enabled, navigate, nextSearch]);
+  }, [canWriteUrl, currentSearch, enabled, navigate, nextSearch]);
 }

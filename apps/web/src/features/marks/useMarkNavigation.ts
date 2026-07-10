@@ -20,6 +20,16 @@ type PendingHeadingScroll = {
   targetTop: number;
 };
 
+// A heading jump queued before its document is open (URL `h=` restore, Ask
+// citation open). `path` scopes the jump: without it the slug is consumed on
+// the first document that arrives; with it, only on the target document — so a
+// cross-page jump isn't thrown away against the previously active doc while
+// the target is still loading.
+export type PendingUrlHeading = {
+  slug: string;
+  path?: string;
+};
+
 export type UseMarkNavigationBindings = {
   readerLifecycle: Pick<ReaderLifecycle, "openDocument">;
   readerRefs: {
@@ -32,7 +42,7 @@ export type UseMarkNavigationBindings = {
   urlRefs: {
     pendingUrlAnnotationRef: MutableRefObject<string | null>;
     pendingUrlBookmarkRef: MutableRefObject<string | null>;
-    pendingUrlHeadingRef: MutableRefObject<string | null>;
+    pendingUrlHeadingRef: MutableRefObject<PendingUrlHeading | null>;
   };
 };
 
@@ -82,20 +92,23 @@ export function useMarkNavigation(bindings: UseMarkNavigationBindings): MarkNavi
   const scrollToHeading = (heading: Heading) => {
     const targetKey = headingKey(heading);
     setActiveHeadingKey(targetKey);
+    const documentPath = activeDocument?.path;
+    const editable = Boolean(documentPath && isEditablePath(documentPath));
     // Editable docs in Editor/Split mode render in CM6, not the reader DOM, so
     // jump the source caret to the heading's line; in Split the scroll-sync then
     // carries the rendered preview along. Preview mode falls through to the DOM
-    // scroll below.
-    if (activeDocument && isEditablePath(activeDocument.path)) {
-      const mode = getMode(activeDocument.path);
-      if ((mode === "source" || mode === "split") && scrollToLine(activeDocument.path, heading.line)) {
-        return;
+    // scroll below. Returns false while the target surface isn't mounted yet.
+    const scroll = (): boolean => {
+      if (editable && documentPath) {
+        const mode = getMode(documentPath);
+        if ((mode === "source" || mode === "split") && scrollToLine(documentPath, heading.line)) {
+          return true;
+        }
+        if (mode === "source") return false;
       }
-    }
-    const scroll = () => {
       const container = readerScrollRef.current;
       const target = container?.querySelector<HTMLElement>(`#${headingDomId(heading)}`);
-      if (!container || !target) return;
+      if (!container || !target) return false;
       const containerTop = container.getBoundingClientRect().top;
       const rawTargetTop = container.scrollTop + target.getBoundingClientRect().top - containerTop;
       const scrollMarginTop = Number.parseFloat(window.getComputedStyle(target).scrollMarginTop || "0") || 0;
@@ -106,13 +119,20 @@ export function useMarkNavigation(bindings: UseMarkNavigationBindings): MarkNavi
         targetTop: Math.max(0, Math.min(rawTargetTop - scrollMarginTop, maxScrollTop)),
       };
       target.scrollIntoView({ behavior: "smooth", block: "start" });
+      return true;
+    };
+    // The CM6 view / rendered markdown mounts a few frames after a doc opens
+    // (cross-page jumps arrive exactly in that window) — retry until it exists.
+    const tryScroll = (attemptsLeft: number) => {
+      if (scroll() || attemptsLeft <= 0) return;
+      window.requestAnimationFrame(() => tryScroll(attemptsLeft - 1));
     };
     if (activePage !== "reader") {
       activatePage("reader");
-      window.requestAnimationFrame(() => window.requestAnimationFrame(scroll));
+      window.requestAnimationFrame(() => window.requestAnimationFrame(() => tryScroll(30)));
       return;
     }
-    scroll();
+    tryScroll(30);
   };
 
   const focusReaderMark: FocusReaderMark = (kind, id) => {
@@ -167,10 +187,10 @@ export function useMarkNavigation(bindings: UseMarkNavigationBindings): MarkNavi
 
   useEffect(() => {
     if (!activeDocument || activePage !== "reader") return;
-    const headingSlug = pendingUrlHeadingRef.current;
-    if (headingSlug) {
+    const pendingHeading = pendingUrlHeadingRef.current;
+    if (pendingHeading && (!pendingHeading.path || pendingHeading.path === activeDocument.path)) {
       pendingUrlHeadingRef.current = null;
-      const heading = activeDocument.headings.find((item) => item.slug === headingSlug);
+      const heading = activeDocument.headings.find((item) => item.slug === pendingHeading.slug);
       if (heading) scrollToHeading(heading);
     }
     const annotationId = pendingUrlAnnotationRef.current;

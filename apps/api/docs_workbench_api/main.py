@@ -29,6 +29,9 @@ from .models import (
     VaultLogResult,
     AnnotationListResult,
     AnnotationUpdateRequest,
+    BoardDoc,
+    BoardListResult,
+    BoardSaveRequest,
     BookmarkCreateRequest,
     BookmarkListResult,
     BookmarkUpdateRequest,
@@ -87,6 +90,12 @@ from .models import (
     FileContentResult,
     VaultAnnotation,
     VaultAnnotationListResult,
+    RetrieveRequest,
+    RetrieveResult,
+    Notebook,
+    NotebookCreateRequest,
+    NotebookListResult,
+    NotebookUpdateRequest,
     ScanResult,
     SearchResultPage,
     TagCount,
@@ -102,9 +111,12 @@ from .bundle import build_bundle_html, build_bundle_zip
 from .vault_log import emit as log_emit, read_log
 from .file_ops import WriteConflictError, copy_file, create_directory, delete_file, move_file, read_text_file, write_file
 from .search_index import index_single_file, index_status, remove_file_from_index
+from .retrieve import retrieve
 from .rg_search import RgUnavailable, rg_available, rg_search
 from .git_history import git_blame, git_log, is_git_repo
 from .recents import RECENTS_MAX, add_pin, read_pins, read_recents, record_recent, remove_pin
+from .boards import delete_board, get_board, list_boards, save_board
+from .notebooks import create_notebook, delete_notebook, list_notebooks, update_notebook
 from .vault import (
     TEXT_DOC_EXTENSIONS,
     Vault,
@@ -140,6 +152,19 @@ def cors_origins() -> list[str]:
     return [origin.strip() for origin in raw.split(",") if origin.strip()]
 
 
+def cors_origin_regex() -> str | None:
+    """Default dev: allow any localhost / 127.0.0.1 port.
+
+    Vite falls back to 5174, 5175, ... when 5173 is already held (a stale dev
+    server), and the browser's Origin then misses the fixed allowlist, so every
+    preflight 400s. An explicit ``DOCS_WORKBENCH_CORS_ORIGINS`` opts out, so a
+    locked-down deployment is still respected.
+    """
+    if os.getenv("DOCS_WORKBENCH_CORS_ORIGINS", "").strip():
+        return None
+    return r"https?://(localhost|127\.0\.0\.1)(:\d+)?"
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     ensure_token_secret()
@@ -157,6 +182,7 @@ app.include_router(extraction_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=cors_origins(),
+    allow_origin_regex=cors_origin_regex(),
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -548,6 +574,72 @@ def unpin(vault: VaultDep, path: str = Query(..., min_length=1)) -> PinsResult:
         raise vault_error(exc) from exc
 
 
+@app.get("/api/notebooks", response_model=NotebookListResult)
+def notebooks_list(vault: VaultDep) -> NotebookListResult:
+    try:
+        return NotebookListResult(notebooks=list_notebooks(vault))
+    except VaultError as exc:
+        raise vault_error(exc) from exc
+
+
+@app.post("/api/notebooks", response_model=Notebook)
+def notebooks_create(request: NotebookCreateRequest, vault: VaultDep) -> Notebook:
+    try:
+        return create_notebook(vault, request.name, request.paths)
+    except VaultError as exc:
+        raise vault_error(exc) from exc
+
+
+@app.patch("/api/notebooks/{notebook_id}", response_model=Notebook)
+def notebooks_update(notebook_id: str, request: NotebookUpdateRequest, vault: VaultDep) -> Notebook:
+    try:
+        return update_notebook(vault, notebook_id, name=request.name, paths=request.paths)
+    except VaultError as exc:
+        raise vault_error(exc) from exc
+
+
+@app.delete("/api/notebooks/{notebook_id}", response_model=NotebookListResult)
+def notebooks_delete(notebook_id: str, vault: VaultDep) -> NotebookListResult:
+    try:
+        delete_notebook(vault, notebook_id)
+        return NotebookListResult(notebooks=list_notebooks(vault))
+    except VaultError as exc:
+        raise vault_error(exc) from exc
+
+
+@app.get("/api/boards", response_model=BoardListResult)
+def boards_list(vault: VaultDep) -> BoardListResult:
+    try:
+        return BoardListResult(boards=list_boards(vault))
+    except VaultError as exc:
+        raise vault_error(exc) from exc
+
+
+@app.get("/api/boards/{name}", response_model=BoardDoc)
+def boards_get(name: str, vault: VaultDep) -> BoardDoc:
+    try:
+        return get_board(vault, name)
+    except VaultError as exc:
+        raise vault_error(exc) from exc
+
+
+@app.put("/api/boards/{name}", response_model=BoardDoc)
+def boards_save(name: str, request: BoardSaveRequest, vault: VaultDep) -> BoardDoc:
+    try:
+        return save_board(vault, name, request.snapshot)
+    except VaultError as exc:
+        raise vault_error(exc) from exc
+
+
+@app.delete("/api/boards/{name}", response_model=BoardListResult)
+def boards_delete(name: str, vault: VaultDep) -> BoardListResult:
+    try:
+        delete_board(vault, name)
+        return BoardListResult(boards=list_boards(vault))
+    except VaultError as exc:
+        raise vault_error(exc) from exc
+
+
 @app.get("/api/git/history", response_model=GitHistoryResult)
 def git_history_route(
     vault: VaultDep,
@@ -885,6 +977,15 @@ def search(
             extension=extension,
             match_kind=match_kind,
         )
+    except VaultError as exc:
+        raise vault_error(exc) from exc
+
+
+@app.post("/api/retrieve", response_model=RetrieveResult)
+def retrieve_route(request: RetrieveRequest, vault: VaultDep) -> RetrieveResult:
+    """B-6 — FTS-backed ranked passages as the stable Citation contract."""
+    try:
+        return retrieve(vault, request)
     except VaultError as exc:
         raise vault_error(exc) from exc
 

@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from .extraction.cache import fresh_cache_metas
 from .file_parsers import TEXT_DOC_EXTENSIONS
 from .models import IndexingStatus, SearchMatch, SearchResultPage
 from .vault import (
@@ -16,12 +17,13 @@ from .vault import (
     scan_fingerprint,
     search_title_for,
     snippet_for_match,
+    source_for,
 )
 
 if TYPE_CHECKING:
     from .vault import Vault
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 4
 
 
 def _optional_int(value: object) -> int | None:
@@ -79,6 +81,9 @@ def _create_schema(con: sqlite3.Connection) -> None:
             extension    TEXT NOT NULL,
             folder       TEXT NOT NULL,
             match_kind   TEXT NOT NULL,
+            page         INTEGER,
+            engine       TEXT,
+            confidence   REAL,
             UNIQUE(rel_path, chunk_index)
         )
     """)
@@ -160,7 +165,7 @@ def _index_file(
             first_heading.title if first_heading else None,
             first_heading.slug if first_heading else None,
             first_heading.line if first_heading else None,
-            title, source, extension, folder, "title",
+            title, source, extension, folder, "title", None, None, None,
         ))
         chunk_index += 1
 
@@ -174,17 +179,59 @@ def _index_file(
             heading.title if heading else None,
             heading.slug if heading else None,
             heading.line if heading else None,
-            line, source, extension, folder, match_kind,
+            line, source, extension, folder, match_kind, None, None, None,
         ))
         chunk_index += 1
 
-    con.executemany(
-        """INSERT INTO chunks(
-            rel_path, chunk_index, line, heading, heading_slug, heading_line,
-            text, source, extension, folder, match_kind
-        ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-        chunks,
+    _insert_chunks(con, chunks)
+
+
+_INSERT_CHUNKS_SQL = """INSERT INTO chunks(
+    rel_path, chunk_index, line, heading, heading_slug, heading_line,
+    text, source, extension, folder, match_kind, page, engine, confidence
+) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"""
+
+
+def _insert_chunks(con: sqlite3.Connection, chunks: list[tuple[object, ...]]) -> None:
+    con.executemany(_INSERT_CHUNKS_SQL, chunks)
+
+
+def _index_extracted_file(
+    con: sqlite3.Connection,
+    rel_path: str,
+    mtime_ns: int,
+    size: int,
+    meta: dict,
+) -> None:
+    """Index a view-only doc (PDF/DOCX/...) from its fresh A-4 extraction cache.
+
+    Chunks are the extractor's page-anchored blocks, not markdown lines —
+    `line` is just the block ordinal (jumps use the view-only viewer, not a
+    line anchor), while `page` and `engine` flow through to citations."""
+    engine = meta.get("engine") or meta.get("parser_name")
+    confidence = meta.get("confidence")  # A-2: doc-level OCR score, None when no OCR ran
+    source = source_for(rel_path)
+    extension = Path(rel_path).suffix.lower()
+    folder = _parent_folder(rel_path)
+
+    con.execute(
+        "INSERT INTO documents(rel_path, mtime_ns, size, pinned) VALUES(?, ?, ?, 0)",
+        (rel_path, mtime_ns, size),
     )
+
+    chunks: list[tuple[object, ...]] = [(
+        rel_path, 0, 1, None, None, None,
+        Path(rel_path).stem, source, extension, folder, "title", None, engine, confidence,
+    )]
+    for ordinal, block in enumerate(
+        (b for b in meta.get("blocks", []) if str(b.get("text", "")).strip()), start=1
+    ):
+        chunks.append((
+            rel_path, ordinal, ordinal, None, None, None,
+            str(block["text"]), source, extension, folder, "body",
+            block.get("page"), engine, confidence,
+        ))
+    _insert_chunks(con, chunks)
 
 
 def _update_index(root: Path, con: sqlite3.Connection) -> None:
@@ -193,7 +240,7 @@ def _update_index(root: Path, con: sqlite3.Connection) -> None:
         for row in con.execute("SELECT rel_path, mtime_ns, size FROM documents WHERE pinned = 0").fetchall()
     }
 
-    current = _current_text_docs(root)
+    current, extracted_metas = _current_indexable_docs(root)
 
     removed = set(existing) - set(current)
     for rel_path in removed:
@@ -209,7 +256,10 @@ def _update_index(root: Path, con: sqlite3.Connection) -> None:
 
     for rel_path in (set(current) - set(existing)) | changed:
         mtime_ns, size = current[rel_path]
-        _index_file(con, root, rel_path, mtime_ns, size)
+        if rel_path in extracted_metas:
+            _index_extracted_file(con, rel_path, mtime_ns, size, extracted_metas[rel_path])
+        else:
+            _index_file(con, root, rel_path, mtime_ns, size)
 
     con.commit()
 
@@ -229,6 +279,9 @@ def _search_match_from_row(row: sqlite3.Row, needle: str) -> SearchMatch:
         highlights=highlights,
         match_kind=str(row["match_kind"]),
         score=int(row["score"]),
+        page=_optional_int(row["page"]),
+        engine=str(row["engine"]) if row["engine"] else None,
+        confidence=float(row["confidence"]) if row["confidence"] is not None else None,
     )
 
 
@@ -306,7 +359,7 @@ class SearchIndex:
             rows = self.connection.execute(
                 f"""
                 SELECT c.rel_path, c.source, c.line, c.heading, c.heading_slug, c.heading_line,
-                       c.text, c.match_kind, {_SCORE_EXPR} AS score
+                       c.text, c.match_kind, c.page, c.engine, c.confidence, {_SCORE_EXPR} AS score
                 {base_from}
                 ORDER BY score DESC, c.rel_path ASC, c.line ASC, c.match_kind ASC
                 LIMIT ? OFFSET ?
@@ -378,6 +431,24 @@ def _current_text_docs(root: Path) -> dict[str, tuple[int, int]]:
     }
 
 
+def _current_indexable_docs(root: Path) -> tuple[dict[str, tuple[int, int]], dict[str, dict]]:
+    """Text docs plus view-only docs with a fresh extraction cache (A-1/A-4).
+
+    Extraction is job-driven (`POST /api/extract`), never triggered here — a
+    PDF enters the index only after its cache sidecar exists and still matches
+    the file's (mtime_ns, size). Returns (rel_path -> stats, rel_path -> meta
+    for the extracted subset)."""
+    docs = _current_text_docs(root)
+    other = {
+        rel_path: (mtime_ns, size)
+        for rel_path, mtime_ns, size in scan_fingerprint(root)
+        if rel_path not in docs and not rel_path.endswith("/")
+    }
+    extracted_metas = fresh_cache_metas(root, other)
+    docs.update({rel_path: other[rel_path] for rel_path in extracted_metas})
+    return docs, extracted_metas
+
+
 def index_status(root: Path) -> IndexingStatus:
     """Read-only snapshot of the durable Search-4 index (Phase 1.2).
 
@@ -386,7 +457,7 @@ def index_status(root: Path) -> IndexingStatus:
     the index. Reports what's on disk vs the current scan so ``/indexing`` can
     show healthy / missing / stale without side effects.
     """
-    current = _current_text_docs(root)
+    current, _ = _current_indexable_docs(root)
     db_path = _db_path(root)
     if not db_path.exists():
         return IndexingStatus(

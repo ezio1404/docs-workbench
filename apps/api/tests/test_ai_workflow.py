@@ -14,7 +14,7 @@ from apps.api.docs_workbench_api.agents import configured_agents, stream_agent
 from apps.api.docs_workbench_api.ai_context import build_context_pack
 from apps.api.docs_workbench_api.ai_memory import append_memory_turn, read_memory
 from apps.api.docs_workbench_api.ai_sessions import append_session_turn, create_session, list_sessions, read_session
-from apps.api.docs_workbench_api.models import AIPackRequest, AISessionCreateRequest
+from apps.api.docs_workbench_api.models import AIPackRequest, AISessionCreateRequest, Citation
 from apps.api.docs_workbench_api.vault import Vault, VaultError
 
 
@@ -216,6 +216,48 @@ def test_reader_context_pack_uses_opened_file_only(tmp_path: Path) -> None:
     assert "Other vault content" not in pack.context_markdown
     assert "Codex content" not in pack.context_markdown
     assert "Compare panes were omitted." in pack.context_markdown
+
+
+def test_context_pack_appends_grounding_passages(tmp_path: Path) -> None:
+    project = make_project(tmp_path)
+    vault = Vault.from_input(project)
+
+    pack = build_context_pack(
+        vault,
+        AIPackRequest(
+            mode="reader",
+            path="reads/review.md",
+            prompt="Summarize",
+            grounding=[
+                Citation(
+                    path="notes/plain.txt",
+                    heading="Findings",
+                    line=12,
+                    snippet="Other vault content",
+                    source="text",
+                    rank=1,
+                    score=7,
+                )
+            ],
+        ),
+    )
+
+    assert "## Retrieved Sources" in pack.context_markdown
+    assert "1. notes/plain.txt - Findings" in pack.context_markdown
+    # the grounded passage reaches the context even though the file is not opened
+    assert "Other vault content" in pack.context_markdown
+
+
+def test_context_pack_without_grounding_omits_sources_section(tmp_path: Path) -> None:
+    project = make_project(tmp_path)
+    vault = Vault.from_input(project)
+
+    pack = build_context_pack(
+        vault,
+        AIPackRequest(mode="reader", path="reads/review.md", prompt="Summarize"),
+    )
+
+    assert "## Retrieved Sources" not in pack.context_markdown
 
 
 def test_reader_context_pack_rejects_view_only_files(tmp_path: Path) -> None:
@@ -427,19 +469,22 @@ def test_compare_context_pack_uses_compared_files_only(tmp_path: Path) -> None:
     assert "Reader-only active document outside the compared files was omitted." in pack.context_markdown
 
 
-def test_compare_context_rejects_non_compared_file_sets(tmp_path: Path) -> None:
+def test_compare_context_pack_accepts_arbitrary_files(tmp_path: Path) -> None:
+    # Basket compare (P-d / D3): the AI compare pack now grounds on any chosen
+    # text files, not only same-named siblings.
     project = make_project(tmp_path)
     vault = Vault.from_input(project)
 
-    with pytest.raises(VaultError, match="same file name"):
-        build_context_pack(
-            vault,
-            AIPackRequest(
-                mode="compare",
-                paths=["reads/review.md", "notes/plain.txt"],
-                prompt="Compare",
-            ),
-        )
+    pack = build_context_pack(
+        vault,
+        AIPackRequest(
+            mode="compare",
+            paths=["reads/review.md", "notes/plain.txt"],
+            prompt="Compare",
+        ),
+    )
+
+    assert pack.included_paths == ["reads/review.md", "notes/plain.txt"]
 
 
 def test_codex_default_command_uses_non_interactive_stdin(monkeypatch: pytest.MonkeyPatch) -> None:

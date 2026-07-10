@@ -57,10 +57,13 @@ export function aiChatReducer(state: AIChatState, action: AIChatAction): AIChatS
       return { ...state, settings: { ...state.settings, ...action.settings } };
     case "prompt_changed":
       return { ...state, prompt: action.prompt };
+    case "grounding_changed":
+      return { ...state, grounding: action.grounding };
     case "context_reset":
       return {
         ...state,
         open: action.close ? false : state.open,
+        grounding: null,
         messages: [],
         memory: null,
         sessions: [],

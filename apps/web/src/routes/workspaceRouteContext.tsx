@@ -22,6 +22,10 @@ export type WorkspaceRouteContextValue = {
     onCloseTabsToLeft: (path: string) => void;
     onCloseOtherTabs: (path: string) => void;
     onOpenTab: (path: string) => void;
+    // Open a doc and scroll to a heading on arrival (Ask citations, cross-page
+    // jumps). Uses the reader's pending-heading channel, so it works whether or
+    // not the doc is already open.
+    onOpenTabAtHeading: (path: string, headingSlug: string | null) => void;
     onPinTab: (path: string) => void;
     onPrefetchTab: (path: string) => void;
     onToggleFocusMode: () => void;

@@ -9,6 +9,7 @@ import {
   buildReaderSearch,
   compactRouteSearchEqual,
 } from "@/features/url-state/routeSearchBuilders";
+import { useRouteUrlWriteGuard } from "@/features/url-state/useRouteUrlWriteGuard";
 import { headingKey } from "@/lib/markdown/shared";
 import type { CompactRouteSearch } from "@/routes/searchValidators";
 
@@ -23,6 +24,7 @@ export function useReaderUrlOwnership({
 }) {
   const currentSearch = useRouterSearch({ from: "/reader" }) as CompactRouteSearch;
   const navigate = useNavigate({ from: "/reader" });
+  const canWriteUrl = useRouteUrlWriteGuard("/reader");
   const { activeAnnotationId, activeBookmarkId } = useMarks();
   const { activeDocument, activeHeadingKey, readerRightPanelTab } = useReader();
 
@@ -59,7 +61,7 @@ export function useReaderUrlOwnership({
   ]);
 
   useEffect(() => {
-    if (!enabled || compactRouteSearchEqual(currentSearch, nextSearch)) return;
+    if (!enabled || !canWriteUrl || compactRouteSearchEqual(currentSearch, nextSearch)) return;
     void navigate({ search: nextSearch, replace: true });
-  }, [currentSearch, enabled, navigate, nextSearch]);
+  }, [canWriteUrl, currentSearch, enabled, navigate, nextSearch]);
 }

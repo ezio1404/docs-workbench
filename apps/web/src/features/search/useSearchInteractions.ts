@@ -6,7 +6,7 @@ import type { DocumentSummary, ReadResult, SearchDocsOptions, SearchMatch, Searc
 import type { WorkspacePage } from "@/lib/workbench";
 import { isAbortLikeError } from "@/features/reader/readerErrors";
 import { useReader } from "@/features/reader/ReaderProvider";
-import { useSearch, type SearchScopeMode } from "@/features/search/SearchProvider";
+import { useSearch, type SearchNotebookScope, type SearchScopeMode } from "@/features/search/SearchProvider";
 import {
   headingFromSearchMatch,
   readerSearchHighlightFromMatch,
@@ -31,6 +31,7 @@ export type UseSearchInteractionsBindings = {
 export type SearchInteractions = {
   handleSearch: (options?: SearchRunOptions) => Promise<void>;
   handleSearchScopeModeChange: (mode: SearchScopeMode) => void;
+  handleNotebookScopeChange: (notebook: SearchNotebookScope) => void;
   handleClearSearchScope: () => void;
   handleSearchSourceFilterChange: (value: string) => void;
   handleSearchExtensionFilterChange: (value: string) => void;
@@ -55,6 +56,8 @@ export function useSearchInteractions(bindings: UseSearchInteractionsBindings): 
     setIsSearching,
     searchScopeMode,
     searchScopeSubject,
+    searchNotebook,
+    setSearchNotebook,
     setSearchScopeMode,
     setSearchSourceFilter,
     setSearchExtensionFilter,
@@ -87,7 +90,8 @@ export function useSearchInteractions(bindings: UseSearchInteractionsBindings): 
     const searchOptions: SearchDocsOptions = {
       limit: nextLimit,
       offset: nextOffset,
-      scope: nextScopeMode,
+      // "notebook" is an FE-only mode; the wire contract stays saved-set+paths.
+      scope: nextScopeMode === "notebook" ? "saved-set" : nextScopeMode,
       source: nextSourceFilter,
       extension: nextExtensionFilter,
       matchKind: nextKindFilter,
@@ -99,6 +103,11 @@ export function useSearchInteractions(bindings: UseSearchInteractionsBindings): 
       searchOptions.scopeFolder = nextScopeSubject?.folder || null;
     } else if (nextScopeMode === "saved-set") {
       searchOptions.paths = nextSavedSetPaths;
+    } else if (nextScopeMode === "notebook") {
+      // P-g: "notebook" is an FE-only mode — the BE contract stays saved-set+paths.
+      const nextNotebook = options.notebook === undefined ? searchNotebook : options.notebook;
+      searchOptions.scope = "saved-set";
+      searchOptions.paths = nextNotebook?.paths || [];
     }
 
     setError("");
@@ -124,6 +133,14 @@ export function useSearchInteractions(bindings: UseSearchInteractionsBindings): 
   const handleSearchScopeModeChange = (mode: SearchScopeMode) => {
     setSearchScopeMode(mode);
     void handleSearch({ scopeMode: mode, offset: 0 });
+  };
+
+  // Passes the picked notebook straight into the run — provider state updates
+  // in the same tick would be stale inside handleSearch's closure.
+  const handleNotebookScopeChange = (notebook: SearchNotebookScope) => {
+    setSearchNotebook(notebook);
+    setSearchScopeMode("notebook");
+    void handleSearch({ scopeMode: "notebook", notebook, offset: 0 });
   };
 
   const handleClearSearchScope = () => {
@@ -205,6 +222,7 @@ export function useSearchInteractions(bindings: UseSearchInteractionsBindings): 
   return {
     handleSearch,
     handleSearchScopeModeChange,
+    handleNotebookScopeChange,
     handleClearSearchScope,
     handleSearchSourceFilterChange,
     handleSearchExtensionFilterChange,

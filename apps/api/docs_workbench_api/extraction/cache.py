@@ -77,6 +77,27 @@ def cache_get(root: Path, rel_path: str, parser: Parser) -> CachedExtraction | N
     )
 
 
+def fresh_cache_metas(root: Path, current: dict[str, tuple[int, int]]) -> dict[str, dict]:
+    """rel_path -> cache meta whose stored (mtime_ns, size) matches the file's
+    current stat from ``current``. Lets the search index ingest extractions
+    without knowing which parser produced them (or having it installed).
+    Newest sidecar wins when several parser versions are fresh."""
+    try:
+        sidecars = sorted(_cache_dir(root).glob("*.json"), key=lambda p: p.stat().st_mtime_ns)
+    except OSError:
+        return {}
+    fresh: dict[str, dict] = {}
+    for sidecar in sidecars:
+        try:
+            meta = json.loads(sidecar.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        path = meta.get("path")
+        if path and current.get(path) == (meta.get("mtime_ns"), meta.get("size")):
+            fresh[path] = meta  # sorted oldest -> newest, so the newest wins
+    return fresh
+
+
 def cache_put(root: Path, rel_path: str, parser: Parser, result: ExtractionResult) -> CachedExtraction:
     source = root / rel_path
     st = source.stat()

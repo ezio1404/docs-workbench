@@ -28,8 +28,13 @@ from pathlib import Path
 # edge back to parsers — parsers registers DoclingParser without a cycle.
 
 # Docling's own supported set; passthrough owns the textual extensions, so these
-# never overlap with the dep-light lane.
-_SUFFIXES = {".pdf", ".docx", ".pptx", ".html", ".htm", ".xlsx"}
+# never overlap with the dep-light lane. Images ride the same OCR pipeline as
+# scanned PDFs (A-2) — docling ≥2.95 bundles rapidocr as a hard dep, so there
+# is no separate [ocr] install.
+_SUFFIXES = {
+    ".pdf", ".docx", ".pptx", ".html", ".htm", ".xlsx",
+    ".png", ".jpg", ".jpeg", ".tiff", ".bmp", ".webp",
+}
 
 
 def docling_installed() -> bool:
@@ -83,9 +88,24 @@ class DoclingParser:
     def extract(self, path: Path) -> ExtractionResult:
         from .parsers import ExtractionResult
 
-        document = _converter().convert(str(path)).document
+        conversion = _converter().convert(str(path))
+        document = conversion.document
         return ExtractionResult(
             markdown=document.export_to_markdown(),
             blocks=_blocks_from(document),
             engine="docling",
+            confidence=_ocr_confidence(conversion),
         )
+
+
+def _ocr_confidence(conversion) -> float | None:
+    """Doc-level OCR score from docling's confidence report (A-2).
+
+    NaN means no OCR ran (born-digital text) → None, so `confidence` on a
+    citation reads as "OCR quality" and nothing else. ponytail: doc-level
+    score; per-page scores exist in report.pages if ranking ever needs them.
+    """
+    import math
+
+    score = getattr(getattr(conversion, "confidence", None), "ocr_score", None)
+    return float(score) if score is not None and not math.isnan(score) else None

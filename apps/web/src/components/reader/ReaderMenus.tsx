@@ -58,11 +58,13 @@ export function ReaderSelectionContextMenu({
   isBookmarkSaving: boolean;
   menu: ReaderSelectionMenuState;
   menuRef: RefObject<HTMLDivElement | null>;
-  onAsk: (selection: ReaderSelection) => void;
+  // Optional: Compare study-desk panes omit Ask/Search (no cross-route target),
+  // so the button hides rather than sitting dead.
+  onAsk?: (selection: ReaderSelection) => void;
   onClose: () => void;
   onSaveAnnotation: () => void;
   onSaveBookmark: () => void;
-  onSearch: (selection: ReaderSelection) => void;
+  onSearch?: (selection: ReaderSelection) => void;
   onUpdate: (next: Partial<ReaderSelectionMenuState>) => void;
 }) {
   const excerpt = compactAnnotationText(menu.selection.selected_text);
@@ -109,28 +111,32 @@ export function ReaderSelectionContextMenu({
             <BookmarkIcon className="h-4 w-4" />
             Bookmark
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="justify-start"
-            title="Search this"
-            aria-label="Search selected text"
-            onClick={() => onSearch(menu.selection)}
-          >
-            <Search className="h-4 w-4" />
-            Search
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="justify-start"
-            title="Ask about this"
-            aria-label="Ask about selected text"
-            onClick={() => onAsk(menu.selection)}
-          >
-            <Bot className="h-4 w-4" />
-            Ask
-          </Button>
+          {onSearch && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="justify-start"
+              title="Search this"
+              aria-label="Search selected text"
+              onClick={() => onSearch(menu.selection)}
+            >
+              <Search className="h-4 w-4" />
+              Search
+            </Button>
+          )}
+          {onAsk && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="justify-start"
+              title="Ask about this"
+              aria-label="Ask about selected text"
+              onClick={() => onAsk(menu.selection)}
+            >
+              <Bot className="h-4 w-4" />
+              Ask
+            </Button>
+          )}
         </div>
       </div>
     );
@@ -184,7 +190,7 @@ export function ReaderSelectionContextMenu({
             </Button>
             <Button size="sm" disabled={isAnnotationSaving || !menu.comment.trim()} onClick={onSaveAnnotation}>
               <Check className="h-3.5 w-3.5" />
-              Comment
+              {isAnnotationSaving ? "Saving…" : "Comment"}
             </Button>
           </div>
         </div>
@@ -206,7 +212,7 @@ export function ReaderSelectionContextMenu({
             </Button>
             <Button size="sm" disabled={isBookmarkSaving || !menu.message.trim()} onClick={onSaveBookmark}>
               <BookmarkIcon className="h-3.5 w-3.5" />
-              Bookmark
+              {isBookmarkSaving ? "Saving…" : "Bookmark"}
             </Button>
           </div>
         </div>

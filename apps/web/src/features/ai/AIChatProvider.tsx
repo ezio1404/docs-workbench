@@ -27,6 +27,7 @@ import {
   packAiContext,
   runAiAgentStream,
   type AIChatSettings,
+  type Citation,
   type AISessionCreateRequest,
   type AISessionSummary,
   type AIPackRequest,
@@ -348,8 +349,9 @@ export function AIChatProvider({
       include_session: Boolean(state.selectedSessionId),
       session_id: state.selectedSessionId || null,
       current_section: workspace.mode === "reader" ? workspace.currentSection : null,
+      grounding: state.grounding,
     }),
-    [state.includeMemory, state.selectedSessionId, state.settings, workspace],
+    [state.grounding, state.includeMemory, state.selectedSessionId, state.settings, workspace],
   );
 
   const openDrawer = useCallback(() => dispatch({ type: "open_changed", open: true }), []);
@@ -360,6 +362,10 @@ export function AIChatProvider({
     [],
   );
   const setPrompt = useCallback((prompt: string) => dispatch({ type: "prompt_changed", prompt }), []);
+  const setGrounding = useCallback(
+    (grounding: Citation[] | null) => dispatch({ type: "grounding_changed", grounding: grounding?.length ? grounding : null }),
+    [],
+  );
   const patchSettings = useCallback(
     (settings: Partial<AIChatSettings>) => dispatch({ type: "settings_patched", settings }),
     [],
@@ -500,6 +506,7 @@ export function AIChatProvider({
       setSelectedAgent,
       setIncludeMemory,
       setPrompt,
+      setGrounding,
       patchSettings,
       setSelectedSessionId,
       startNewSession,
@@ -512,6 +519,7 @@ export function AIChatProvider({
       patchSettings,
       previewPrompt,
       runPrompt,
+      setGrounding,
       setIncludeMemory,
       setPrompt,
       setSelectedAgent,

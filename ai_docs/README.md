@@ -10,7 +10,7 @@ This README is the short version.
 ## Purpose
 
 `ai_docs/` documents AI responses and results, bugs found, concerns, ideas,
-discussions, and case studies of difficult bugs. Some discussions are promoted
+discussions, and case studies of difficult bugs. S xome discussions are promoted
 into a roadmap. A roadmap is direction and sequencing; it does not start
 implementation until a specific phase is selected.
 

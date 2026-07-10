@@ -12,7 +12,10 @@ dependencies = [
 
 [project.optional-dependencies]
 docling     = ["docling>=2"]
-ocr         = ["rapidocr-onnxruntime>=1.3"]
+# A-2 resolved 2026-07-05: docling >=2.95 bundles rapidocr (torch backend), so
+# OCR for scanned PDFs/images needs no extra install; [ocr] stays as a no-op
+# alias so documented installs keep working.
+ocr         = []
 markitdown  = ["markitdown>=0.0.2"]
 embeddings  = ["sentence-transformers>=3"]
 postgres    = ["sqlalchemy>=2", "alembic>=1.13", "psycopg[binary]>=3", "pgvector>=0.3"]

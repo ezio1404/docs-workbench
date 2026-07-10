@@ -1,11 +1,15 @@
-import { Download, GitCompare, RefreshCw } from "lucide-react";
+import { Download, FolderPlus, GitCompare, RefreshCw, X } from "lucide-react";
+import { useState } from "react";
 
+import { CompareDesk } from "@/components/compare/CompareDesk";
 import { CompareLimitInput } from "@/components/compare/CompareLimitInput";
+import { CompareNotebookControls } from "@/components/compare/CompareNotebookControls";
 import { CompareResultContent } from "@/components/compare/CompareResultContent";
 import { downloadCompareMarkdown } from "@/components/compare/compareExport";
+import { TreeItems } from "@/components/DocumentTree";
 import { Button } from "@/components/ui/button";
 import type { AssetSummary, CompareMode, CompareResult, DocumentSummary } from "@/lib/api";
-import { type MarkdownClickHandler, sourceScopedLabel } from "@/lib/workbench";
+import { buildTree, folderLabel, type MarkdownClickHandler } from "@/lib/workbench";
 import { cn } from "@/lib/utils";
 
 export function ComparePage({
@@ -18,26 +22,21 @@ export function ComparePage({
   onRevealDocument,
   readiness,
   result,
-  baseSource,
   selectedDocs,
-  selectedFiles,
-  selectedSources,
   sources,
   syncScroll,
   targetName,
   documentsBySource,
   documentsByPath,
   vaultId,
-  onBaseSourceChange,
   onCompare,
   onCompareLimitChange,
   onCompareModeChange,
-  onFileChange,
+  onSetComparePaths,
   onSameFilename,
   onCompareVersions,
   canCompareVersions,
   onSyncScrollChange,
-  onToggleSource,
 }: {
   assetsByPath: Record<string, AssetSummary>;
   compareLimit: number;
@@ -48,47 +47,76 @@ export function ComparePage({
   onRevealDocument: (path: string) => void;
   readiness: { ready: boolean; label: string };
   result: CompareResult | null;
-  baseSource: string;
   selectedDocs: DocumentSummary[];
-  selectedFiles: Record<string, string>;
-  selectedSources: string[];
   sources: string[];
   syncScroll: boolean;
   targetName: string;
   documentsBySource: Record<string, DocumentSummary[]>;
   documentsByPath: Record<string, DocumentSummary>;
   vaultId: string;
-  onBaseSourceChange: (source: string) => void;
   onCompare: () => void;
   onCompareLimitChange: (value: number) => void;
   onCompareModeChange: (value: CompareMode) => void;
-  onFileChange: (source: string, path: string) => void;
+  onSetComparePaths: (paths: string[]) => void;
   onSameFilename: () => void;
   onCompareVersions: () => void;
   canCompareVersions: boolean;
   onSyncScrollChange: (value: boolean) => void;
-  onToggleSource: (source: string) => void;
 }) {
-  const orderedSources = selectedSources;
-  const selectionColumnCount = Math.max(Math.min(compareLimit, 3), orderedSources.length, 1);
-  const compareSourceCount = Math.max(0, selectedSources.length - (baseSource ? 1 : 0));
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [closedKeys, setClosedKeys] = useState<Record<string, boolean>>({});
+  // Diff = BE-computed read-only comparison (existing). Desk = row of live
+  // annotatable Reader panes over the basket paths (P-e), added alongside — not
+  // replacing — the diff. ponytail: local view toggle, no URL/persist until asked.
+  const [view, setView] = useState<"diff" | "desk">("diff");
+  const selectedPaths = selectedDocs.map((document) => document.path);
+  const selectedSet = new Set(selectedPaths);
+  const atLimit = selectedPaths.length >= compareLimit;
+
+  const addPath = (path: string) => {
+    if (selectedSet.has(path)) onSetComparePaths(selectedPaths.filter((value) => value !== path));
+    else onSetComparePaths([...selectedPaths, path]);
+  };
+  const removePath = (path: string) => onSetComparePaths(selectedPaths.filter((value) => value !== path));
+  const makeBase = (path: string) => onSetComparePaths([path, ...selectedPaths.filter((value) => value !== path)]);
+
   return (
     <>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="truncate text-lg font-semibold">Compare siblings</h1>
+          <h1 className="truncate text-lg font-semibold">Compare</h1>
           <p className="truncate text-sm text-muted-foreground">
-            {baseSource ? `Base: ${baseSource === "." ? "root" : baseSource} · Compare: ${compareSourceCount}` : "No base folder selected"}
+            {selectedDocs.length > 0
+              ? `${selectedDocs.length} file${selectedDocs.length === 1 ? "" : "s"} on the desk`
+              : "Add files to line them up side by side"}
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <div className="flex overflow-hidden rounded-md border">
+            <button
+              type="button"
+              className={cn("h-9 px-3 text-sm", view === "diff" ? "bg-primary text-primary-foreground" : "bg-background hover:bg-muted")}
+              onClick={() => setView("diff")}
+            >
+              Diff
+            </button>
+            <button
+              type="button"
+              className={cn("h-9 border-l px-3 text-sm", view === "desk" ? "bg-primary text-primary-foreground" : "bg-background hover:bg-muted")}
+              onClick={() => setView("desk")}
+              title="Open the basket as a row of annotatable panes"
+            >
+              Desk
+            </button>
+          </div>
           <label className="flex items-center gap-2 text-sm text-muted-foreground">
-            Folders
+            Max
             <CompareLimitInput className="h-9 w-20" value={compareLimit} onCommit={onCompareLimitChange} />
           </label>
           <select
             className="h-9 rounded-md border bg-background px-3 text-sm"
             value={compareMode}
+            disabled={view === "desk"}
             onChange={(event) => onCompareModeChange(event.target.value as CompareMode)}
           >
             <option value="side-by-side">side-by-side</option>
@@ -100,11 +128,12 @@ export function ComparePage({
             <input checked={syncScroll} type="checkbox" onChange={(event) => onSyncScrollChange(event.target.checked)} />
             Sync scroll
           </label>
-          <Button variant="secondary" disabled={!targetName || selectedSources.length === 0} onClick={onSameFilename}>
-            Compare same filename
+          {/* Auto-fillers: prefill the basket from the base file's same-named or
+              dated/versioned siblings (BE compare_siblings / version_pair). Base
+              file = first basket chip, else the active reader doc. */}
+          <Button variant="secondary" disabled={selectedDocs.length === 0 && !canCompareVersions} onClick={onSameFilename}>
+            Compare siblings
           </Button>
-          {/* version_pair compares the active doc's same-folder dated/versioned
-              siblings (BE H-30) — needs only the open document, not folders. */}
           <Button variant="secondary" disabled={!canCompareVersions} onClick={onCompareVersions}>
             Compare versions
           </Button>
@@ -119,76 +148,86 @@ export function ComparePage({
         </div>
       </div>
 
-      <div className="mb-2 flex flex-wrap items-center gap-2">
-        <div className="text-xs font-semibold uppercase text-muted-foreground">Base and compare folders</div>
-        <div className="text-xs text-muted-foreground">
-          {selectedSources.length} of {compareLimit}
+      <div className="mb-3 rounded-lg border bg-background p-3">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <div className="text-xs font-semibold uppercase text-muted-foreground">
+            Basket · {selectedDocs.length} of {compareLimit}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <CompareNotebookControls vaultId={vaultId} selectedPaths={selectedPaths} onSetComparePaths={onSetComparePaths} />
+            <Button size="sm" variant={pickerOpen ? "default" : "secondary"} onClick={() => setPickerOpen((open) => !open)}>
+              <FolderPlus className="h-4 w-4" />
+              Add files
+            </Button>
+          </div>
         </div>
-      </div>
-      <div className="mb-3 flex flex-wrap gap-1" role="group" aria-label="Compare folders">
-        {sources.map((source) => {
-          const selected = selectedSources.includes(source);
-          const isBaseChip = selected && source === baseSource;
-          const locked = !selected && selectedSources.length >= compareLimit;
-          const title = isBaseChip
-            ? "Re-base via another folder's Base button before removing this folder."
-            : undefined;
-          return (
-            <button
-              key={source}
-              className={cn(
-                "h-8 rounded-full border px-3 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground",
-                selected && "border-primary bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground",
-                isBaseChip && "ring-2 ring-primary/40 cursor-not-allowed",
-                locked && "opacity-45",
-              )}
-              disabled={locked}
-              type="button"
-              aria-pressed={selected}
-              title={title}
-              onClick={() => onToggleSource(source)}
-            >
-              {source === "." ? "root" : source}
-              {isBaseChip ? " · Base" : ""}
-            </button>
-          );
-        })}
-      </div>
+        {selectedDocs.length > 0 ? (
+          <div className="flex flex-wrap gap-1.5">
+            {selectedDocs.map((document, index) => {
+              const isBase = index === 0;
+              return (
+                <span
+                  key={document.path}
+                  className={cn(
+                    "flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs",
+                    isBase ? "border-primary bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
+                  )}
+                  title={document.path}
+                >
+                  {isBase ? (
+                    <span className="shrink-0 font-semibold uppercase tracking-wide">Base</span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="shrink-0 font-semibold uppercase tracking-wide opacity-70 hover:opacity-100"
+                      onClick={() => makeBase(document.path)}
+                      title="Make this the base"
+                    >
+                      Set base
+                    </button>
+                  )}
+                  <span className="min-w-0 truncate font-medium">{document.name}</span>
+                  <span className="shrink-0 opacity-70">{folderLabel(document.source)}</span>
+                  <button
+                    type="button"
+                    className="shrink-0 rounded-full p-0.5 hover:bg-black/10"
+                    onClick={() => removePath(document.path)}
+                    aria-label={`Remove ${document.name}`}
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">No files yet — click “Add files” or use a sibling auto-filler.</p>
+        )}
 
-      <div
-        className="mb-4 grid gap-3 overflow-x-auto pb-1"
-        style={{ gridTemplateColumns: `repeat(${selectionColumnCount}, minmax(240px, 1fr))` }}
-      >
-        {orderedSources.map((source) => {
-          const docs = documentsBySource[source] || [];
-          const selectedPath = selectedFiles[source] || "";
-          const isBase = source === baseSource;
-          return (
-            <section key={source} className={cn("rounded-lg border bg-background p-3", isBase && "border-primary/50")}>
-              <div className="mb-2 flex items-center justify-between gap-2 text-sm">
-                <span className="min-w-0 truncate font-semibold text-primary">{source === "." ? "root" : source}</span>
-                <div className="flex shrink-0 items-center gap-1">
-                  <span className="text-xs font-semibold text-muted-foreground">{docs.length} files</span>
-                  <Button size="sm" variant={isBase ? "default" : "secondary"} disabled={isBase} onClick={() => onBaseSourceChange(source)}>
-                    Base
-                  </Button>
+        {pickerOpen && (
+          <div className="mt-3 max-h-72 overflow-auto rounded-md border bg-muted/20 p-2">
+            {atLimit && (
+              <p className="mb-1 px-1 text-xs text-muted-foreground">Basket is full ({compareLimit}); remove a file or raise Max.</p>
+            )}
+            {sources.map((source) => {
+              const docs = documentsBySource[source] || [];
+              if (docs.length === 0) return null;
+              return (
+                <div key={source} className="mb-1">
+                  <div className="px-1.5 py-1 text-xs font-semibold uppercase text-muted-foreground">{folderLabel(source)}</div>
+                  <TreeItems
+                    nodes={buildTree(docs, source)}
+                    parentKey={`source:${source}`}
+                    closedKeys={closedKeys}
+                    onToggleFolder={(key) => setClosedKeys((prev) => ({ ...prev, [key]: !prev[key] }))}
+                    onOpen={addPath}
+                    selectedKey={selectedSet.has(source) ? source : undefined}
+                  />
                 </div>
-              </div>
-              <div className="mb-2 text-xs font-semibold uppercase text-muted-foreground">{isBase ? "Base folder" : "Compare folder"}</div>
-              <select
-                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                value={selectedPath}
-                onChange={(event) => onFileChange(source, event.target.value)}
-              >
-                {docs.map((document) => (
-                  <option key={document.path} value={document.path}>
-                    {sourceScopedLabel(document)}
-                  </option>
-                ))}
-              </select>
-            </section>
-          );
-        })}
+              );
+            })}
+          </div>
+        )}
       </div>
 
       <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
@@ -203,7 +242,16 @@ export function ComparePage({
         {targetName && <span className="rounded-full border bg-background px-2 py-1 text-muted-foreground">{targetName}</span>}
       </div>
 
-      {result ? (
+      {view === "desk" ? (
+        <CompareDesk
+          paths={selectedPaths}
+          vaultId={vaultId}
+          assetsByPath={assetsByPath}
+          documentsByPath={documentsByPath}
+          onMarkdownClick={onMarkdownClick}
+          syncScroll={syncScroll}
+        />
+      ) : result ? (
         <CompareResultContent
           assetsByPath={assetsByPath}
           documentsByPath={documentsByPath}
@@ -216,7 +264,7 @@ export function ComparePage({
         />
       ) : (
         <div className="flex min-h-[320px] items-center justify-center rounded-lg border border-dashed bg-muted/25 p-8 text-center text-sm text-muted-foreground">
-          {isComparing ? "Comparing sibling files..." : readiness.label}
+          {isComparing ? "Comparing files..." : readiness.label}
         </div>
       )}
     </>

@@ -1,0 +1,70 @@
+{
+  "session_schema": "airead.session.v1",
+  "id": "20260702T072442Z-e98aa1b9",
+  "title": "what cnayou say?",
+  "scope": "reader",
+  "paths": [
+    "_ONGOING/zennotes-evolution/PHASE-4-cli-and-ripgrep.md"
+  ],
+  "created_at": "2026-07-02T07:24:42Z",
+  "updated_at": "2026-07-02T07:26:10Z",
+  "messages": [
+    {
+      "id": "4ee86a899ee24d74a7f41c9e36c28f89",
+      "role": "user",
+      "text": "what cnayou say?",
+      "created_at": "2026-07-02T07:24:42Z",
+      "agent": null,
+      "current_section": null,
+      "detail": null,
+      "included_paths": [
+        "_ONGOING/zennotes-evolution/PHASE-4-cli-and-ripgrep.md"
+      ],
+      "exit_code": null,
+      "duration_ms": null
+    },
+    {
+      "id": "b969ee56622e4e019e8c2ddc5a788cb9",
+      "role": "assistant",
+      "text": "## What this doc is\n\nYou're looking at the Phase 4 plan for the zennotes-evolution work: two additive tools that don't touch the core reader/editor:\n\n1. **A ripgrep search backend** — a `mode=regex` option on `/api/search` that shells out to `rg --json`, alongside the existing FTS5 ranked search. FTS5 stays the default; `rg` covers exact/regex line matches.\n2. **A `dw` CLI** — a pipe-friendly command-line surface (`dw list`, `dw read`, `dw search`, `dw append`, …) that talks HTTP to the running API, never the filesystem directly.\n\n## What's well-reasoned here\n\n- **\"API-only, by decision\"** is the load-bearing choice. One write path means indexing and vault logging can't drift out of sync with what's on disk. The doc even records the resolved open question (server down → clear error, not a fallback to direct file writes). That's a good pattern: when a plan closes a debate, write down *which side won and why*.\n- **Graceful degradation** — `rg` absent → 501 and the UI hides the mode. That mirrors the AI-CLI-availability pattern already in the PRD, so it's reusing an established convention instead of inventing one.\n- **The drift risk is named**: two search backends must share the scanner's ignore rules, not re-declare them. Duplicated config is exactly where these things rot.\n\n## What to watch\n\n- The timeout/result cap (2s / 500 matches) matters more than it looks — on your vault sitting on the slow `/mnt/c` mount, an unbounded `rg` sweep could genuinely hang a request.\n- `dw append`'s read-modify-write with mtime check will hit the same `mtime_ns` precision issue the web client has — worth keeping in mind when the CLI round-trips it.\n\n## Status and next step\n\nIt's marked **Not started**, size M, parallel-safe with Phase 3 — and the read-only commands (`list`, `read`, `search`, `tags`, `backlinks`) don't depend on Phase 2 at all. So if you wanted a low-risk entry point, the regex search endpoint plus the read-only half of `dw` is shippable against today's API.",
+      "created_at": "2026-07-02T07:24:42Z",
+      "agent": "cc",
+      "current_section": null,
+      "detail": "exit 0, 24.3s",
+      "included_paths": [
+        "_ONGOING/zennotes-evolution/PHASE-4-cli-and-ripgrep.md"
+      ],
+      "exit_code": 0,
+      "duration_ms": 24272
+    },
+    {
+      "id": "3627b4ef306c496586bad0975428c28b",
+      "role": "user",
+      "text": "can you spupplemnt? on claude coe said?",
+      "created_at": "2026-07-02T07:26:10Z",
+      "agent": null,
+      "current_section": null,
+      "detail": null,
+      "included_paths": [
+        "_ONGOING/zennotes-evolution/PHASE-4-cli-and-ripgrep.md"
+      ],
+      "exit_code": null,
+      "duration_ms": null
+    },
+    {
+      "id": "e4ce0192c5cf44a69c72c236d48845f3",
+      "role": "assistant",
+      "text": "## Supplement To Claude Code’s Take\n\nClaude Code’s read is solid. I’d add one main framing: **Phase 4 is less about search and CLI features, and more about creating a stable automation boundary for the vault.**\n\nThat matters because future agents, Ask, canvas, and synthesis workflows should not learn the filesystem directly. They should learn one contract: the Docs Workbench API, surfaced through `dw`.\n\n## What I’d Add\n\n### 1. Split Phase 4 Into Safer Slices\n\nThe doc says Phase 4 is size M, but I’d mentally split it:\n\n1. **4A: Regex search backend**\n   - Add `mode=regex`.\n   - Parse `rg --json`.\n   - Return existing search result shape.\n   - Add timeout, cap, missing-`rg`, and invalid-regex behavior.\n\n2. **4B: Read-only `dw` CLI**\n   - `list`, `read`, `search`, `tags`, `backlinks`.\n   - This can ship before Phase 2 because it does not write.\n\n3. **4C: `dw append`**\n   - Wait for the Phase 2 write endpoint.\n   - Use API-only write path with mtime protection.\n\nThat sequencing keeps the risky write behavior out of the first CLI pass.\n\n## Important Implementation Detail\n\nFor `rg`, avoid shell-string execution. Use an argv list, something like conceptually:\n\n```text\nrg --json --line-number --column -- <query> <vault-root>\n```\n\nThe pattern is: **user input becomes an argument, not part of a shell command**.\n\nAlso decide these behaviors explicitly:\n\n- Invalid regex should probably return `400`, not a generic failure.\n- Missing `rg` returns `501`.\n- Timeout returns a clear partial/failure response.\n- Result cap should cap matches, not just files.\n- Ignore rules should come from the same source as the scanner.\n\n## CLI Contract Is The Real Product\n\nThe strongest part of this plan is `--json`. That is what makes `dw` useful to agents and scripts.\n\nI’d make the JSON envelope boring and stable:\n\n```json\n{\n  \"ok\": true,\n  \"results\": []\n}\n```\n\nFor errors:\n\n```json\n{\n  \"ok\": false,\n  \"error\": {\n    \"code\": \"api_unavailable\",\n    \"message\": \"Start Docs Workbench before running write commands.\"\n  }\n}\n```\n\nThat gives future agent workflows something reliable to parse instead of scraping terminal text.\n\n## One Thing To Clarify Before Coding\n\nThe doc leaves this open:\n\n```text\napps/cli/ or tools/dw/\n```\n\nPick one before implementation. My lean would be:\n\n- `apps/cli/` if this repo treats user-facing surfaces as apps.\n- `tools/dw/` if it treats CLIs as developer tooling.\n\nEither is fine, but leaving both in the plan creates unnecessary ambiguity.\n\n## My Bottom Line\n\nClaude Code correctly identified the good architecture choice: **API-only**. I’d supplement that by saying the best first implementation is:\n\n1. Build regex search.\n2. Build read-only `dw`.\n3. Document JSON output and exit codes.\n4. Delay `dw append` until the write endpoint is already proven.\n\nThat gives you value early without letting the CLI become a second, drifting write path.",
+      "created_at": "2026-07-02T07:26:10Z",
+      "agent": "codex",
+      "current_section": null,
+      "detail": "exit 0, 50.7s, 24,365 tokens",
+      "included_paths": [
+        "_ONGOING/zennotes-evolution/PHASE-4-cli-and-ripgrep.md"
+      ],
+      "exit_code": 0,
+      "duration_ms": 50717
+    }
+  ],
+  "message_count": 4
+}

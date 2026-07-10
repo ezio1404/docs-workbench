@@ -1,0 +1,15 @@
+{
+  "schema": "airead.notebooks.v1",
+  "notebooks": [
+    {
+      "id": "905b28e4e646",
+      "name": "Checklists study",
+      "paths": [
+        "_ONGOING/reader-perf/CHECKLIST.md",
+        "_ONGOING/metadata-model/CHECKLIST.md"
+      ],
+      "created_at": "2026-07-05T16:48:33.769965+00:00",
+      "updated_at": "2026-07-05T16:48:33.769965+00:00"
+    }
+  ]
+}

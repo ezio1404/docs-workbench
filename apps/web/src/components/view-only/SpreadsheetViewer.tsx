@@ -10,9 +10,19 @@ import { cn } from "@/lib/utils";
 const SHEET_MAX_ROWS = 200;
 const SHEET_MAX_COLS = 50;
 
+function spreadsheetDateLabel(value: Date) {
+  // An invalid default locale (e.g. en-US@posix under a POSIX LANG) makes
+  // toLocaleDateString throw and kills the whole viewer render — fall back.
+  try {
+    return value.toLocaleDateString();
+  } catch {
+    return value.toISOString().slice(0, 10);
+  }
+}
+
 function SpreadsheetValue({ value }: { value: unknown }) {
   if (value === null || value === undefined || value === "") return <span className="text-muted-foreground/70" />;
-  if (value instanceof Date) return <>{value.toLocaleDateString()}</>;
+  if (value instanceof Date) return <>{spreadsheetDateLabel(value)}</>;
   return <>{String(value)}</>;
 }
 

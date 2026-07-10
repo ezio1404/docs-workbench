@@ -12,6 +12,11 @@ type CompareState = {
   baseCompareSource: string;
   selectedCompareSources: string[];
   selectedCompareFiles: Record<string, string>;
+  // Basket (P-d): the authoritative, ordered list of paths to compare (first =
+  // base). When non-empty it overrides the folder-source selection above, which
+  // stays as the auto-seed/fallback. ponytail: two selection models coexist;
+  // collapse to this one once the folder chips are fully retired.
+  selectedComparePaths: string[];
   userClearedSelection: boolean;
   syncScroll: boolean;
 };
@@ -23,6 +28,7 @@ type CompareRestoreState = {
   baseCompareSource: string;
   selectedCompareSources: string[];
   selectedCompareFiles: Record<string, string>;
+  comparePaths?: string[];
   syncScroll: boolean;
 };
 
@@ -43,6 +49,7 @@ type CompareAction =
   | { type: "selection/documentFocused"; document: DocumentSummary }
   | { type: "selection/sourceToggled"; source: string; documentsBySource: Record<string, DocumentSummary[]> }
   | { type: "selection/baseChosen"; source: string }
+  | { type: "paths/set"; paths: string[] }
   | { type: "selection/fileChosen"; source: string; path: string; documentsBySource: Record<string, DocumentSummary[]> }
   | {
       type: "selection/fromReader";
@@ -69,6 +76,7 @@ type CompareContextValue = CompareState & {
     availableSources: string[],
     documentsBySource: Record<string, DocumentSummary[]>,
   ) => void;
+  setComparePaths: (paths: string[]) => void;
   setCompareResult: (result: CompareResult | null) => void;
   setIsComparing: (value: boolean) => void;
   setSyncScroll: (value: boolean) => void;
@@ -186,9 +194,19 @@ function createInitialCompareState({
     baseCompareSource: "",
     selectedCompareSources: [],
     selectedCompareFiles: {},
+    selectedComparePaths: [],
     userClearedSelection: false,
     syncScroll,
   };
+}
+
+// Dedupe + cap a basket of paths, preserving order (first = base).
+function boundComparePaths(paths: string[], limit: number) {
+  const next: string[] = [];
+  for (const path of paths) {
+    if (path && !next.includes(path) && next.length < limit) next.push(path);
+  }
+  return next;
 }
 
 function compareReducer(state: CompareState, action: CompareAction): CompareState {
@@ -202,6 +220,7 @@ function compareReducer(state: CompareState, action: CompareAction): CompareStat
         baseCompareSource: "",
         selectedCompareSources: [],
         selectedCompareFiles: {},
+        selectedComparePaths: [],
         userClearedSelection: false,
       };
     case "compare/restored": {
@@ -216,6 +235,7 @@ function compareReducer(state: CompareState, action: CompareAction): CompareStat
         baseCompareSource,
         selectedCompareSources,
         selectedCompareFiles: pruneFilesForSources(action.state.selectedCompareFiles, selectedCompareSources),
+        selectedComparePaths: boundComparePaths(action.state.comparePaths || [], normalizeCompareLimit(action.state.compareLimit)),
         compareResult: null,
         isComparing: false,
         userClearedSelection: false,
@@ -234,6 +254,9 @@ function compareReducer(state: CompareState, action: CompareAction): CompareStat
         baseCompareSource: selection.baseSource,
         selectedCompareSources: selection.sources,
         selectedCompareFiles: selection.files,
+        // Mirror the compared set into the basket so auto-fillers (same filename /
+        // versions / from reader) prefill it and the chips show what's rendered.
+        selectedComparePaths: action.result.panes.map((pane) => pane.path),
         userClearedSelection: false,
         isComparing: false,
       };
@@ -243,11 +266,13 @@ function compareReducer(state: CompareState, action: CompareAction): CompareStat
       const nextSources = limitSourcesPreservingBase(state.selectedCompareSources, nextLimit, state.baseCompareSource);
       const nextFiles = pruneFilesForSources(state.selectedCompareFiles, nextSources);
       const nextBaseSource = chooseBaseSource(state.baseCompareSource, undefined, nextSources);
+      const nextComparePaths = state.selectedComparePaths.slice(0, nextLimit);
       if (
         state.compareLimit === nextLimit &&
         state.compareResult === null &&
         state.baseCompareSource === nextBaseSource &&
         equalStringArrays(state.selectedCompareSources, nextSources) &&
+        equalStringArrays(state.selectedComparePaths, nextComparePaths) &&
         equalStringRecords(state.selectedCompareFiles, nextFiles)
       ) {
         return state;
@@ -258,6 +283,7 @@ function compareReducer(state: CompareState, action: CompareAction): CompareStat
         baseCompareSource: nextBaseSource,
         selectedCompareSources: nextSources,
         selectedCompareFiles: nextFiles,
+        selectedComparePaths: nextComparePaths,
         userClearedSelection: nextSources.length === 0 ? state.userClearedSelection : false,
         compareResult: null,
       };
@@ -357,6 +383,11 @@ function compareReducer(state: CompareState, action: CompareAction): CompareStat
       return state.baseCompareSource === action.source && state.compareResult === null
         ? state
         : { ...state, baseCompareSource: action.source, compareResult: null };
+    case "paths/set": {
+      const nextPaths = boundComparePaths(action.paths, state.compareLimit);
+      if (equalStringArrays(state.selectedComparePaths, nextPaths) && state.compareResult === null) return state;
+      return { ...state, selectedComparePaths: nextPaths, compareResult: null };
+    }
     case "selection/fileChosen": {
       const selectedDocument = (action.documentsBySource[action.source] || []).find((document) => document.path === action.path);
       const targetName = selectedDocument?.name || state.compareTargetName;
@@ -478,6 +509,10 @@ export function CompareProvider({
     [],
   );
 
+  const setComparePaths = useCallback((paths: string[]) => {
+    dispatch({ type: "paths/set", paths });
+  }, []);
+
   const setCompareResult = useCallback((result: CompareResult | null) => {
     dispatch({ type: "compare/resultChanged", result });
   }, []);
@@ -513,6 +548,7 @@ export function CompareProvider({
       resetCompare,
       restoreCompare,
       selectCompareFromReader,
+      setComparePaths,
       setCompareResult,
       setIsComparing,
       setSyncScroll,
@@ -529,6 +565,7 @@ export function CompareProvider({
       resetCompare,
       restoreCompare,
       selectCompareFromReader,
+      setComparePaths,
       setCompareResult,
       setIsComparing,
       setSyncScroll,
