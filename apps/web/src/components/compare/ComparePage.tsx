@@ -217,6 +217,7 @@ export function ComparePage({
                   <div className="px-1.5 py-1 text-xs font-semibold uppercase text-muted-foreground">{folderLabel(source)}</div>
                   <TreeItems
                     nodes={buildTree(docs, source)}
+                    trackSelection={false}
                     parentKey={`source:${source}`}
                     closedKeys={closedKeys}
                     onToggleFolder={(key) => setClosedKeys((prev) => ({ ...prev, [key]: !prev[key] }))}

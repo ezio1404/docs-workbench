@@ -1,7 +1,8 @@
 import { ChevronDown, ChevronRight, FileCode2, FileSpreadsheet, FileText, FileType2, Folder } from "lucide-react";
-import { memo, useLayoutEffect, useMemo, useState } from "react";
+import { memo, useMemo, useState, type ReactNode } from "react";
 
 import { documentTypeMeta } from "@/components/DocumentTypePill";
+import { selectReaderIntent, selectedReaderPath, useReaderSelection } from "@/features/reader/readerSelectionStore";
 import type { DocumentSummary } from "@/lib/api";
 import type { ExplorerTarget, TreeEditDraft, TreeNode } from "@/lib/workbench";
 import { compactCount, countTreeDocuments, folderKey } from "@/lib/workbench";
@@ -71,37 +72,90 @@ function DocumentIcon({ document }: { document?: DocumentSummary }) {
   );
 }
 
-function markTreeDocumentActive(button: HTMLButtonElement) {
-  document.querySelectorAll<HTMLElement>('[data-tree-document-active="true"]').forEach((activeButton) => {
-    if (activeButton !== button) activeButton.removeAttribute("data-tree-document-active");
+function collectDocumentPaths(nodes: TreeNode[], paths = new Set<string>()) {
+  nodes.forEach((node) => {
+    if (node.path) paths.add(node.path);
+    else collectDocumentPaths(node.children, paths);
   });
-  button.setAttribute("data-tree-document-active", "true");
+  return paths;
 }
 
-function collectActiveAncestorKeys(nodes: TreeNode[], currentPath: string, parentKey: string, keys: Set<string>): boolean {
-  let containsPath = false;
-  nodes.forEach((node) => {
-    if (node.path === currentPath) {
-      containsPath = true;
-      return;
-    }
-    if (node.path) return;
-    const key = folderKey(parentKey, node.name);
-    if (collectActiveAncestorKeys(node.children, currentPath, key, keys)) {
-      keys.add(key);
-      containsPath = true;
-    }
+// One file row. It subscribes to its own selection in the reader store, so a
+// file switch re-renders exactly the old and the new row — never the tree.
+const TreeDocumentButton = memo(function TreeDocumentButton({
+  node,
+  label,
+  trackSelection,
+  selected,
+  onOpen,
+  onOpenPinned,
+  onPrefetch,
+  onContextMenu,
+}: {
+  node: TreeNode;
+  label: string;
+  trackSelection: boolean;
+  selected: boolean;
+  onOpen: (path: string) => void;
+  onOpenPinned?: (path: string) => void;
+  onPrefetch?: (path: string) => void;
+  onContextMenu?: (target: ExplorerTarget, x: number, y: number) => void;
+}) {
+  const path = node.path as string;
+  const active = useReaderSelection((state) => trackSelection && selectedReaderPath(state) === path);
+  return (
+    // Compact, IDE-style one-line row: the full path lives in the title
+    // tooltip rather than a second line, so deep trees stay readable.
+    <button
+      className={cn(
+        "group flex w-full min-w-0 items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-sm hover:bg-muted data-[tree-document-active=true]:bg-primary data-[tree-document-active=true]:text-primary-foreground data-[tree-document-active=true]:hover:bg-primary",
+        selected && "bg-accent text-accent-foreground",
+      )}
+      title={node.document?.path || node.name}
+      type="button"
+      data-tree-document-path={path}
+      data-tree-document-active={active ? "true" : undefined}
+      onClick={() => onOpen(path)}
+      onDoubleClick={() => onOpenPinned?.(path)}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        onContextMenu?.({ kind: "file", path, name: node.name, parentPath: parentDirOf(path) }, event.clientX, event.clientY);
+      }}
+      onFocus={() => onPrefetch?.(path)}
+      onMouseEnter={() => onPrefetch?.(path)}
+      // Highlight on press (before click) so it paints ahead of the open.
+      onPointerDown={(event) => {
+        if (trackSelection && event.button === 0) selectReaderIntent(path);
+      }}
+    >
+      {/* spacer aligns the file icon under folder icons (folders have a leading chevron) */}
+      <span aria-hidden className="w-4 shrink-0" />
+      <DocumentIcon document={node.document} />
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+    </button>
+  );
+});
+
+// Children container of an open folder; its border marks "the selected
+// document is somewhere inside". Subscribes with a precomputed path set so only
+// the folders whose answer flipped re-render.
+function FolderChildren({ nodes, trackSelection, children }: { nodes: TreeNode[]; trackSelection: boolean; children: ReactNode }) {
+  const paths = useMemo(() => collectDocumentPaths(nodes), [nodes]);
+  const containsSelected = useReaderSelection((state) => {
+    const selectedPath = trackSelection ? selectedReaderPath(state) : null;
+    return selectedPath !== null && paths.has(selectedPath);
   });
-  return containsPath;
+  return <div className={cn("ml-2 border-l pl-1.5", containsSelected && "border-primary/25")}>{children}</div>;
 }
 
 // memo matters here: the shell re-renders on every reader state change (e.g.
 // the scroll spy's per-section activeHeadingKey update), and re-rendering the
 // full recursive tree (~800 nodes on a large vault) was the main source of
-// scroll jank. All props are kept referentially stable by the callers.
+// scroll jank. All props are kept referentially stable by the callers; the
+// selection highlight comes from the reader store, not from props.
 export const TreeItems = memo(function TreeItems({
   nodes,
-  currentPath,
+  trackSelection = true,
   parentKey,
   closedKeys,
   onToggleFolder,
@@ -109,14 +163,14 @@ export const TreeItems = memo(function TreeItems({
   onOpenPinned,
   onPrefetch,
   onContextMenu,
-  activeAncestorKeys,
   selectedKey,
   editDraft,
   onCommitDraft,
   onCancelDraft,
 }: {
   nodes: TreeNode[];
-  currentPath?: string;
+  // Highlight the reader's selected document (off for pickers like Compare's).
+  trackSelection?: boolean;
   parentKey: string;
   closedKeys: Record<string, boolean>;
   onToggleFolder: (key: string) => void;
@@ -125,33 +179,11 @@ export const TreeItems = memo(function TreeItems({
   onOpenPinned?: (path: string) => void;
   onPrefetch?: (path: string) => void;
   onContextMenu?: (target: ExplorerTarget, x: number, y: number) => void;
-  activeAncestorKeys?: Set<string>;
   selectedKey?: string;
   editDraft?: TreeEditDraft | null;
   onCommitDraft?: (name: string) => void;
   onCancelDraft?: () => void;
 }) {
-  const activeKeys = useMemo(() => {
-    if (activeAncestorKeys) return activeAncestorKeys;
-    const keys = new Set<string>();
-    if (currentPath) collectActiveAncestorKeys(nodes, currentPath, parentKey, keys);
-    return keys;
-  }, [activeAncestorKeys, currentPath, nodes, parentKey]);
-
-  // Sync DOM data attribute to currentPath for non-click activations (URL deep link,
-  // command palette). Click-driven activation is handled imperatively in onPointerDown
-  // so the highlight commits within the click frame, before React rerenders.
-  useLayoutEffect(() => {
-    document.querySelectorAll<HTMLElement>("[data-tree-document-path]").forEach((button) => {
-      const isActive = button.getAttribute("data-tree-document-path") === currentPath;
-      if (isActive) {
-        button.setAttribute("data-tree-document-active", "true");
-      } else if (button.hasAttribute("data-tree-document-active")) {
-        button.removeAttribute("data-tree-document-active");
-      }
-    });
-  }, [currentPath]);
-
   // A new-file / new-folder draft renders as an extra row at the top of its
   // target folder's children (targetKey === this level's parentKey).
   const showCreateDraft = editDraft && editDraft.mode !== "rename" && editDraft.targetKey === parentKey;
@@ -181,45 +213,22 @@ export const TreeItems = memo(function TreeItems({
             );
           }
           return (
-            // Compact, IDE-style one-line row: the full path lives in the title
-            // tooltip rather than a second line, so deep trees stay readable.
-            <button
+            <TreeDocumentButton
               key={node.path}
-              className={cn(
-                "group flex w-full min-w-0 items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-sm hover:bg-muted data-[tree-document-active=true]:bg-primary data-[tree-document-active=true]:text-primary-foreground data-[tree-document-active=true]:hover:bg-primary",
-                selectedKey === node.path && "bg-accent text-accent-foreground",
-              )}
-              title={node.document?.path || node.name}
-              type="button"
-              data-tree-document-path={node.path}
-              onClick={(event) => {
-                markTreeDocumentActive(event.currentTarget);
-                onOpen(node.path as string);
-              }}
-              onDoubleClick={() => onOpenPinned?.(node.path as string)}
-              onContextMenu={(event) => {
-                event.preventDefault();
-                onContextMenu?.(
-                  { kind: "file", path: node.path as string, name: node.name, parentPath: parentDirOf(node.path as string) },
-                  event.clientX,
-                  event.clientY,
-                );
-              }}
-              onFocus={() => onPrefetch?.(node.path as string)}
-              onMouseEnter={() => onPrefetch?.(node.path as string)}
-              onPointerDown={(event) => markTreeDocumentActive(event.currentTarget)}
-            >
-              {/* spacer aligns the file icon under folder icons (folders have a leading chevron) */}
-              <span aria-hidden className="w-4 shrink-0" />
-              <DocumentIcon document={node.document} />
-              <span className="min-w-0 flex-1 truncate">{label}</span>
-            </button>
+              node={node}
+              label={label}
+              trackSelection={trackSelection}
+              selected={selectedKey === node.path}
+              onOpen={onOpen}
+              onOpenPinned={onOpenPinned}
+              onPrefetch={onPrefetch}
+              onContextMenu={onContextMenu}
+            />
           );
         }
         const key = folderKey(parentKey, node.name);
         const folderPath = key.replace(/^source:/, "");
         const isClosed = closedKeys[key];
-        const containsActivePath = activeKeys.has(key);
         const folderCount = countTreeDocuments(node.children);
         if (editDraft?.mode === "rename" && editDraft.targetKey === key) {
           return (
@@ -263,10 +272,10 @@ export const TreeItems = memo(function TreeItems({
               )}
             </button>
             {!isClosed && (
-              <div className={cn("ml-2 border-l pl-1.5", containsActivePath && "border-primary/25")}>
+              <FolderChildren nodes={node.children} trackSelection={trackSelection}>
                 <TreeItems
                   nodes={node.children}
-                  currentPath={currentPath}
+                  trackSelection={trackSelection}
                   parentKey={key}
                   closedKeys={closedKeys}
                   onToggleFolder={onToggleFolder}
@@ -274,13 +283,12 @@ export const TreeItems = memo(function TreeItems({
                   onOpenPinned={onOpenPinned}
                   onPrefetch={onPrefetch}
                   onContextMenu={onContextMenu}
-                  activeAncestorKeys={activeKeys}
                   selectedKey={selectedKey}
                   editDraft={editDraft}
                   onCommitDraft={onCommitDraft}
                   onCancelDraft={onCancelDraft}
                 />
-              </div>
+              </FolderChildren>
             )}
           </div>
         );

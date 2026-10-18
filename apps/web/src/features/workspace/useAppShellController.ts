@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import type { SourceColumnMode } from "@/components/AppShellSourceColumn";
 import type { BookmarkColor, ReaderSearchHighlight } from "@/components/reader/readerMarks";
@@ -41,6 +40,7 @@ import type { CompactUrlState } from "@/lib/urlState";
 import type { Annotation, Bookmark, CompareMode, DocumentSummary, SearchMatch } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { isViewOnlyDocument, type AIContextMode, type WorkspacePage } from "@/lib/workbench";
+import { selectReaderIntent, syncReaderActivePath } from "@/features/reader/readerSelectionStore";
 
 declare global {
   interface Window {
@@ -71,7 +71,6 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
   const [readerRightPanelOpen, setReaderRightPanelOpen] = useState<boolean>(() => loadReaderRightPanelOpen());
   const [selectedSourceFilters, setSelectedSourceFilters] = useState<string[]>([]);
   const [pendingReaderPath, setPendingReaderPath] = useState<string | null>(null);
-  const [readerIntentPath, setReaderIntentPath] = useState<string | null>(null);
   const [activeSearchHighlight, setActiveSearchHighlight] = useState<ReaderSearchHighlight | null>(null);
   const {
     compareLimit,
@@ -193,7 +192,6 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
   const readerScrollRef = useRef<HTMLElement | null>(null);
   const readerTabsRef = useRef<HTMLDivElement | null>(null);
   const scrollFrame = useRef<number | null>(null);
-  const readerIntentClearTimerRef = useRef<number | null>(null);
   const pendingHeadingScrollRef = useRef<{ key: string; releaseAt: number; targetTop: number } | null>(null);
 
   useReaderReferrers();
@@ -235,7 +233,13 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
     treesBySource,
     visibleSources,
   } = useScannedVaultDerivations({ selectedSourceFilters, setSelectedSourceFilters, sourceOrder, treeSortDir, treeSortMode });
-  const selectedPath = readerIntentPath || pendingReaderPath || activeDocument?.path;
+  const selectedPath = pendingReaderPath || activeDocument?.path;
+  // Sidebar highlights read the reader-selection store, not this prop chain.
+  // Layout effect so a non-click open (deep link, palette, tab) highlights in
+  // the same frame the reader updates.
+  useLayoutEffect(() => {
+    syncReaderActivePath(selectedPath ?? null);
+  }, [selectedPath]);
 
   const compareInteractions = useCompareInteractions({
     setError,
@@ -248,41 +252,23 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
 
   const { prefetchDocument, prefetchTreeDocument } = useReaderPrefetch({ assetsByPath, documentsByPath, readerPagination }); // Static smoke policy: "reader-pagination", "adjacent-reader-tab", "visible-reader-library".
 
-  const openReaderTabWithIntent = useCallback(
-    (path: string, options: { pin?: boolean } = {}) => {
-      if (readerIntentClearTimerRef.current !== null) {
-        window.clearTimeout(readerIntentClearTimerRef.current);
-      }
-      flushSync(() => setReaderIntentPath(path));
-      openReaderTab(path, options);
-      readerIntentClearTimerRef.current = window.setTimeout(() => {
-        setReaderIntentPath((current) => (current === path ? null : current));
-        readerIntentClearTimerRef.current = null;
-      }, 5000);
-    },
-    [openReaderTab],
-  );
+  // Latest-ref pattern (as in useExplorerActions): openReaderTab depends on
+  // activeDocument, so a dep-based callback would change identity on every
+  // file switch and re-render every memo(TreeItems) row it is passed to.
+  const openReaderTabRef = useRef(openReaderTab);
+  openReaderTabRef.current = openReaderTab;
+  const openReaderTabWithIntent = useCallback((path: string, options: { pin?: boolean } = {}) => {
+    // Store update re-renders only the two affected tree rows; no flushSync
+    // of the whole shell (openDocument sets pendingReaderPath synchronously).
+    selectReaderIntent(path);
+    openReaderTabRef.current(path, options);
+  }, []);
 
   // Pinned "open for good" gesture (tree/tab double-click) promotes a
   // provisional preview tab to permanent; see openReaderTabWithIntent.
   const openReaderTabPinned = useCallback(
     (path: string) => openReaderTabWithIntent(path, { pin: true }),
     [openReaderTabWithIntent],
-  );
-
-  useEffect(() => {
-    if (!readerIntentPath || activeDocument?.path !== readerIntentPath) return undefined;
-    const frame = window.requestAnimationFrame(() => setReaderIntentPath(null));
-    return () => window.cancelAnimationFrame(frame);
-  }, [activeDocument?.path, readerIntentPath]);
-
-  useEffect(
-    () => () => {
-      if (readerIntentClearTimerRef.current !== null) {
-        window.clearTimeout(readerIntentClearTimerRef.current);
-      }
-    },
-    [],
   );
 
   const { activeHeading, aiIncludedPaths, aiReady, aiWorkspace } = useAiWorkspaceBinding();

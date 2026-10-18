@@ -347,7 +347,6 @@ export function AppShellSourceColumn({
                   <TreeItems
                     key={source}
                     nodes={treesBySource[source] || []}
-                    currentPath={selectedPath}
                     parentKey={sourceKey}
                     closedKeys={closedTreeKeys}
                     onToggleFolder={onToggleFolder}
@@ -436,7 +435,6 @@ export function AppShellSourceColumn({
                     <div className="ml-2 border-l pl-1.5">
                       <TreeItems
                         nodes={treesBySource[source] || []}
-                        currentPath={selectedPath}
                         parentKey={sourceKey}
                         closedKeys={closedTreeKeys}
                         onToggleFolder={onToggleFolder}
