@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronRight, FileCode2, FileSpreadsheet, FileText, FileType2, Folder } from "lucide-react";
-import { useLayoutEffect, useMemo, useState } from "react";
+import { memo, useLayoutEffect, useMemo, useState } from "react";
 
 import { documentTypeMeta } from "@/components/DocumentTypePill";
 import type { DocumentSummary } from "@/lib/api";
@@ -95,7 +95,11 @@ function collectActiveAncestorKeys(nodes: TreeNode[], currentPath: string, paren
   return containsPath;
 }
 
-export function TreeItems({
+// memo matters here: the shell re-renders on every reader state change (e.g.
+// the scroll spy's per-section activeHeadingKey update), and re-rendering the
+// full recursive tree (~800 nodes on a large vault) was the main source of
+// scroll jank. All props are kept referentially stable by the callers.
+export const TreeItems = memo(function TreeItems({
   nodes,
   currentPath,
   parentKey,
@@ -283,4 +287,4 @@ export function TreeItems({
       })}
     </div>
   );
-}
+});

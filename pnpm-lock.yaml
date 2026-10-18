@@ -104,6 +104,9 @@ importers:
         specifier: ^0.18.5
         version: 0.18.5
     devDependencies:
+      '@tldraw/tlschema':
+        specifier: 5.2.2
+        version: 5.2.2(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       '@types/markdown-it':
         specifier: ^14.1.2
         version: 14.1.2

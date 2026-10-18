@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useMemo, useRef } from "react";
 
 import { copyFile, createFolder, deleteFile, renameFile, writeFileContent } from "@/lib/api";
 
@@ -52,80 +52,69 @@ function withTextExtension(name: string): string {
 }
 
 export function useExplorerActions(deps: ExplorerActionsDeps): ExplorerActions {
-  const { vaultId, reloadTree, closeReaderTab, closeEditorTab, openTabPaths, reveal, openInOsEditor, setError } = deps;
+  // Latest-ref pattern: callers pass fresh arrays/closures every render
+  // (openTabPaths, reloadTree), so dep-based useCallback would churn identity
+  // each render and defeat memo(TreeItems) downstream. Actions read the
+  // current deps through the ref instead and stay referentially stable.
+  const depsRef = useRef(deps);
+  depsRef.current = deps;
 
-  const run = useCallback(
-    async (label: string, work: () => Promise<unknown>) => {
+  return useMemo<ExplorerActions>(() => {
+    const run = async (label: string, work: (vaultId: string) => Promise<unknown>) => {
+      const { vaultId, reloadTree, setError } = depsRef.current;
       if (!vaultId) return;
       setError("");
       try {
-        await work();
+        await work(vaultId);
         reloadTree();
       } catch (error) {
         setError(error instanceof Error ? error.message : `Could not ${label}`);
       }
-    },
-    [reloadTree, setError, vaultId],
-  );
+    };
 
-  const rename = useCallback(
-    (path: string, newName: string) =>
-      run("rename", async () => {
-        const newPath = joinPath(parentDir(path), newName);
-        if (newPath === path) return;
-        await renameFile(vaultId, path, newPath);
-        closeReaderTab(path);
-        closeEditorTab(path);
-      }),
-    [closeEditorTab, closeReaderTab, run, vaultId],
-  );
-
-  const createFile = useCallback(
-    (parentPath: string, name: string) =>
-      run("create file", () => writeFileContent(vaultId, { path: joinPath(parentPath, withTextExtension(name)), content: "" })),
-    [run, vaultId],
-  );
-
-  const createFolderAction = useCallback(
-    (parentPath: string, name: string) => run("create folder", () => createFolder(vaultId, joinPath(parentPath, name))),
-    [run, vaultId],
-  );
-
-  const remove = useCallback(
-    (path: string, isDirectory: boolean) => {
-      const what = isDirectory ? `folder "${path}" and everything in it` : `"${path}"`;
-      if (!window.confirm(`Delete ${what}? This cannot be undone.`)) return Promise.resolve();
-      return run("delete", async () => {
-        await deleteFile(vaultId, path);
-        // Close tabs for the file itself or, for a folder, anything beneath it.
-        const prefix = `${path}/`;
-        for (const open of openTabPaths) {
-          if (open === path || open.startsWith(prefix)) {
-            closeReaderTab(open);
-            closeEditorTab(open);
+    return {
+      rename: (path, newName) =>
+        run("rename", async (vaultId) => {
+          const newPath = joinPath(parentDir(path), newName);
+          if (newPath === path) return;
+          await renameFile(vaultId, path, newPath);
+          depsRef.current.closeReaderTab(path);
+          depsRef.current.closeEditorTab(path);
+        }),
+      createFile: (parentPath, name) =>
+        run("create file", (vaultId) =>
+          writeFileContent(vaultId, { path: joinPath(parentPath, withTextExtension(name)), content: "" }),
+        ),
+      createFolder: (parentPath, name) =>
+        run("create folder", (vaultId) => createFolder(vaultId, joinPath(parentPath, name))),
+      remove: (path, isDirectory) => {
+        const what = isDirectory ? `folder "${path}" and everything in it` : `"${path}"`;
+        if (!window.confirm(`Delete ${what}? This cannot be undone.`)) return Promise.resolve();
+        return run("delete", async (vaultId) => {
+          await deleteFile(vaultId, path);
+          // Close tabs for the file itself or, for a folder, anything beneath it.
+          const prefix = `${path}/`;
+          for (const open of depsRef.current.openTabPaths) {
+            if (open === path || open.startsWith(prefix)) {
+              depsRef.current.closeReaderTab(open);
+              depsRef.current.closeEditorTab(open);
+            }
           }
-        }
-      });
-    },
-    [closeEditorTab, closeReaderTab, openTabPaths, run, vaultId],
-  );
-
-  const duplicate = useCallback(
-    (path: string) =>
-      run("duplicate", () => {
-        const name = path.split("/").pop() || path;
-        const [base, ext] = splitExtension(name);
-        return copyFile(vaultId, path, joinPath(parentDir(path), `${base} copy${ext}`));
-      }),
-    [run, vaultId],
-  );
-
-  const copyPath = useCallback(
-    (path: string) => {
-      void navigator.clipboard?.writeText(path).catch(() => setError("Could not copy path to clipboard"));
-    },
-    [setError],
-  );
-
-  return { rename, createFile, createFolder: createFolderAction, remove, duplicate, copyPath, reveal, openInOsEditor };
+        });
+      },
+      duplicate: (path) =>
+        run("duplicate", (vaultId) => {
+          const name = path.split("/").pop() || path;
+          const [base, ext] = splitExtension(name);
+          return copyFile(vaultId, path, joinPath(parentDir(path), `${base} copy${ext}`));
+        }),
+      copyPath: (path) => {
+        void navigator.clipboard
+          ?.writeText(path)
+          .catch(() => depsRef.current.setError("Could not copy path to clipboard"));
+      },
+      reveal: (path) => depsRef.current.reveal(path),
+      openInOsEditor: (path) => depsRef.current.openInOsEditor(path),
+    };
+  }, []);
 }

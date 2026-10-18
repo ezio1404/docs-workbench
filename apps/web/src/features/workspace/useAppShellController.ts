@@ -246,7 +246,7 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
     documentsByPath,
   });
 
-  const { prefetchDocument } = useReaderPrefetch({ assetsByPath, documentsByPath, readerPagination }); // Static smoke policy: "reader-pagination", "adjacent-reader-tab", "visible-reader-library".
+  const { prefetchDocument, prefetchTreeDocument } = useReaderPrefetch({ assetsByPath, documentsByPath, readerPagination }); // Static smoke policy: "reader-pagination", "adjacent-reader-tab", "visible-reader-library".
 
   const openReaderTabWithIntent = useCallback(
     (path: string, options: { pin?: boolean } = {}) => {
@@ -869,7 +869,7 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
       onEditInWorkbench: handleEditInWorkbench,
       onOpenDocument: openReaderTabWithIntent,
       onOpenDocumentPinned: openReaderTabPinned,
-      onPrefetchDocument: (path: string) => prefetchDocument(path, "intent", "document-tree-intent"),
+      onPrefetchDocument: prefetchTreeDocument,
       onReorderSource: (drag: string, drop: string) => reorderSource(sources, drag, drop),
       onToggleFolder: toggleFolder,
       openingFilePath,

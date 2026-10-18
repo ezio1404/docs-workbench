@@ -52,7 +52,10 @@ export const THEME_FAMILIES: ThemeFamilyOption[] = [
     label: "Catppuccin",
     description: "Soothing pastel theme — Latte in light, Mocha in dark.",
     swatch: { light: "#eff1f5", dark: "#1e1e2e" },
-    darkVariants: [{ id: "default", label: "Dark" }],
+    darkVariants: [
+      { id: "default", label: "Dark" },
+      { id: "macchiato", label: "Macchiato" },
+    ],
   },
   {
     id: "solarized",
@@ -66,7 +69,10 @@ export const THEME_FAMILIES: ThemeFamilyOption[] = [
     label: "Tokyo Night",
     description: "Neon-lit night colors — deep blue dark and a crisp Day light.",
     swatch: { light: "#e1e2e7", dark: "#1a1b26" },
-    darkVariants: [{ id: "default", label: "Dark" }],
+    darkVariants: [
+      { id: "default", label: "Dark" },
+      { id: "storm", label: "Storm" },
+    ],
   },
   {
     id: "one",
@@ -80,6 +86,23 @@ export const THEME_FAMILIES: ThemeFamilyOption[] = [
     label: "Gruvbox",
     description: "Retro, warm earth tones — high-contrast and easy on the eyes.",
     swatch: { light: "#fbf1c7", dark: "#282828" },
+    darkVariants: [{ id: "default", label: "Dark" }],
+  },
+  {
+    id: "rose-pine",
+    label: "Rosé Pine",
+    description: "Muted florals — all natural pine, foam, and rose; Dawn light, Moon dark.",
+    swatch: { light: "#faf4ed", dark: "#191724" },
+    darkVariants: [
+      { id: "default", label: "Dark" },
+      { id: "moon", label: "Moon" },
+    ],
+  },
+  {
+    id: "everforest",
+    label: "Everforest",
+    description: "Green-based and easy on the eyes — forest calm.",
+    swatch: { light: "#fdf6e3", dark: "#2d353b" },
     darkVariants: [{ id: "default", label: "Dark" }],
   },
 ];

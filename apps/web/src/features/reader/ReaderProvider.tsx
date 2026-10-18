@@ -237,9 +237,12 @@ export function ReaderProvider({
   const [state, dispatch] = useReducer(readerReducer, initialRightPanelTab, createInitialReaderState);
   const readerScrollByPathRef = useRef<Record<string, number>>({});
 
-  const value = useMemo<ReaderContextValue>(
+  // Actions close over dispatch/refs only, so their identities never change.
+  // Keeping them out of the [state] memo lets consumers (and memoized children
+  // like the document tree) stay referentially stable across state churn such
+  // as the scroll spy's per-section activeHeadingKey updates.
+  const actions = useMemo<Omit<ReaderContextValue, keyof ReaderState>>(
     () => ({
-      ...state,
       clearActiveDocument: () => dispatch({ type: "document/cleared" }),
       closeAllReaderTabs: () => dispatch({ type: "tabs/closedAll" }),
       closeReaderTab: (path) => dispatch({ type: "tab/closed", path }),
@@ -277,8 +280,10 @@ export function ReaderProvider({
       toggleFolder: (key) => dispatch({ type: "tree/toggled", key }),
       togglePinnedDoc: (path) => dispatch({ type: "pin/toggled", path }),
     }),
-    [state],
+    [],
   );
+
+  const value = useMemo<ReaderContextValue>(() => ({ ...state, ...actions }), [state, actions]);
 
   return <ReaderContext.Provider value={value}>{children}</ReaderContext.Provider>;
 }

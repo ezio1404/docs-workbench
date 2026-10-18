@@ -43,6 +43,7 @@ export type UseReaderPrefetchBindings = {
 
 export type ReaderPrefetch = {
   prefetchDocument: (path: string, priority?: DocumentPrefetchPriority, reason?: string) => void;
+  prefetchTreeDocument: (path: string) => void;
 };
 
 function uniquePaths(paths: string[], limit = 24) {
@@ -223,5 +224,11 @@ export function useReaderPrefetch(bindings: UseReaderPrefetchBindings): ReaderPr
     visibleLibraryPrefetchPaths.forEach((path) => prefetchDocument(path, "visible", "visible-reader-library"));
   }, [activePage, prefetchDocument, visibleLibraryPrefetchPaths]);
 
-  return { prefetchDocument };
+  // Stable identity: becomes a prop of memo(TreeItems) via the source column.
+  const prefetchTreeDocument = useCallback(
+    (path: string) => prefetchDocument(path, "intent", "document-tree-intent"),
+    [prefetchDocument],
+  );
+
+  return { prefetchDocument, prefetchTreeDocument };
 }

@@ -2,25 +2,98 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useRef, useState } from "react";
 import {
+  BaseBoxShapeUtil,
   createShapeId,
   getSnapshot,
+  HTMLContainer,
   loadSnapshot,
+  T,
   Tldraw,
-  toRichText,
   useValue,
   type Editor,
+  type RecordProps,
+  type TLShape,
+  type TLShapeId,
 } from "tldraw";
 import "tldraw/tldraw.css";
 
 import { getActiveVaultId, requestPendingOpen } from "@/features/persistence/workspaceStorage";
-import { getBoard, listBoards, saveBoard, searchDocs } from "@/lib/api";
+import { getBoard, listBoards, retrieveSources, saveBoard, searchDocs } from "@/lib/api";
+import type { Citation } from "@/lib/api";
 import { qk } from "@/lib/queryKeys";
 
 // P7 Visual Source Board — standalone route (like /indexing): full-bleed tldraw
 // canvas outside the workspace shell. Boards persist as opaque tldraw snapshots
 // in <vault>/.airead/boards/<name>.json via /api/boards.
-// ponytail: doc cards are built-in note shapes (meta.path set for a future
-// "open in Reader"); custom card shapes + Assistant Console are the next rungs.
+// Doc cards are a custom docCard shape (below); meta.path is the app-level source
+// tag the Sources rail + "Open in Reader" read type-agnostically. The Assistant
+// Console (retrieve → previewed add-card ops → approve) reuses /api/retrieve, no LLM.
+
+// Custom doc-card shape. Registering the type requires augmenting tldraw's global
+// shape-props map (below) — that makes TLShape<"docCard"> a real box shape, so
+// BaseBoxShapeUtil can supply geometry from w/h and this only adds the render.
+// The source path lives in meta.path (single source: the rail and Open-in-Reader
+// read it off any shape); props hold layout only.
+declare module "@tldraw/tlschema" {
+  interface TLGlobalShapePropsMap {
+    docCard: { w: number; h: number };
+  }
+}
+type DocCardShape = TLShape<"docCard">;
+
+class DocCardShapeUtil extends BaseBoxShapeUtil<DocCardShape> {
+  static override type = "docCard" as const;
+  static override props: RecordProps<DocCardShape> = { w: T.number, h: T.number };
+  override canEdit() {
+    return false;
+  }
+  getDefaultProps(): DocCardShape["props"] {
+    return { w: 220, h: 92 };
+  }
+  component(shape: DocCardShape) {
+    const path = typeof shape.meta?.path === "string" ? shape.meta.path : "";
+    const name = path.split("/").pop() ?? path;
+    return (
+      <HTMLContainer
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: 4,
+          padding: 12,
+          width: shape.props.w,
+          height: shape.props.h,
+          boxSizing: "border-box",
+          borderRadius: 10,
+          border: "1px solid var(--color-muted-1)",
+          background: "var(--color-panel)",
+          color: "var(--color-text)",
+          overflow: "hidden",
+          pointerEvents: "all",
+        }}
+      >
+        <span style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.3 }}>{name}</span>
+        <span
+          style={{
+            fontSize: 11,
+            color: "var(--color-text-3)",
+            wordBreak: "break-all",
+            lineHeight: 1.3,
+          }}
+        >
+          {path}
+        </span>
+      </HTMLContainer>
+    );
+  }
+  getIndicatorPath(shape: DocCardShape) {
+    const path = new Path2D();
+    path.rect(0, 0, shape.props.w, shape.props.h);
+    return path;
+  }
+}
+
+const boardShapeUtils = [DocCardShapeUtil];
+
 export function BoardRoute() {
   const [vaultId] = useState(() => getActiveVaultId());
   const navigate = useNavigate();
@@ -35,11 +108,45 @@ export function BoardRoute() {
     },
     [editor],
   );
+
+  // Sources rail — every card carrying meta.path, reactive to the store.
+  const sources = useValue(
+    "board sources",
+    () => {
+      if (!editor) return [] as { id: TLShapeId; path: string }[];
+      const seen = new Set<string>();
+      const rows: { id: TLShapeId; path: string }[] = [];
+      for (const shape of editor.getCurrentPageShapes()) {
+        const path = shape.meta?.path;
+        if (typeof path === "string" && !seen.has(path)) {
+          seen.add(path);
+          rows.push({ id: shape.id, path });
+        }
+      }
+      return rows.sort((a, b) => a.path.localeCompare(b.path));
+    },
+    [editor],
+  );
+
+  const focusCard = (id: TLShapeId) => {
+    if (!editor) return;
+    editor.select(id);
+    editor.zoomToSelection({ animation: { duration: 200 } });
+  };
   const [boardName, setBoardName] = useState("untitled");
   const [status, setStatus] = useState<string | null>(null);
   const [addQuery, setAddQuery] = useState("");
   const [addResults, setAddResults] = useState<string[]>([]);
   const cardCount = useRef(0);
+
+  // Assistant Console — a research question → retrieve ranked sources → preview
+  // the proposed cards (checklist) → approve → add. ponytail: the "operations"
+  // are add-card only; retrieval reuses /api/retrieve, so no new backend and no
+  // LLM-emitted-JSON layer. Applied cards are undoable (tldraw history).
+  const [askQuery, setAskQuery] = useState("");
+  const [asking, setAsking] = useState(false);
+  const [proposals, setProposals] = useState<{ path: string; snippet: string }[]>([]);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
 
   const boardsQuery = useQuery({
     queryKey: qk.boards.list(vaultId ?? ""),
@@ -82,14 +189,12 @@ export function BoardRoute() {
     if (!editor) return;
     const center = editor.getViewportPageBounds().center;
     const offset = (cardCount.current++ % 5) * 240;
-    const fileName = path.split("/").pop() ?? path;
-    editor.createShape({
+    editor.createShape<DocCardShape>({
       id: createShapeId(),
-      type: "note",
-      x: center.x - 100 + offset,
-      y: center.y - 100 + offset,
+      type: "docCard",
+      x: center.x - 110 + offset,
+      y: center.y - 46 + offset,
       meta: { path },
-      props: { richText: toRichText(`${fileName}\n${path}`) },
     });
     setAddResults([]);
     setAddQuery("");
@@ -106,6 +211,40 @@ export function BoardRoute() {
     } catch (error) {
       flash((error as Error).message);
     }
+  };
+
+  const handleAsk = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!vaultId || !askQuery.trim()) return;
+    setAsking(true);
+    try {
+      const result = await retrieveSources(vaultId, askQuery.trim(), { topK: 8 });
+      const onBoard = new Set(sources.map((s) => s.path));
+      const byPath = new Map<string, { path: string; snippet: string }>();
+      for (const c of result.citations as Citation[]) {
+        // First (highest-rank) hit per path wins; skip paths already on the board.
+        if (!byPath.has(c.path) && !onBoard.has(c.path)) {
+          byPath.set(c.path, { path: c.path, snippet: c.snippet ?? "" });
+        }
+      }
+      const rows = [...byPath.values()];
+      setProposals(rows);
+      setPicked(new Set(rows.map((r) => r.path)));
+      if (rows.length === 0) flash("No new sources to propose");
+    } catch (error) {
+      flash((error as Error).message);
+    } finally {
+      setAsking(false);
+    }
+  };
+
+  const applyProposals = () => {
+    const chosen = proposals.filter((p) => picked.has(p.path));
+    chosen.forEach((p) => addCard(p.path));
+    setProposals([]);
+    setPicked(new Set());
+    setAskQuery("");
+    flash(`Added ${chosen.length} card${chosen.length === 1 ? "" : "s"}`);
   };
 
   if (!vaultId) {
@@ -194,13 +333,117 @@ export function BoardRoute() {
         </form>
         {status ? <span className="text-xs text-muted-foreground">{status}</span> : null}
       </header>
-      <div className="relative flex-1">
-        <Tldraw
-          onMount={(mounted) => {
-            setEditor(mounted);
-            mounted.user.updateUserPreferences({ colorScheme: "system" });
-          }}
-        />
+      <div className="flex flex-1 overflow-hidden">
+        <aside className="flex w-64 shrink-0 flex-col border-r bg-background">
+          <div className="border-b px-3 py-2 text-xs font-semibold text-muted-foreground">
+            Sources ({sources.length})
+          </div>
+          {sources.length === 0 ? (
+            <p className="px-3 py-2 text-xs text-muted-foreground">
+              Add sources with the search box to see them listed here.
+            </p>
+          ) : (
+            <ul className="flex-1 overflow-y-auto p-1">
+              {sources.map((source) => (
+                <li key={source.id}>
+                  <button
+                    type="button"
+                    onClick={() => focusCard(source.id)}
+                    className={`block w-full truncate rounded px-2 py-1 text-left text-xs hover:bg-muted ${
+                      source.path === selectedPath ? "bg-muted font-medium" : ""
+                    }`}
+                    title={source.path}
+                  >
+                    {source.path.split("/").pop() ?? source.path}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="flex max-h-[55%] flex-col border-t">
+            <div className="px-3 py-2 text-xs font-semibold text-muted-foreground">Assistant</div>
+            <form onSubmit={(event) => void handleAsk(event)} className="flex gap-1 px-2 pb-2">
+              <input
+                value={askQuery}
+                onChange={(event) => setAskQuery(event.target.value)}
+                placeholder="Ask for sources to add…"
+                aria-label="Ask the board assistant"
+                className="h-7 flex-1 rounded-md border bg-background px-2 text-xs"
+              />
+              <button
+                type="submit"
+                disabled={asking || !askQuery.trim()}
+                className="inline-flex h-7 items-center rounded-md border px-2 text-xs font-medium hover:bg-muted disabled:opacity-40"
+              >
+                {asking ? "…" : "Propose"}
+              </button>
+            </form>
+            {proposals.length > 0 ? (
+              <>
+                <ul className="flex-1 overflow-y-auto px-2">
+                  {proposals.map((p) => (
+                    <li key={p.path} className="mb-1 rounded border p-1.5">
+                      <label className="flex cursor-pointer items-start gap-1.5">
+                        <input
+                          type="checkbox"
+                          checked={picked.has(p.path)}
+                          onChange={(event) =>
+                            setPicked((prev) => {
+                              const next = new Set(prev);
+                              if (event.target.checked) next.add(p.path);
+                              else next.delete(p.path);
+                              return next;
+                            })
+                          }
+                          className="mt-0.5"
+                        />
+                        <span className="min-w-0">
+                          <span className="block truncate text-xs font-medium" title={p.path}>
+                            {p.path.split("/").pop() ?? p.path}
+                          </span>
+                          {p.snippet ? (
+                            <span className="mt-0.5 line-clamp-2 block text-[11px] text-muted-foreground">
+                              {p.snippet}
+                            </span>
+                          ) : null}
+                        </span>
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+                <div className="flex items-center gap-2 border-t px-2 py-2">
+                  <button
+                    type="button"
+                    onClick={applyProposals}
+                    disabled={picked.size === 0}
+                    className="inline-flex h-7 items-center rounded-md border px-2 text-xs font-medium hover:bg-muted disabled:opacity-40"
+                  >
+                    Add {picked.size} to board
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProposals([]);
+                      setPicked(new Set());
+                    }}
+                    className="text-xs text-muted-foreground hover:text-foreground"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              </>
+            ) : null}
+          </div>
+        </aside>
+        <div className="relative flex-1">
+          <Tldraw
+            shapeUtils={boardShapeUtils}
+            onMount={(mounted) => {
+              setEditor(mounted);
+              mounted.user.updateUserPreferences({ colorScheme: "system" });
+            }}
+          />
+        </div>
       </div>
     </div>
   );

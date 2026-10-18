@@ -95,7 +95,7 @@ flowchart TD
 | ~~1~~ | ~~**A-2 OCR fallback** for images/scanned PDFs~~ | ✅ done 2026-07-05 — spike showed **docling ≥2.95 bundles rapidocr (torch backend): scanned PDFs OCR out of the box, no `[ocr]` install** (extra repointed to a no-op). Image suffixes (`.png .jpg .jpeg .tiff .bmp .webp`) added to the docling lane; citations from extracted docs now carry **`confidence`** (docling's doc-level `ocr_score`, None for born-digital text). E2E: scanned fixture → extract job → citation `page 1 · engine docling · confidence 0.99`. 501 API tests green (DECISIONS.md 2026-07-05) | none — rapidocr came with docling |
 | ~~1~~ | ~~`[DECIDE]` **Pick the next lane**~~ | ✅ resolved 2026-07-06 — recommended lane taken: **P-g Notebook** built on the recommended v1 data model (sources-only bundle in `.airead/notebooks.json`, DECISIONS.md 2026-07-06). Visual Source Board (tldraw vs Excalidraw) remains the open `[DECIDE]` | — |
 | ~~1~~ | ~~`[DECIDE]` **Visual Source Board — canvas SDK**~~ | ✅ resolved 2026-07-06 — **tldraw** (recommended pick; v5.2.2, React 19-ok, snapshot stored opaquely so the BE stays SDK-agnostic). Watermark caveat noted in DECISIONS.md | — |
-| ◐ | `[NEW-UX]` **Visual Source Board** — **rungs 1–2 shipped 2026-07-06**: standalone `/board` route, tldraw canvas, search-to-add doc cards (`meta.path`), save/load `.airead/boards/<name>.json` (e2e: cards + bound arrow survive reload); **card→Open in Reader** (pending-open handoff, DECISIONS.md) + **header Board nav entry**. **Remaining rungs:** custom card shapes, sources rail, Assistant Console (previewed ops) | none — build incrementally | tldraw ✅ |
+| ◐ | `[NEW-UX]` **Visual Source Board** — **rungs 1–2 shipped 2026-07-06**: standalone `/board` route, tldraw canvas, search-to-add doc cards (`meta.path`), save/load `.airead/boards/<name>.json` (e2e: cards + bound arrow survive reload); **card→Open in Reader** (pending-open handoff, DECISIONS.md) + **header Board nav entry**. **Sources rail shipped 2026-07-10** (left panel lists every `meta.path` card, reactive; click → select + zoom-to-card, enables Open in Reader). **Assistant Console shipped 2026-07-10** (rail panel: ask a question → `/api/retrieve` → previewed checklist of proposed source cards → approve/uncheck → add as cards; reuses existing retrieve + `addCard`, no new BE, no LLM; ops are undoable via tldraw history). **Custom card shapes shipped 2026-07-10** (`docCard` — a `BaseBoxShapeUtil` rendering filename title + full-path subtitle instead of a sticky note; `meta.path` preserved so rail + Open-in-Reader are untouched; survives save/reload round-trip). **All board rungs done.** | none — build incrementally | tldraw ✅ |
 
 **The fork is committed (YES).** The chain still unlocks roughly in this order —
 but the 2026-06-28 session decoupled the front of it:
@@ -206,7 +206,7 @@ Tasks grounded in `_ONGOING/upgrade-plan/{BE,FE,DB}-PLAN.md` and
 - [x] Tests: heuristic units + same-folder grouping + endpoint/compare routes (`test_versions.py`, 15 tests)
 - [x] FE: "Compare versions" button on the Compare page (gated on the active doc, not folder selection, so flat dated-file vaults work). Calls `compareVersions` (`version_pair=true`); BE errors surface inline when versions are off / no siblings. Verified in-browser (`apps/web/playwright/h30-compare-versions.png`). Command-palette entry deferred — workspace-page nav from a route page is a known gap in the in-progress route migration.
 
-### ◐ Visual Source Board — north-star P7 *(first rung shipped 2026-07-06)* `[NEW-UX]`
+### ☑ Visual Source Board — north-star P7 *(all rungs shipped by 2026-07-10)* `[NEW-UX]`
 > **You'll see:** a brand-new page — a freeform canvas where docs, search hits,
 > citations, and notes are cards you place, group, and connect, with an AI
 > console that proposes board edits you approve.
@@ -221,11 +221,11 @@ Tasks grounded in `_ONGOING/upgrade-plan/{BE,FE,DB}-PLAN.md` and
 > throwing it away. Chosen over a freeform canvas as the first rung.
 - [x] ⛏ Decide canvas SDK — ✅ **tldraw** (2026-07-06, DECISIONS.md; v5.2.2, React 19-ok, watermark caveat)
 - [x] New standalone board route — ✅ `/board` (bare page like `/indexing`; sources rail / inspector / Assistant Console are later rungs)
-- [~] Board objects — doc cards shipped (search-to-add → note shape with `meta.path`; select card → **Open in Reader** via the pending-open handoff, DECISIONS.md 2026-07-06); citations/annotations/images/custom card shapes later. Header **Board** nav entry shipped
+- [x] Board objects — doc cards shipped (search-to-add; select card → **Open in Reader** via the pending-open handoff, DECISIONS.md 2026-07-06); **custom `docCard` shape shipped 2026-07-10** (`BaseBoxShapeUtil`, filename title + full-path subtitle, `meta.path` preserved, survives save/reload) — replaced the built-in note stopgap; citations/annotations/images card variants later. Header **Board** nav entry shipped. **Sources rail shipped 2026-07-10** — left panel derived reactively from `meta.path` cards; click a row → select + zoom-to-card
 - [x] Connectors — tldraw built-in arrows bind to cards and survive save/reload; groups/highlights/regions are tldraw built-ins too
-- [ ] Assistant Console returns structured board *operations* (not JS); preview before apply; record in board history
+- [x] Assistant Console — ✅ **shipped 2026-07-10** (lazy rung): rail panel asks a research question → `/api/retrieve` → previewed **add-card** operations (checklist, uncheck to reject) → approve → cards added (undoable via tldraw history). Reuses existing retrieve + `addCard`; no new BE, no LLM-emitted JSON. Structured multi-op console (move/group/connect) deferred until a use case appears. E2E: `apps/web/playwright/p7-board-assistant-console.png`
 - [x] Persist boards as `.airead/boards/<board>.json` sidecars — `airead.board.v1`, opaque tldraw snapshot, `GET/PUT/DELETE /api/boards` (`test_boards.py`)
-- [~] Exit: **place + connect cards ✅, save/load sidecar ✅** (e2e `apps/web/playwright/p7-board-*.png`); AI ops previewed — pending (Assistant Console rung)
+- [x] Exit: **place + connect cards ✅, save/load sidecar ✅, custom card shape ✅, AI ops previewed ✅** (Assistant Console) — e2e `apps/web/playwright/p7-board-*.png`
 
 ---
 

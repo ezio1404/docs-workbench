@@ -147,8 +147,10 @@ export type ThemeFamily =
   | "solarized"
   | "tokyo-night"
   | "one"
-  | "gruvbox";
-export type ThemeVariant = "default" | "dimmed";
+  | "gruvbox"
+  | "rose-pine"
+  | "everforest";
+export type ThemeVariant = "default" | "dimmed" | "macchiato" | "moon" | "storm";
 
 const THEME_FAMILY_IDS: readonly ThemeFamily[] = [
   "warm",
@@ -159,7 +161,11 @@ const THEME_FAMILY_IDS: readonly ThemeFamily[] = [
   "tokyo-night",
   "one",
   "gruvbox",
+  "rose-pine",
+  "everforest",
 ];
+
+const THEME_VARIANT_IDS: readonly ThemeVariant[] = ["default", "dimmed", "macchiato", "moon", "storm"];
 
 export type ThemeAppearance = {
   family: ThemeFamily;
@@ -175,7 +181,8 @@ function normalizeFamily(value: unknown): ThemeFamily {
 }
 
 function normalizeVariant(value: unknown): ThemeVariant {
-  return value === "dimmed" ? "dimmed" : "default";
+  // Whitelist known ids; resolveVariant() later narrows to what the family offers.
+  return THEME_VARIANT_IDS.includes(value as ThemeVariant) ? (value as ThemeVariant) : "default";
 }
 
 export function loadThemeAppearance(): ThemeAppearance {

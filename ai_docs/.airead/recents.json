@@ -1,48 +1,152 @@
 {
   "recents": [
     {
-      "path": "discussions/UPGRADE/composing-astro-remix-into-tanstack.md",
-      "ts": 1783350114.7157478
+      "path": "case-studies/2026-06-16-mermaid-diagram-scroll-jump-case-study.md",
+      "ts": 1792232502.7160711
     },
     {
-      "path": "discussions/UPGRADE/cgp_6.md",
-      "ts": 1783350114.7071033
+      "path": "case-studies/2026-05-21-workspace-provider-render-loop-case-study.md",
+      "ts": 1792232502.6944506
     },
     {
-      "path": "discussions/UPGRADE/cgp_7.md",
-      "ts": 1783350114.034133
+      "path": "case-studies/2026-06-14-mermaid-diagram-destroyed-and-zoom-expand-case-study.md",
+      "ts": 1792232502.6096272
+    },
+    {
+      "path": "reviews/2026-06-16-gate-review/qa/01-implementation-and-feature-verification.md",
+      "ts": 1792232500.933581
+    },
+    {
+      "path": "reviews/2026-06-16-gate-review/cto/TECHNICAL-CRITIQUE.md",
+      "ts": 1792232500.9100018
+    },
+    {
+      "path": "reviews/2026-06-16-gate-review/feature-comparison/zennotes-and-competitors.md",
+      "ts": 1792232500.8272
+    },
+    {
+      "path": "_ONGOING/upgrade-plan/HANDOFF-CLAUDE-2026-05-20.md",
+      "ts": 1792232499.1394553
+    },
+    {
+      "path": "_ONGOING/upgrade-plan/DB-PLAN.md",
+      "ts": 1792232499.1172857
+    },
+    {
+      "path": "_ONGOING/upgrade-plan/FE-PLAN.md",
+      "ts": 1792232499.037291
+    },
+    {
+      "path": "closeouts/README.md",
+      "ts": 1792232497.3502607
+    },
+    {
+      "path": "closeouts/2026-07-06-p7-board-rung-2-open-in-reader-nav.md",
+      "ts": 1792232497.3351562
+    },
+    {
+      "path": "closeouts/2026-07-10-reader-scroll-jank-fix.md",
+      "ts": 1792232497.255305
+    },
+    {
+      "path": "discussions/2026-06-13-dw-cli-synthesis-and-ideas-canvas.md",
+      "ts": 1792232495.576559
+    },
+    {
+      "path": "discussions/2026-05-22-l1-l2-l3-cache-invalidation-seam.md",
+      "ts": 1792232495.5630796
+    },
+    {
+      "path": "discussions/2026-06-11-zennotes-comparison-and-feature-inventory.md",
+      "ts": 1792232495.4878576
+    },
+    {
+      "path": "_ONGOING/upgrade-plan/PHASE-6-STATUS-AND-REGRESSION-GUARDS-2026-05-21.md",
+      "ts": 1792232493.814978
+    },
+    {
+      "path": "_ONGOING/upgrade-plan/HANDOFF-CODEX.md",
+      "ts": 1792232493.8032463
+    },
+    {
+      "path": "_ONGOING/upgrade-plan/HANDOFF.md",
+      "ts": 1792232493.7245564
+    },
+    {
+      "path": "____Tracking/upgrade-plan-phase-ledger.md",
+      "ts": 1792232492.0210042
+    },
+    {
+      "path": "____Tracking/2026-06-18-roadmap-status-snapshot.md",
+      "ts": 1792232492.011365
+    },
+    {
+      "path": "____Tracking/implementation-ledger.md",
+      "ts": 1792232491.9218986
+    },
+    {
+      "path": "bugs/2026-05-21-reader-route-loader-url-churn.md",
+      "ts": 1792232480.2239897
+    },
+    {
+      "path": "bugs/README.md",
+      "ts": 1792232480.1304903
+    },
+    {
+      "path": "__test/test1.md",
+      "ts": 1792232442.0248053
+    },
+    {
+      "path": "__test/docusaurus-style.md",
+      "ts": 1792232441.9963052
     },
     {
       "path": "README.md",
-      "ts": 1783348617.9685376
+      "ts": 1792232421.2291553
     },
     {
-      "path": "_ONGOING/upgrade-plan/HANDOFF-CLAUDE-2026-05-22.md",
-      "ts": 1782977151.5610187
+      "path": "_ONGOING/upgrade-plan/BE-DB-FOUNDATION-PLAN.md",
+      "ts": 1792232210.4033086
     },
     {
-      "path": "_ONGOING/zennotes-evolution/CHECKLIST.md",
-      "ts": 1782977147.5546079
+      "path": "_ONGOING/upgrade-plan/AUDIT-2026-05-20-fe-phase-1-4-flags-and-drift.md",
+      "ts": 1792232210.397036
     },
     {
-      "path": "closeouts/2026-05-22-be-e20-file-ops.md",
-      "ts": 1782977007.978307
+      "path": "_ONGOING/unify-reader-editor/README.md",
+      "ts": 1792232210.3903055
     },
     {
-      "path": "closeouts/2026-05-22-be-d17-memory-promote.md",
-      "ts": 1782977003.274689
+      "path": "_ONGOING/unify-reader-editor/CLOSEOUT-HANDOFF.md",
+      "ts": 1792232210.3838224
     },
     {
-      "path": "closeouts/2026-05-22-be-d16-cross-doc-annotations.md",
-      "ts": 1782977001.0806155
+      "path": "_ONGOING/reader-perf/README.md",
+      "ts": 1792232210.3772604
     },
     {
-      "path": "closeouts/2026-05-22-db-phase-2-document-versioning.md",
-      "ts": 1782976998.9619062
+      "path": "_ONGOING/reader-perf/CLOSEOUT-HANDOFF.md",
+      "ts": 1792232210.3708606
     },
     {
-      "path": "validation/2026-05-17-validation-perf-tests-docs.md",
-      "ts": 1782976995.102867
+      "path": "_ONGOING/reader-perf/CHECKLIST.md",
+      "ts": 1792232210.364598
+    },
+    {
+      "path": "_ONGOING/metadata-model/MASTER-PLAN.md",
+      "ts": 1792232210.3582757
+    },
+    {
+      "path": "_ONGOING/metadata-model/CLOSEOUT-HANDOFF.md",
+      "ts": 1792232210.351586
+    },
+    {
+      "path": "_ONGOING/metadata-model/CHECKLIST.md",
+      "ts": 1792232210.3449564
+    },
+    {
+      "path": "_ONGOING/local-knowledge-workbench-roadmap.md",
+      "ts": 1792232210.3384924
     }
   ]
 }

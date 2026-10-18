@@ -520,6 +520,202 @@
     --syntax-deletion-bg: #3a2222;
   }
 
+  /* Catppuccin — Macchiato (Dark variant) */
+  [data-theme="catppuccin"].dark[data-variant="macchiato"] {
+    --background: 232 23% 18%;
+    --foreground: 227 68% 88%;
+    --muted: 230 19% 26%;
+    --muted-foreground: 227 27% 72%;
+    --border: 230 14% 33%;
+    --primary: 220 83% 75%;
+    --primary-foreground: 232 23% 14%;
+    --accent: 267 22% 28%;
+    --accent-foreground: 267 83% 80%;
+    --agent-accent: var(--primary);
+    --warning: 23 32% 26%;
+    --warning-foreground: 21 86% 73%;
+    --canvas-inset: 233 23% 15%;
+    --syntax-comment: #6e738d;
+    --syntax-keyword: #c6a0f6;
+    --syntax-entity: #8aadf4;
+    --syntax-constant: #f5a97f;
+    --syntax-string: #a6da95;
+    --syntax-variable: #ed8796;
+    --syntax-tag: #8bd5ca;
+    --syntax-addition-fg: #a6da95;
+    --syntax-addition-bg: #2f3c32;
+    --syntax-deletion-fg: #ed8796;
+    --syntax-deletion-bg: #463040;
+  }
+
+  /* Tokyo Night — Storm (Dark variant) */
+  [data-theme="tokyo-night"].dark[data-variant="storm"] {
+    --background: 228 25% 19%;
+    --foreground: 229 73% 86%;
+    --muted: 228 22% 23%;
+    --muted-foreground: 230 20% 62%;
+    --border: 227 15% 30%;
+    --primary: 221 89% 72%;
+    --primary-foreground: 228 25% 14%;
+    --accent: 228 20% 26%;
+    --accent-foreground: 261 85% 79%;
+    --agent-accent: var(--primary);
+    --warning: 27 40% 24%;
+    --warning-foreground: 27 100% 70%;
+    --canvas-inset: 229 26% 16%;
+    --syntax-comment: #565f89;
+    --syntax-keyword: #bb9af7;
+    --syntax-entity: #7aa2f7;
+    --syntax-constant: #ff9e64;
+    --syntax-string: #9ece6a;
+    --syntax-variable: #f7768e;
+    --syntax-tag: #7dcfff;
+    --syntax-addition-fg: #9ece6a;
+    --syntax-addition-bg: #2b3a2a;
+    --syntax-deletion-fg: #f7768e;
+    --syntax-deletion-bg: #452a37;
+  }
+
+  /* Rosé Pine — Dawn (Light) */
+  [data-theme="rose-pine"] {
+    --background: 32 57% 95%;
+    --foreground: 248 19% 40%;
+    --muted: 32 40% 92%;
+    --muted-foreground: 248 13% 52%;
+    --border: 15 15% 82%;
+    --primary: 197 53% 34%;
+    --primary-foreground: 32 57% 97%;
+    --accent: 268 25% 90%;
+    --accent-foreground: 268 22% 42%;
+    --agent-accent: var(--primary);
+    --warning: 35 81% 88%;
+    --warning-foreground: 35 81% 32%;
+    --canvas-inset: 35 60% 93%;
+    --syntax-comment: #9893a5;
+    --syntax-keyword: #286983;
+    --syntax-entity: #907aa9;
+    --syntax-constant: #ea9d34;
+    --syntax-string: #56949f;
+    --syntax-variable: #d7827e;
+    --syntax-tag: #b4637a;
+    --syntax-addition-fg: #56949f;
+    --syntax-addition-bg: #dfeaea;
+    --syntax-deletion-fg: #b4637a;
+    --syntax-deletion-bg: #f3dde2;
+  }
+
+  /* Rosé Pine — Dark */
+  [data-theme="rose-pine"].dark {
+    --background: 249 22% 12%;
+    --foreground: 245 50% 91%;
+    --muted: 249 23% 15%;
+    --muted-foreground: 247 15% 61%;
+    --border: 248 21% 28%;
+    --primary: 189 43% 73%;
+    --primary-foreground: 249 22% 10%;
+    --accent: 248 25% 18%;
+    --accent-foreground: 267 57% 78%;
+    --agent-accent: var(--primary);
+    --warning: 35 40% 22%;
+    --warning-foreground: 35 88% 72%;
+    --canvas-inset: 248 24% 10%;
+    --syntax-comment: #6e6a86;
+    --syntax-keyword: #31748f;
+    --syntax-entity: #c4a7e7;
+    --syntax-constant: #f6c177;
+    --syntax-string: #9ccfd8;
+    --syntax-variable: #ebbcba;
+    --syntax-tag: #eb6f92;
+    --syntax-addition-fg: #9ccfd8;
+    --syntax-addition-bg: #223140;
+    --syntax-deletion-fg: #eb6f92;
+    --syntax-deletion-bg: #3d2434;
+  }
+
+  /* Rosé Pine — Moon (Dark variant) */
+  [data-theme="rose-pine"].dark[data-variant="moon"] {
+    --background: 246 24% 17%;
+    --foreground: 245 50% 91%;
+    --muted: 248 24% 20%;
+    --muted-foreground: 249 15% 64%;
+    --border: 249 15% 31%;
+    --primary: 197 48% 47%;
+    --primary-foreground: 246 24% 12%;
+    --accent: 248 21% 26%;
+    --accent-foreground: 267 57% 78%;
+    --agent-accent: var(--primary);
+    --warning: 35 38% 24%;
+    --warning-foreground: 35 88% 72%;
+    --canvas-inset: 246 24% 14%;
+    --syntax-comment: #6e6a86;
+    --syntax-keyword: #3e8fb0;
+    --syntax-entity: #c4a7e7;
+    --syntax-constant: #f6c177;
+    --syntax-string: #9ccfd8;
+    --syntax-variable: #ea9a97;
+    --syntax-tag: #eb6f92;
+    --syntax-addition-fg: #9ccfd8;
+    --syntax-addition-bg: #263646;
+    --syntax-deletion-fg: #eb6f92;
+    --syntax-deletion-bg: #43293e;
+  }
+
+  /* Everforest — Light */
+  [data-theme="everforest"] {
+    --background: 44 87% 94%;
+    --foreground: 203 11% 40%;
+    --muted: 51 55% 90%;
+    --muted-foreground: 203 11% 45%;
+    --border: 44 25% 78%;
+    --primary: 158 52% 40%;
+    --primary-foreground: 44 87% 97%;
+    --accent: 88 48% 85%;
+    --accent-foreground: 67 98% 26%;
+    --agent-accent: var(--primary);
+    --warning: 42 94% 85%;
+    --warning-foreground: 42 100% 32%;
+    --canvas-inset: 47 62% 90%;
+    --syntax-comment: #939f91;
+    --syntax-keyword: #f85552;
+    --syntax-entity: #df69ba;
+    --syntax-constant: #3a94c5;
+    --syntax-string: #8da101;
+    --syntax-variable: #f57d26;
+    --syntax-tag: #35a77c;
+    --syntax-addition-fg: #8da101;
+    --syntax-addition-bg: #e5ecc9;
+    --syntax-deletion-fg: #f85552;
+    --syntax-deletion-bg: #fbdfd8;
+  }
+
+  /* Everforest — Dark */
+  [data-theme="everforest"].dark {
+    --background: 205 13% 20%;
+    --foreground: 39 32% 75%;
+    --muted: 199 13% 24%;
+    --muted-foreground: 140 5% 58%;
+    --border: 200 10% 31%;
+    --primary: 88 34% 63%;
+    --primary-foreground: 205 13% 15%;
+    --accent: 200 13% 26%;
+    --accent-foreground: 155 34% 63%;
+    --agent-accent: var(--primary);
+    --warning: 40 28% 23%;
+    --warning-foreground: 41 56% 68%;
+    --canvas-inset: 206 15% 17%;
+    --syntax-comment: #859289;
+    --syntax-keyword: #e67e80;
+    --syntax-entity: #d699b6;
+    --syntax-constant: #7fbbb3;
+    --syntax-string: #a7c080;
+    --syntax-variable: #e69875;
+    --syntax-tag: #83c092;
+    --syntax-addition-fg: #a7c080;
+    --syntax-addition-bg: #3f4a3a;
+    --syntax-deletion-fg: #e67e80;
+    --syntax-deletion-bg: #4e3a3d;
+  }
+
   /* Fluid UI scaling: the root font-size grows with the viewport, so every
      rem-based dimension (Tailwind max-w-*, padding, gaps, sidebar/rail tracks,
      reader font) scales up together on large/4K displays instead of leaving a

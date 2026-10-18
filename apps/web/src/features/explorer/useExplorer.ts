@@ -153,18 +153,23 @@ export function useExplorer(deps: {
     [rows, keyboard.selectedKey, startCreate],
   );
 
+  // Stable identities: these become props of memo(TreeItems), so inline
+  // arrows here would re-render the whole tree on every shell render.
+  const onTreeContextMenu = useCallback((target: ExplorerTarget, x: number, y: number) => setMenu({ target, x, y }), []);
+  const onCancelDraft = useCallback(() => setDraft(null), []);
+
   return {
     menu,
     onMenuAction,
     beginCreate,
-    onTreeContextMenu: (target: ExplorerTarget, x: number, y: number) => setMenu({ target, x, y }),
+    onTreeContextMenu,
     selectedKey: keyboard.selectedKey,
     onContainerKeyDown: keyboard.onKeyDown,
     treeProps: {
       selectedKey: keyboard.selectedKey,
       editDraft: draft ? { mode: draft.mode, targetKey: draft.targetKey, initialName: draft.initialName } : null,
       onCommitDraft,
-      onCancelDraft: () => setDraft(null),
+      onCancelDraft,
     },
   };
 }
