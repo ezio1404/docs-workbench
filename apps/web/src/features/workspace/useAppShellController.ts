@@ -422,9 +422,8 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
     );
   };
 
-  const collapseAllFolders = () => {
-    collapseFolders(treeFolderKeys);
-  };
+  const collapseAllFolders = useCallback(() => collapseFolders(treeFolderKeys), [collapseFolders, treeFolderKeys]);
+  const handleReorderSource = useCallback((drag: string, drop: string) => reorderSource(sources, drag, drop), [reorderSource, sources]);
 
   const markNavigation = useMarkNavigation({
     readerLifecycle: { openDocument },
@@ -845,7 +844,7 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
       searchTotal,
     },
     sourceColumn: {
-      activeDocument,
+      activeSource: activeDocument?.source,
       closedTreeKeys,
       collapseAllFolders,
       documentsByPath,
@@ -856,13 +855,12 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
       onOpenDocument: openReaderTabWithIntent,
       onOpenDocumentPinned: openReaderTabPinned,
       onPrefetchDocument: prefetchTreeDocument,
-      onReorderSource: (drag: string, drop: string) => reorderSource(sources, drag, drop),
+      onReorderSource: handleReorderSource,
       onToggleFolder: toggleFolder,
       openingFilePath,
       readerLayoutFocused,
       scanRoot: scanResult?.root,
       scanStatus,
-      selectedPath,
       selectedSourceFilters,
       selectedSourceSet,
       setSelectedSourceFilters,

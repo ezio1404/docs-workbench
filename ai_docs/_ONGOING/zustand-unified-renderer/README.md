@@ -19,8 +19,8 @@ Decisions (owner, 2026-10-18):
 | Step | Scope | Status |
 |---|---|---|
 | A1 | Reader selection store: tree rows and folders subscribe to selection; drop `currentPath` prop-drilling, the DOM scans, `readerIntentPath` and `flushSync`; stable `openReaderTabWithIntent` | **Done** (see closeout 2026-10-19) |
-| A2 | `AppShellSourceColumn` re-renders on every switch (~80 ms/click in dev): memo its sections and read the selection from the store | Next |
-| A3 | Move reader tabs, active document and active heading into the store, so the shell controller stops re-rendering on switch | Planned |
+| A2 | `AppShellSourceColumn` re-renders on every switch (~80 ms/click in dev): memo its sections and read the selection from the store | **Done** (see closeout 2026-10-19-source-column-memo) |
+| A3 | Move reader tabs, active document and active heading into the store, so the shell controller stops re-rendering on switch | Next |
 | A4 | URL mirrors the store (write after paint; push on file switch) plus the link/history setting | Planned |
 
 ## Track B — Unified renderer (replaces markdown-it, ~940 lines in `lib/markdown/index.ts`)

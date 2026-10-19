@@ -13,7 +13,7 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
-import { useState, type Dispatch, type SetStateAction } from "react";
+import { memo, useState, type Dispatch, type SetStateAction } from "react";
 
 import { TreeItems } from "@/components/DocumentTree";
 import { EmptyState } from "@/components/EmptyState";
@@ -25,7 +25,8 @@ import { SourceColumnToolbar } from "@/features/explorer/SourceColumnToolbar";
 import { TreeContextMenu } from "@/features/explorer/TreeContextMenu";
 import { useExplorer } from "@/features/explorer/useExplorer";
 import type { ExplorerActions } from "@/features/explorer/useExplorerActions";
-import type { DocumentSummary, ReadResult } from "@/lib/api";
+import { selectedReaderPath, useReaderSelection } from "@/features/reader/readerSelectionStore";
+import type { DocumentSummary } from "@/lib/api";
 import {
   compactCount,
   type ScanStatus,
@@ -46,8 +47,10 @@ const VIEW_MODES: { mode: SourceColumnMode; label: string; Icon: typeof ListTree
   { mode: "facets", label: "Facets", Icon: SlidersHorizontal },
 ];
 
-export function AppShellSourceColumn({
-  activeDocument,
+// Memoized: a file switch changes none of these props (selection is read from
+// the store), so clicking a tree row no longer re-renders the whole column.
+export const AppShellSourceColumn = memo(function AppShellSourceColumn({
+  activeSource,
   closedTreeKeys,
   collapseAllFolders,
   documentsByPath,
@@ -64,7 +67,6 @@ export function AppShellSourceColumn({
   readerLayoutFocused,
   scanRoot,
   scanStatus,
-  selectedPath,
   selectedSourceFilters,
   selectedSourceSet,
   setSelectedSourceFilters,
@@ -82,7 +84,7 @@ export function AppShellSourceColumn({
   vaultId,
   visibleSources,
 }: {
-  activeDocument: ReadResult | null;
+  activeSource?: string;
   closedTreeKeys: Record<string, boolean>;
   collapseAllFolders: () => void;
   documentsByPath: Record<string, DocumentSummary>;
@@ -99,7 +101,6 @@ export function AppShellSourceColumn({
   readerLayoutFocused: boolean;
   scanRoot?: string;
   scanStatus: ScanStatus;
-  selectedPath?: string;
   selectedSourceFilters: string[];
   selectedSourceSet: Set<string>;
   setSelectedSourceFilters: Dispatch<SetStateAction<string[]>>;
@@ -142,6 +143,9 @@ export function AppShellSourceColumn({
   // the Collapse/Clear button).
   const isMetadataView = sourceColumnMode === "tags" || sourceColumnMode === "facets";
   const inNotes = sidebarSection === "notes";
+  // Only the flat Tags/Facets lists highlight the selection here; in tree mode
+  // the rows subscribe themselves, so the column stays out of the switch.
+  const selectedPath = useReaderSelection((state) => (isMetadataView ? selectedReaderPath(state) ?? undefined : undefined));
 
   // Switching view also returns to the notes tree (the way back from a
   // scaffolded section placeholder).
@@ -152,8 +156,8 @@ export function AppShellSourceColumn({
 
   // Toolbar create opens an inline draft row (confirm the name first), like the
   // right-click menu, targeting the selected folder/source or the root.
-  const handleNewFile = () => explorer.beginCreate("new-file", selectedPath);
-  const handleNewFolder = () => explorer.beginCreate("new-folder", selectedPath);
+  const handleNewFile = () => explorer.beginCreate("new-file", selectedReaderPath(useReaderSelection.getState()) ?? undefined);
+  const handleNewFolder = () => explorer.beginCreate("new-folder", selectedReaderPath(useReaderSelection.getState()) ?? undefined);
   const handleQuickNote = () => {
     // Create at root and let it surface in the tree on the rescan; opening it
     // immediately would race the scan that makes the new doc known.
@@ -312,7 +316,7 @@ export function AppShellSourceColumn({
               const sourceLabel = source === "." ? "root" : source;
               const sourceDocuments = documentsBySource[source] || [];
               const isSourceClosed = closedTreeKeys[sourceKey];
-              const isActiveSource = activeDocument?.source === source;
+              const isActiveSource = activeSource === source;
               const isSourceSelected = selectedSourceSet.has(source);
               const isSourceVisible = selectedSourceFilters.length === 0 || isSourceSelected;
               if (sourceColumnMode === "sources") {
@@ -455,4 +459,4 @@ export function AppShellSourceColumn({
       {explorer.menu && <TreeContextMenu menu={explorer.menu} onAction={explorer.onMenuAction} />}
     </aside>
   );
-}
+});
