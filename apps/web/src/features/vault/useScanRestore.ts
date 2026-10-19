@@ -27,6 +27,7 @@ import {
   getVaultFingerprint,
   type DocumentSummary,
   type ReadResult,
+  type ScanResult,
   type SearchMatch,
 } from "@/lib/api";
 import type { CompactUrlState, SearchHitUrlState } from "@/lib/urlState";
@@ -141,8 +142,18 @@ export function useScanRestore(bindings: UseScanRestoreBindings): { handleScan: 
     if (!scanPath) return;
     const scanPreferAiDocs = options.preferAiDocs ?? preferAiDocs;
     beginScan(scanPath, scanPreferAiDocs);
-    setWorkspaceHydrated(false);
     setError("");
+    // Scan first, reset after: the current workspace stays on screen (dimmed by
+    // the loading overlay) and survives a failed scan, instead of going blank
+    // up front and leaving only an error behind.
+    let result: ScanResult;
+    try {
+      result = await runScan({ path: scanPath, preferAiDocs: scanPreferAiDocs });
+    } catch (scanError) {
+      failScan(scanPath, scanError instanceof Error ? scanError.message : "Scan failed");
+      return;
+    }
+    setWorkspaceHydrated(false);
     resetSearch();
     setActiveSearchHighlight(null);
     resetCompare();
@@ -153,7 +164,6 @@ export function useScanRestore(bindings: UseScanRestoreBindings): { handleScan: 
     resetReader();
     resetMarks();
     try {
-      const result = await runScan({ path: scanPath, preferAiDocs: scanPreferAiDocs });
       const restored = loadWorkspaceState(result.vault_id);
       const urlState = pendingInitialUrlStateRef.current;
       const resultDocumentsByPath = Object.fromEntries(result.documents.map((document) => [document.path, document]));
@@ -318,10 +328,10 @@ export function useScanRestore(bindings: UseScanRestoreBindings): { handleScan: 
           setIsSearching(false);
         }
       }
-    } catch (scanError) {
+    } catch (restoreError) {
+      // The scan succeeded but restoring the workspace failed part-way.
       setWorkspaceHydrated(false);
-      failScan();
-      setError(scanError instanceof Error ? scanError.message : "Scan failed");
+      failScan(scanPath, restoreError instanceof Error ? restoreError.message : "Could not restore the workspace");
     }
   };
 

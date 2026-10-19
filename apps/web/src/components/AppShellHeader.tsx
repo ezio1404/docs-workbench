@@ -122,7 +122,7 @@ export const AppShellHeader = memo(function AppShellHeader({
           Watch
         </label>
         {changedFileCount > 0 && (
-          <Button variant="secondary" onClick={onRefreshChangedFiles} title="Refresh changed files">
+          <Button variant="secondary" disabled={scanStatus === "scanning"} onClick={onRefreshChangedFiles} title="Refresh changed files">
             <RefreshCw className="h-4 w-4" />
             {changedFileCount} changed
           </Button>

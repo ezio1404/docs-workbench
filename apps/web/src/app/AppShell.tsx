@@ -6,6 +6,7 @@ import { AppShellRightAside } from "@/components/AppShellRightAside";
 import { AppShellSourceColumn } from "@/components/AppShellSourceColumn";
 import { AppShellWorkspaceMain } from "@/components/AppShellWorkspaceMain";
 import { ImageLightbox } from "@/components/ImageLightbox";
+import { WorkspaceScanErrorNotice, WorkspaceScanOverlay } from "@/components/WorkspaceScanStatus";
 import { ShortcutsSheet } from "@/features/keyboard/ShortcutsSheet";
 import { useAppShellController } from "@/features/workspace/useAppShellController";
 import type { CompactUrlState } from "@/lib/urlState";
@@ -32,10 +33,12 @@ export const AppShell = memo(function AppShell({ initialUrlState }: { initialUrl
         ) : null}
         {/* Focus/zen mode drops the top nav + page tabs for a distraction-free read. */}
         {!shell.main.readerLayoutFocused && <AppShellHeader {...shell.header} />}
-        <div className={shell.layoutClassName}>
+        <div className={`relative ${shell.layoutClassName}`}>
           <AppShellSourceColumn {...shell.sourceColumn} />
           <AppShellWorkspaceMain {...shell.main} />
           <AppShellRightAside {...shell.rightAside} />
+          <WorkspaceScanOverlay />
+          <WorkspaceScanErrorNotice onRemoveValidPath={shell.header.onRemoveValidPath} onScan={shell.header.onScan} />
         </div>
         <AIChatDrawerHost />
         <ShortcutsSheet {...shell.shortcutsSheet} />

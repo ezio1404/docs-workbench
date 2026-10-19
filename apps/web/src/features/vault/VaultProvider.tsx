@@ -35,7 +35,15 @@ type VaultState = {
   watchRefresh: boolean;
   changedFileCount: number;
   changedFilePaths: string[] | null;
+  // The folder a scan in flight is opening ("" when idle). The current
+  // workspace stays loaded and usable until that scan succeeds.
+  scanningPath: string;
+  // Last failed scan, shown as an explained, dismissible notice; the previous
+  // workspace (if any) is still the active one.
+  scanError: ScanFailure | null;
 };
+
+export type ScanFailure = { path: string; message: string };
 
 type VaultAction =
   | { type: "pathInput/changed"; value: string }
@@ -43,7 +51,8 @@ type VaultAction =
   | { type: "scan/started"; path: string; preferAiDocs: boolean }
   | { type: "scan/resultLoaded"; result: ScanResult }
   | { type: "scan/finished"; result: ScanResult }
-  | { type: "scan/failed" }
+  | { type: "scan/failed"; path: string; message: string }
+  | { type: "scanError/dismissed" }
   | { type: "validPaths/loaded"; paths: PathEntry[]; preserveOrder: boolean }
   | { type: "folder/openingChanged"; path: string }
   | { type: "file/openingChanged"; path: string }
@@ -53,7 +62,8 @@ type VaultAction =
 
 type VaultContextValue = VaultState & {
   beginScan: (path: string, preferAiDocs: boolean) => void;
-  failScan: () => void;
+  dismissScanError: () => void;
+  failScan: (path: string, message: string) => void;
   finishScan: (result: ScanResult) => void;
   loadValidPaths: (paths: PathEntry[], options?: { preserveOrder?: boolean }) => void;
   runScan: (request: ScanRunRequest) => Promise<ScanResult>;
@@ -82,6 +92,8 @@ const initialVaultState: VaultState = {
   watchRefresh: false,
   changedFileCount: 0,
   changedFilePaths: [],
+  scanningPath: "",
+  scanError: null,
 };
 
 const VaultContext = createContext<VaultContextValue | null>(null);
@@ -112,9 +124,10 @@ function vaultReducer(state: VaultState, action: VaultAction): VaultState {
         pathInput: action.path,
         preferAiDocs: action.preferAiDocs,
         scanStatus: "scanning",
-        vaultId: "",
-        changedFileCount: 0,
-        changedFilePaths: [],
+        // vaultId and the change counters are kept: the current workspace stays
+        // readable while the new one scans (it used to go blank immediately).
+        scanningPath: action.path,
+        scanError: null,
       };
     case "scan/resultLoaded":
       return {
@@ -128,9 +141,14 @@ function vaultReducer(state: VaultState, action: VaultAction): VaultState {
         scanResult: action.result,
         vaultId: action.result.vault_id,
         scanStatus: action.result.documents.length ? "loaded" : "empty",
+        changedFileCount: 0,
+        changedFilePaths: [],
+        scanningPath: "",
       };
     case "scan/failed":
-      return { ...state, scanStatus: "error" };
+      return { ...state, scanStatus: "error", scanningPath: "", scanError: { path: action.path, message: action.message } };
+    case "scanError/dismissed":
+      return state.scanError ? { ...state, scanError: null } : state;
     case "validPaths/loaded":
       return {
         ...state,
@@ -197,7 +215,8 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     () => ({
       ...state,
       beginScan: (path, preferAiDocs) => dispatch({ type: "scan/started", path, preferAiDocs }),
-      failScan: () => dispatch({ type: "scan/failed" }),
+      dismissScanError: () => dispatch({ type: "scanError/dismissed" }),
+      failScan: (path, message) => dispatch({ type: "scan/failed", path, message }),
       finishScan: (result) => dispatch({ type: "scan/finished", result }),
       loadValidPaths: (paths, options = {}) =>
         dispatch({ type: "validPaths/loaded", paths, preserveOrder: Boolean(options.preserveOrder) }),

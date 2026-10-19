@@ -1,8 +1,10 @@
-import { Check, ChevronDown, FolderOpen, Library, RefreshCw, Sparkles, X } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, FolderOpen, Library, RefreshCw, Sparkles, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { folderLabel } from "@/components/WorkspaceScanStatus";
+import { useVault } from "@/features/vault/VaultProvider";
 import type { PathEntry } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -33,6 +35,10 @@ export function WorkspaceSwitcher({
   addWorkspaceSlot?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  // While a workspace opens, the switcher shows which one and is locked: a
+  // second switch mid-scan would race the first.
+  const { scanError, scanningPath } = useVault();
+  const scanning = Boolean(scanningPath);
 
   const activeEntry = validPaths.find((entry) => entry.vault_root === scanRoot);
   const triggerLabel = activeEntry ? workspaceLabel(activeEntry) : validPaths.length > 0 ? "Select workspace" : "No workspace";
@@ -41,16 +47,24 @@ export function WorkspaceSwitcher({
     ((activeEntry.prefer_ai_docs ?? true) || activeEntry.vault_root.replaceAll("\\", "/").endsWith("/ai_docs"));
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open && !scanning} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
           variant="secondary"
-          className={cn("w-72 justify-start", triggerIsAiDocs && "text-primary")}
-          title="Switch workspace"
-          aria-label="Switch workspace"
+          className={cn("w-72 justify-start", triggerIsAiDocs && !scanning && "text-primary")}
+          disabled={scanning}
+          title={scanning ? `Opening ${folderLabel(scanningPath)}… wait for it to finish` : "Switch workspace"}
+          aria-label={scanning ? `Opening workspace ${folderLabel(scanningPath)}` : "Switch workspace"}
+          aria-busy={scanning}
         >
-          {triggerIsAiDocs ? <Sparkles className="h-4 w-4 shrink-0" /> : <Library className="h-4 w-4 shrink-0" />}
-          <span className="flex-1 truncate text-left">{triggerLabel}</span>
+          {scanning ? (
+            <RefreshCw className="h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none" />
+          ) : triggerIsAiDocs ? (
+            <Sparkles className="h-4 w-4 shrink-0" />
+          ) : (
+            <Library className="h-4 w-4 shrink-0" />
+          )}
+          <span className="flex-1 truncate text-left">{scanning ? `Opening ${folderLabel(scanningPath)}…` : triggerLabel}</span>
           <ChevronDown className="h-4 w-4 shrink-0 opacity-60" />
         </Button>
       </PopoverTrigger>
@@ -83,6 +97,11 @@ export function WorkspaceSwitcher({
                 >
                   <Check className={cn("h-4 w-4 shrink-0", active ? "text-primary" : "opacity-0")} />
                   <span className="min-w-0 flex-1 truncate font-medium">{label}</span>
+                  {scanError?.path === entry.path && (
+                    <span title={`Last open failed: ${scanError.message}`}>
+                      <AlertTriangle aria-label="Last open failed" className="h-3.5 w-3.5 shrink-0 text-red-600" />
+                    </span>
+                  )}
                 </button>
                 <button
                   aria-label={`${entryPrefersAiDocs ? "Disable" : "Enable"} ai_docs preference for ${label}`}
