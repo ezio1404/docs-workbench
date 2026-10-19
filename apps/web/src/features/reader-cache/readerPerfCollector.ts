@@ -207,23 +207,45 @@ export function summarizeReaderPerf(events: ReaderPerfEvent[]): ReaderPerfSummar
   };
 }
 
+// In-memory copy, loaded once and flushed to localStorage off the click path.
+// Before, every event parsed and re-stringified up to 1000 events synchronously.
+// ponytail: last-writer-wins across browser tabs (each keeps its own buffer); merge on flush if multi-tab metrics matter.
+const FLUSH_DELAY_MS = 1000;
+let memoryStore: ReaderPerfStore | null = null;
+let flushTimer: number | undefined;
+
+function currentStore() {
+  return (memoryStore ??= readStore());
+}
+
+function flushStore() {
+  window.clearTimeout(flushTimer);
+  flushTimer = undefined;
+  if (memoryStore) writeStore(memoryStore);
+}
+
 export function installReaderPerfCollector() {
   if (typeof window === "undefined" || window.__docsWorkbenchReaderPerfInstalled) return;
   window.__docsWorkbenchReaderPerfInstalled = true;
 
   const inspector: ReaderPerfInspector = {
-    clear: () => writeStore(emptyStore()),
-    exportJson: () => JSON.stringify(readStore(), null, 2),
-    snapshot: () => readStore().events,
-    summary: () => summarizeReaderPerf(readStore().events),
+    clear: () => {
+      memoryStore = emptyStore();
+      flushStore();
+    },
+    exportJson: () => JSON.stringify(currentStore(), null, 2),
+    snapshot: () => [...currentStore().events],
+    summary: () => summarizeReaderPerf(currentStore().events),
   };
 
   window.docsWorkbenchReaderPerf = inspector;
   window.addEventListener("reader-perf", (event) => {
     const detail = (event as CustomEvent<unknown>).detail;
     if (!isReaderPerfEvent(detail)) return;
-    const store = readStore();
-    store.events.push(detail);
-    writeStore(store);
+    const { events } = currentStore();
+    events.push(detail);
+    if (events.length > MAX_EVENTS) events.splice(0, events.length - MAX_EVENTS);
+    flushTimer ??= window.setTimeout(flushStore, FLUSH_DELAY_MS);
   });
+  window.addEventListener("pagehide", flushStore);
 }

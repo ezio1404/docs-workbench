@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { FolderOpen, FolderPlus, Presentation, RefreshCw } from "lucide-react";
+import { memo } from "react";
 
 import { AddVaultDialog } from "@/components/AddVaultDialog";
 import { AIChatTrigger } from "@/components/AIChatProvider";
@@ -11,7 +12,10 @@ import { WorkspaceSwitcher } from "@/components/WorkspaceSwitcher";
 import type { PathEntry } from "@/lib/api";
 import type { ScanStatus, WorkspacePage } from "@/lib/workbench";
 
-export function AppShellHeader({
+// Memoized: none of its props change on a file switch, and its children
+// (WorkspaceSwitcher, ThemePicker, SettingsDialog) were most of the per-click
+// render cost in dev.
+export const AppShellHeader = memo(function AppShellHeader({
   activePage,
   changedFileCount,
   headerFolderTarget,
@@ -143,4 +147,4 @@ export function AppShellHeader({
       </div>
     </header>
   );
-}
+});

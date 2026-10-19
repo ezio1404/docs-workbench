@@ -1,12 +1,14 @@
 import { ArrowLeftToLine, ArrowRightToLine, ChevronLeft, ChevronRight, X, XCircle } from "lucide-react";
-import { useEffect, useState, type RefObject } from "react";
+import { memo, useEffect, useState, type RefObject } from "react";
 
 import type { DocumentSummary } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 type TabMenuState = { x: number; y: number; path: string; index: number };
 
-export function ReaderTabs({
+// Memoized: the shell re-renders several times per file switch (pending,
+// loaded, heading), but the tab strip only changes when tabs or the active tab do.
+export const ReaderTabs = memo(function ReaderTabs({
   activePath,
   focusMode = false,
   onClose,
@@ -235,4 +237,4 @@ export function ReaderTabs({
       )}
     </section>
   );
-}
+});

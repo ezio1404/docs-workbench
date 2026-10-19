@@ -36,8 +36,9 @@ import { useScannedVaultDerivations } from "@/features/workspace/useScannedVault
 import { useSourceColumnPrefs } from "@/features/workspace/useSourceColumnPrefs";
 import { useWorkspaceRouting } from "@/features/workspace/useWorkspaceRouting";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
+import { useStableHandlers } from "@/features/workspace/useStableHandlers";
 import type { CompactUrlState } from "@/lib/urlState";
-import type { Annotation, Bookmark, CompareMode, DocumentSummary, SearchMatch } from "@/lib/api";
+import type { Annotation, Bookmark, CompareMode, DocumentSummary, PathEntry, SearchMatch } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { isViewOnlyDocument, type AIContextMode, type WorkspacePage } from "@/lib/workbench";
 import { selectReaderIntent, syncReaderActivePath } from "@/features/reader/readerSelectionStore";
@@ -400,8 +401,11 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
 
   // VS Code-style pinned tabs: pinned docs cluster left and skip bulk close.
   const pinnedSet = new Set(pinnedDocs);
-  const partByPin = (p: boolean) => openDocumentTabs.filter((t) => pinnedSet.has(t.path) === p);
-  const orderedReaderTabs = [...partByPin(true), ...partByPin(false)];
+  // Memoized so the memo ReaderTabs skips commits where the tabs did not change.
+  const orderedReaderTabs = useMemo(() => {
+    const pinned = new Set(pinnedDocs);
+    return [...openDocumentTabs.filter((t) => pinned.has(t.path)), ...openDocumentTabs.filter((t) => !pinned.has(t.path))];
+  }, [openDocumentTabs, pinnedDocs]);
 
   // Bulk-close reader (+ paired editor) tabs behind one combined dirty prompt.
   const closeReaderTabSet = (targets: DocumentSummary[]) => {
@@ -421,6 +425,15 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
       ),
     );
   };
+
+  const readerTabHandlers = useStableHandlers({
+    onCloseAll: handleCloseAllReaderTabs,
+    onCloseTab: handleCloseReaderTab,
+    onCloseTabsToRight: (path: string) => closeReaderTabsRelative(path, "right"),
+    onCloseTabsToLeft: (path: string) => closeReaderTabsRelative(path, "left"),
+    onCloseOtherTabs: (path: string) => closeReaderTabsRelative(path, "others"),
+    onPrefetchTab: (path: string) => prefetchDocument(path, "intent", "reader-tab-intent"),
+  });
 
   const collapseAllFolders = useCallback(() => collapseFolders(treeFolderKeys), [collapseFolders, treeFolderKeys]);
   const handleReorderSource = useCallback((drag: string, drop: string) => reorderSource(sources, drag, drop), [reorderSource, sources]);
@@ -469,6 +482,15 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
   });
 
   const headerFolderTarget = (scanResult?.root || pathInput).trim();
+  // The vault handlers are plain closures (handleScan defaults to pathInput);
+  // stable wrappers keep the memo header from re-rendering on every switch.
+  const headerHandlers = useStableHandlers({
+    onOpenFolder: (path: string) => void handleOpenFolder(path),
+    onPickFolder: () => void handlePickFolder(),
+    onRefreshChangedFiles: handleRefreshChangedFiles,
+    onRemoveValidPath: (entry: PathEntry) => void handleRemoveValidPath(entry),
+    onScan: (path?: string, options?: { preserveSavedPathOrder?: boolean; preferAiDocs?: boolean }) => void handleScan(path, options),
+  });
   const readerLayoutFocused = activePage === "reader" && readerFocusMode;
   const { shortcutsSheet } = useAppShortcuts({
     activatePage: activateWorkspacePage,
@@ -578,12 +600,8 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
       changedFileCount,
       headerFolderTarget,
       onActivatePage: activateWorkspacePage,
-      onOpenFolder: (path: string) => void handleOpenFolder(path),
-      onPickFolder: () => void handlePickFolder(),
+      ...headerHandlers,
       onPrefetchPage: preloadWorkspacePage,
-      onRefreshChangedFiles: handleRefreshChangedFiles,
-      onRemoveValidPath: handleRemoveValidPath,
-      onScan: (path?: string, options?: { preserveSavedPathOrder?: boolean; preferAiDocs?: boolean }) => void handleScan(path, options),
       openingFolderPath,
       pathInput,
       pickingFolder,
@@ -652,18 +670,13 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
           validPaths,
         },
         focusMode: readerLayoutFocused,
-        onCloseAll: handleCloseAllReaderTabs,
-        onCloseTab: handleCloseReaderTab,
-        onCloseTabsToRight: (path: string) => closeReaderTabsRelative(path, "right"),
-        onCloseTabsToLeft: (path: string) => closeReaderTabsRelative(path, "left"),
-        onCloseOtherTabs: (path: string) => closeReaderTabsRelative(path, "others"),
+        ...readerTabHandlers,
         onOpenTab: openReaderTabWithIntent,
         onOpenTabAtHeading: (path: string, headingSlug: string | null) => {
           pendingUrlHeadingRef.current = headingSlug ? { slug: headingSlug, path } : null;
           openReaderTabWithIntent(path);
         },
         onPinTab: openReaderTabPinned,
-        onPrefetchTab: (path: string) => prefetchDocument(path, "intent", "reader-tab-intent"),
         previewPath: previewTabPath ?? undefined,
         onToggleFocusMode: () => {
           setReaderFocusMode(!readerLayoutFocused);
