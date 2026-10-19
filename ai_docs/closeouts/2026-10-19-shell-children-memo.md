@@ -57,3 +57,27 @@ win without moving tabs and the active document into a store.
   while switching).
 - Dev-only `console.debug` in `emitReaderPerf` is ~9 ms/click in dev; left in place.
 - Prod not re-measured.
+
+## Feel test (added 2026-10-19, after commit 228816d)
+
+Script: scratch `feel-test.cjs`. It measures click → the doc's first heading
+text visible, settle (300 ms without DOM changes), blank frames, layout shift
+and the worst frame gap. It uses 8 `ai_docs` docs (0.3–61 KB), cold then warm
+passes, then tab switches. Baseline = `393d505` (start of today), with runs
+interleaved because the machine was loaded (load ≈ 16 on 16 cores, an unrelated
+pytest was running). Absolute numbers are inflated; compare within a row.
+
+| Build / mode | Pass | Baseline `393d505` (median, 2 runs) | Now (median, 2–3 runs) |
+|---|---|---|---|
+| Dev, Editor (daily default) | first open | 1165–1281 ms | 575–804 ms |
+| | cached re-open | ~555 ms | 345–484 ms |
+| | tab switch | 579–733 ms | 285–319 ms |
+| Prod, Preview | first open | 137–223 ms | 109–114 ms |
+| | cached re-open | 73–82 ms | 65–68 ms |
+| | tab switch | 85–99 ms | 77–105 ms (no clear change) |
+
+- No blank frames in any run; layout shift 0.00–0.07 per click (under the
+  0.1 "good" line).
+- In both builds the click is still **one long frozen frame** (worst gap ≈ time
+  to ready). Content appears in one step: no flash, but a felt pause in dev
+  (~0.3 s) and a slight one in prod (~65–110 ms; ZenNotes measured ~15 ms).
