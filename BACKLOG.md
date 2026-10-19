@@ -58,3 +58,9 @@ Plan: `ai_docs/_ONGOING/zennotes-polish/MASTER-PLAN.md` (one big plan, 1 topic =
 - [ ] Add release automation.
 - [ ] Add observability dashboards.
 - [ ] Add security scanning gates appropriate to the stack.
+- [ ] Excalidraw support (owner, 2026-10-19). Today the Board is tldraw 5.2.2
+  and `.excalidraw` files are only listed as "view-only later" in
+  `ai_docs/discussions/document-type-support/readonly-document-type-filter.md`.
+  Options: (a) render `.excalidraw` files read-only in the reader; (b) Excalidraw
+  as an alternative Board engine; (c) an Excalidraw MCP server for agent-drawn
+  diagrams. Decide after the 2026-10-19 Board evaluation.
