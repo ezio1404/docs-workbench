@@ -60,3 +60,15 @@ Root causes:
   test sessions (`/tmp/tmp*/project`, `/tmp/claude-1000/.../scratchpad/...`).
   They now fail with an explained notice; removing them is the owner's call.
 - A scan cannot be cancelled mid-flight (no abort on `/api/scan`).
+
+## Follow-up (owner): error centered, focus-taking
+
+- `WorkspaceScanErrorNotice` is now an `alertdialog` centered over the same
+  dimmed backdrop as the loading state. Focus moves to Retry. Escape, a
+  backdrop click or Dismiss closes it, and focus returns to the workspace
+  switcher (`data-workspace-switcher-trigger`), because the dropdown item that
+  started the scan no longer exists.
+- Verified: dialog centered in the workspace area (800, 457 in a 1600×857
+  viewport); Retry focused on open; focus back on "Switch workspace" after
+  Escape and after "Remove from list"; the test entry was removed from the
+  registry. Screenshot: `playwright/workspace-switch-error-centered.png`.

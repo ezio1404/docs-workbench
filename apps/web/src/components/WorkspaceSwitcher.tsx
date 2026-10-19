@@ -56,6 +56,7 @@ export function WorkspaceSwitcher({
           title={scanning ? `Opening ${folderLabel(scanningPath)}… wait for it to finish` : "Switch workspace"}
           aria-label={scanning ? `Opening workspace ${folderLabel(scanningPath)}` : "Switch workspace"}
           aria-busy={scanning}
+          data-workspace-switcher-trigger
         >
           {scanning ? (
             <RefreshCw className="h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none" />
