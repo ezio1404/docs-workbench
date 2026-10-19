@@ -15,7 +15,6 @@ import { compactCount } from "@/lib/workbench";
 import { cn } from "@/lib/utils";
 
 export type ReaderSidePanelProps = {
-  activeHeading: Heading | null;
   annotationError: string;
   annotationsPanelProps: ComponentProps<typeof AnnotationsPanelComponent>;
   bookmarkError: string;
@@ -63,7 +62,6 @@ const ConnectionsPanel = lazy(() =>
 );
 
 export function ReaderSidePanel({
-  activeHeading,
   annotationError,
   annotationsPanelProps,
   bookmarkError,
@@ -136,7 +134,7 @@ export function ReaderSidePanel({
             );
           })}
         </div>
-        <ReaderSectionSummary activeHeading={activeHeading} document={outlineProps.document} />
+        <ReaderSectionSummary document={outlineProps.document} />
       </div>
       {readerRightPanelTab === "outline" ? (
         <Outline {...outlineProps} />

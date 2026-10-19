@@ -17,23 +17,38 @@ export function ReaderRoute() {
     const pending = takePendingOpen();
     if (pending) onOpenTab(pending);
   }, [readyForPendingOpen, onOpenTab]);
-  useReaderUrlOwnership({
-    activeSearchHighlight: ctx?.reader.pageProps.activeSearchHighlight ?? null,
-    activePath: ctx?.reader.activePath,
-    enabled: Boolean(ctx?.urlSyncReady),
-  });
   if (!ctx) return null; // transitioning out of the workspace shell
   const { reader, readerScrollRef, handleReaderScroll, readerMainCapped } = ctx;
-  return reader.showFirstRun ? (
-    <FirstRunState {...reader.firstRunProps} />
-  ) : (
-    <ReaderPage
-      {...reader.pageProps}
-      scrollRef={readerScrollRef}
-      onScroll={handleReaderScroll}
-      capped={readerMainCapped}
-      focusMode={reader.focusMode}
-      onToggleFocusMode={reader.onToggleFocusMode}
+  const urlSync = (
+    <ReaderUrlSync
+      activeSearchHighlight={reader.pageProps.activeSearchHighlight ?? null}
+      activePath={reader.activePath}
+      enabled={Boolean(ctx.urlSyncReady)}
     />
   );
+  return reader.showFirstRun ? (
+    <>
+      {urlSync}
+      <FirstRunState {...reader.firstRunProps} />
+    </>
+  ) : (
+    <>
+      {urlSync}
+      <ReaderPage
+        {...reader.pageProps}
+        scrollRef={readerScrollRef}
+        onScroll={handleReaderScroll}
+        capped={readerMainCapped}
+        focusMode={reader.focusMode}
+        onToggleFocusMode={reader.onToggleFocusMode}
+      />
+    </>
+  );
+}
+
+// Renders nothing: the URL sync subscribes to the active heading, and doing that
+// in ReaderRoute re-rendered the whole ReaderPage on every heading change.
+function ReaderUrlSync(props: Parameters<typeof useReaderUrlOwnership>[0]) {
+  useReaderUrlOwnership(props);
+  return null;
 }

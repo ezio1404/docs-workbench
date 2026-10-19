@@ -1,19 +1,20 @@
+import { useReaderHeading } from "@/features/reader/readerHeadingStore";
 import type { Heading, ReadResult, SearchMatch } from "@/lib/api";
 import { headingKey } from "@/lib/markdown/shared";
 import { isViewOnlyDocument, rendererLabel } from "@/lib/workbench";
 import { cn } from "@/lib/utils";
 
 export function Outline({
-  activeHeadingKey,
   document,
   searchResults,
   onHeadingSelect,
 }: {
-  activeHeadingKey: string | null;
   document: ReadResult | null;
   searchResults: SearchMatch[];
   onHeadingSelect: (heading: Heading) => void;
 }) {
+  // Subscribed here, not passed down: a heading change re-renders the outline only.
+  const activeHeadingKey = useReaderHeading((state) => state.key);
   if (!document) {
     return <p className="text-sm text-muted-foreground">No file selected.</p>;
   }

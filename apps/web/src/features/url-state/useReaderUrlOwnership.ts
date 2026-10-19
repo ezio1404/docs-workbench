@@ -1,9 +1,10 @@
-import { useNavigate, useSearch as useRouterSearch } from "@tanstack/react-router";
+import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo } from "react";
 
 import type { ReaderSearchHighlight } from "@/components/ReaderWorkspace";
 import { useMarks } from "@/features/marks/MarksProvider";
 import { useReader } from "@/features/reader/ReaderProvider";
+import { useReaderHeading } from "@/features/reader/readerHeadingStore";
 import { compactSearchMatchKind } from "@/features/search/searchHelpers";
 import {
   buildReaderSearch,
@@ -22,11 +23,14 @@ export function useReaderUrlOwnership({
   activePath?: string;
   enabled: boolean;
 }) {
-  const currentSearch = useRouterSearch({ from: "/reader" }) as CompactRouteSearch;
+  // Read the URL at write time instead of subscribing: a subscription re-rendered
+  // ReaderRoute (and the whole ReaderPage) on every ?d= / &h= write it made.
+  const router = useRouter();
   const navigate = useNavigate({ from: "/reader" });
   const canWriteUrl = useRouteUrlWriteGuard("/reader");
   const { activeAnnotationId, activeBookmarkId } = useMarks();
-  const { activeDocument, activeHeadingKey, readerRightPanelTab } = useReader();
+  const { activeDocument, readerRightPanelTab } = useReader();
+  const activeHeadingKey = useReaderHeading((state) => state.key);
 
   const nextSearch = useMemo(() => {
     const urlPath = activePath || activeDocument?.path;
@@ -61,7 +65,8 @@ export function useReaderUrlOwnership({
   ]);
 
   useEffect(() => {
+    const currentSearch = router.state.location.search as CompactRouteSearch;
     if (!enabled || !canWriteUrl || compactRouteSearchEqual(currentSearch, nextSearch)) return;
     void navigate({ search: nextSearch, replace: true });
-  }, [canWriteUrl, currentSearch, enabled, navigate, nextSearch]);
+  }, [canWriteUrl, enabled, navigate, nextSearch, router]);
 }

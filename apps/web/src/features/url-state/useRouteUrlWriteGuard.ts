@@ -6,6 +6,5 @@ import { useLocation } from "@tanstack/react-router";
 // /reader) would let the stale route rewrite the URL back to itself and cancel
 // the navigation. Only allow the rewrite while this route owns the committed URL.
 export function useRouteUrlWriteGuard(route: string): boolean {
-  const { pathname } = useLocation();
-  return pathname === route;
+  return useLocation({ select: (location) => location.pathname === route });
 }

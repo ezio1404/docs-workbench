@@ -137,7 +137,10 @@ export function useReaderLifecycle(bindings: UseReaderLifecycleBindings): Reader
       const applyOpenedDocument = (document: ReadResult, reason: string) => {
         openDocumentInReader(document, { pinned });
         recordDocumentPaint(document, reason);
-        window.requestAnimationFrame(() => updateAuxiliaryReaderState(document));
+        // Same batch as the document, not a rAF later: the open already
+        // re-renders the shell, and a separate commit re-rendered the whole
+        // reader area a second time for a few auxiliary fields.
+        updateAuxiliaryReaderState(document);
       };
 
       setError("");

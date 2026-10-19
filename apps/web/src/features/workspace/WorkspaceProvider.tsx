@@ -73,6 +73,12 @@ function createInitialWorkspaceState({
   };
 }
 
+function sameSubject(a: CurrentSubject | null, b: CurrentSubject | null) {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return (Object.keys(a) as (keyof CurrentSubject)[]).every((key) => a[key] === b[key]) && Object.keys(a).length === Object.keys(b).length;
+}
+
 function workspaceReducer(state: WorkspaceState, action: WorkspaceAction): WorkspaceState {
   switch (action.type) {
     case "page/activated":
@@ -98,7 +104,9 @@ function workspaceReducer(state: WorkspaceState, action: WorkspaceAction): Works
       };
     case "subject/changed": {
       const currentSubject = resolveUpdater(state.currentSubject, action.value);
-      return Object.is(currentSubject, state.currentSubject) ? state : { ...state, currentSubject };
+      // Value-equal, not identity: openers rebuild the same subject object, and
+      // each new identity re-rendered the whole shell for nothing.
+      return sameSubject(currentSubject, state.currentSubject) ? state : { ...state, currentSubject };
     }
     case "aiContextMode/changed":
       return action.value === state.aiContextMode ? state : { ...state, aiContextMode: action.value };

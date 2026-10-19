@@ -138,7 +138,6 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
   const { activateWorkspacePage, preloadWorkspacePage } = useWorkspaceRouting();
   const {
     activeDocument,
-    activeHeadingKey,
     closedTreeKeys,
     collapseFolders,
     openDocumentTabs,
@@ -272,7 +271,7 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
     [openReaderTabWithIntent],
   );
 
-  const { activeHeading, aiIncludedPaths, aiReady, aiWorkspace } = useAiWorkspaceBinding();
+  const { aiIncludedPaths, aiReady, aiWorkspace } = useAiWorkspaceBinding();
   const { scheduleSave: scheduleWorkspaceSave, setHydrated: setWorkspaceHydrated } = useWorkspaceSnapshot();
   const [urlSyncReady, setUrlSyncReady] = useState(false);
 
@@ -785,7 +784,6 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
       readerLayoutFocused,
       readerRightPanelOpen,
       readerSidePanelProps: {
-        activeHeading: activeHeading || null,
         annotationError,
         annotationsPanelProps: {
           activeAnnotationId,
@@ -843,7 +841,6 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
           onTogglePin: togglePinnedDoc,
         },
         outlineProps: {
-          activeHeadingKey,
           document: activeDocument,
           searchResults,
           onHeadingSelect: scrollToHeading,

@@ -1,6 +1,7 @@
 import {
   createContext,
   useContext,
+  useEffect,
   useMemo,
   useReducer,
   useRef,
@@ -8,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { setReaderHeadingKey } from "@/features/reader/readerHeadingStore";
 import type { DocumentSummary, ReadResult } from "@/lib/api";
 import type { ReaderUrlPanel } from "@/lib/urlState";
 
@@ -22,7 +24,6 @@ type ReaderState = {
   pinnedDocs: string[];
   readerFocusMode: boolean;
   closedTreeKeys: Record<string, boolean>;
-  activeHeadingKey: string | null;
   readerRightPanelTab: ReaderUrlPanel;
 };
 
@@ -38,7 +39,6 @@ type ReaderAction =
   | { type: "focusMode/changed"; value: boolean }
   | { type: "tree/toggled"; key: string }
   | { type: "tree/collapsed"; keys: string[] }
-  | { type: "heading/active"; key: string | null | ((previous: string | null) => string | null) }
   | { type: "panel/changed"; panel: ReaderUrlPanel }
   | { type: "reader/reset" };
 
@@ -112,7 +112,6 @@ function createInitialReaderState(panel: ReaderUrlPanel): ReaderState {
     pinnedDocs: [],
     readerFocusMode: false,
     closedTreeKeys: {},
-    activeHeadingKey: null,
     readerRightPanelTab: panel,
   };
 }
@@ -156,7 +155,7 @@ function readerReducer(state: ReaderState, action: ReaderAction): ReaderState {
     case "tab/pinned":
       return state.previewTabPath === action.path ? { ...state, previewTabPath: null } : state;
     case "document/cleared":
-      return { ...state, activeDocument: null, activeHeadingKey: null };
+      return { ...state, activeDocument: null };
     case "tabs/restored":
       return {
         ...state,
@@ -181,7 +180,6 @@ function readerReducer(state: ReaderState, action: ReaderAction): ReaderState {
       return {
         ...state,
         activeDocument: null,
-        activeHeadingKey: null,
         openDocumentTabs,
         previewTabPath,
         readerFocusMode: openDocumentTabs.length > 0 ? state.readerFocusMode : false,
@@ -191,7 +189,6 @@ function readerReducer(state: ReaderState, action: ReaderAction): ReaderState {
       return {
         ...state,
         activeDocument: null,
-        activeHeadingKey: null,
         openDocumentTabs: [],
         previewTabPath: null,
         readerFocusMode: false,
@@ -211,10 +208,6 @@ function readerReducer(state: ReaderState, action: ReaderAction): ReaderState {
       return { ...state, closedTreeKeys: { ...state.closedTreeKeys, [action.key]: !state.closedTreeKeys[action.key] } };
     case "tree/collapsed":
       return { ...state, closedTreeKeys: Object.fromEntries(action.keys.map((key) => [key, true])) };
-    case "heading/active": {
-      const nextKey = typeof action.key === "function" ? action.key(state.activeHeadingKey) : action.key;
-      return state.activeHeadingKey === nextKey ? state : { ...state, activeHeadingKey: nextKey };
-    }
     case "panel/changed":
       return { ...state, readerRightPanelTab: action.panel };
     case "reader/reset":
@@ -240,7 +233,7 @@ export function ReaderProvider({
   // Actions close over dispatch/refs only, so their identities never change.
   // Keeping them out of the [state] memo lets consumers (and memoized children
   // like the document tree) stay referentially stable across state churn such
-  // as the scroll spy's per-section activeHeadingKey updates.
+  // as tab and document changes.
   const actions = useMemo<Omit<ReaderContextValue, keyof ReaderState>>(
     () => ({
       clearActiveDocument: () => dispatch({ type: "document/cleared" }),
@@ -274,7 +267,7 @@ export function ReaderProvider({
           panel: nextState.panel,
         });
       },
-      setActiveHeadingKey: (key) => dispatch({ type: "heading/active", key }),
+      setActiveHeadingKey: setReaderHeadingKey,
       setReaderFocusMode: (value) => dispatch({ type: "focusMode/changed", value }),
       setReaderRightPanelTab: (panel) => dispatch({ type: "panel/changed", panel }),
       toggleFolder: (key) => dispatch({ type: "tree/toggled", key }),
@@ -282,6 +275,11 @@ export function ReaderProvider({
     }),
     [],
   );
+
+  // The heading lives in readerHeadingStore; clear it with the document.
+  useEffect(() => {
+    if (!state.activeDocument) setReaderHeadingKey(null);
+  }, [state.activeDocument]);
 
   const value = useMemo<ReaderContextValue>(() => ({ ...state, ...actions }), [state, actions]);
 

@@ -3,10 +3,12 @@ import { useEffect, useMemo } from "react";
 import type { AIChatWorkspace } from "@/features/ai/aiChatTypes";
 import { useCompare } from "@/features/compare/CompareProvider";
 import { useReader } from "@/features/reader/ReaderProvider";
+import { findActiveHeading, useReaderHeading } from "@/features/reader/readerHeadingStore";
 import { useVault } from "@/features/vault/VaultProvider";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
 import { folderPath, isTextContextDocument } from "@/lib/workbench";
-import { headingKey } from "@/lib/markdown/shared";
+
+const HEADING_SUBJECT_SYNC_MS = 400;
 
 function uniquePaths(paths: string[], limit = 24) {
   const seen = new Set<string>();
@@ -25,10 +27,7 @@ export function useAiWorkspaceBinding() {
     compareResult,
     compareTargetName,
   } = useCompare();
-  const {
-    activeDocument,
-    activeHeadingKey,
-  } = useReader();
+  const { activeDocument } = useReader();
   const { vaultId } = useVault();
   const {
     aiContextMode,
@@ -39,7 +38,6 @@ export function useAiWorkspaceBinding() {
     setCurrentSubject,
   } = useWorkspace();
 
-  const activeHeading = activeDocument?.headings.find((heading) => headingKey(heading) === activeHeadingKey);
   const aiMode = aiContextMode;
   const aiBaseIncludedPaths = useMemo(
     () =>
@@ -72,7 +70,10 @@ export function useAiWorkspaceBinding() {
       ready: aiReady,
       contextFolder: aiContextFolder,
       contextLabel: aiContextLabel,
-      currentSection: aiMode === "reader" ? activeHeading?.title || null : null,
+      // The subject carries the settled heading (synced below), so the shell
+      // does not subscribe to every heading change.
+      currentSection:
+        aiMode === "reader" && currentSubject?.path === activeDocument?.path ? currentSubject?.headingTitle || null : null,
       selectedText:
         currentSubject?.selectedText && currentSubject.path && aiBaseIncludedPaths.includes(currentSubject.path)
           ? currentSubject.selectedText
@@ -92,7 +93,7 @@ export function useAiWorkspaceBinding() {
     }),
     [
       activeDocument?.name,
-      activeHeading?.title,
+      activeDocument?.path,
       aiBaseIncludedPaths,
       aiContextFolder,
       aiContextLabel,
@@ -114,21 +115,38 @@ export function useAiWorkspaceBinding() {
     setAskRemovedPaths([]);
   }, [aiBaseIncludedPathKey, aiMode, setAskRemovedPaths]);
 
+  // Copy the active heading into the subject once it settles, from a store
+  // subscription rather than a render: the subject lives in WorkspaceProvider,
+  // so a write per scroll section (or 2–3 per file switch) re-rendered the shell.
   useEffect(() => {
-    if (!activeDocument || !isTextContextDocument(activeDocument) || !activeHeading) return;
-    setCurrentSubject((previous) => {
-      if (!previous || previous.path !== activeDocument.path || previous.selectedText) return previous;
-      if (previous.headingLine === activeHeading.line && previous.headingTitle === activeHeading.title) return previous;
-      return {
-        ...previous,
-        headingTitle: activeHeading.title,
-        headingLine: activeHeading.line,
-      };
-    });
-  }, [activeDocument, activeHeading, setCurrentSubject]);
+    if (!activeDocument || !isTextContextDocument(activeDocument)) return undefined;
+    let timer: number | undefined;
+    const sync = () => {
+      const activeHeading = findActiveHeading(activeDocument.headings, useReaderHeading.getState().key);
+      if (!activeHeading) return;
+      setCurrentSubject((previous) => {
+        if (!previous || previous.path !== activeDocument.path || previous.selectedText) return previous;
+        if (previous.headingLine === activeHeading.line && previous.headingTitle === activeHeading.title) return previous;
+        return {
+          ...previous,
+          headingTitle: activeHeading.title,
+          headingLine: activeHeading.line,
+        };
+      });
+    };
+    const schedule = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(sync, HEADING_SUBJECT_SYNC_MS);
+    };
+    schedule();
+    const unsubscribe = useReaderHeading.subscribe(schedule);
+    return () => {
+      unsubscribe();
+      window.clearTimeout(timer);
+    };
+  }, [activeDocument, setCurrentSubject]);
 
   return {
-    activeHeading,
     aiIncludedPaths,
     aiReady,
     aiWorkspace,

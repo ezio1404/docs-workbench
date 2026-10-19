@@ -7,11 +7,13 @@ import type { WorkspacePage } from "@/lib/workbench";
 import { routePreloadTargetForWorkspace, runRoutePreload, type WorkspaceRoutePreloadOptions } from "@/routes/routePreload";
 
 export function useWorkspaceRouting() {
-  const location = useLocation();
+  // Pathname only: the full location changes on every ?d= / &h= write, which
+  // re-rendered the whole shell controller on each file switch.
+  const pathname = useLocation({ select: (location) => location.pathname });
   const navigate = useNavigate();
   const router = useRouter();
   const { activePage, activatePage } = useWorkspace();
-  const routePage = workspacePageFromPath(location.pathname);
+  const routePage = workspacePageFromPath(pathname);
 
   useEffect(() => {
     if (!routePage || routePage === activePage) return;
@@ -20,14 +22,14 @@ export function useWorkspaceRouting() {
 
   const activateWorkspacePage = useCallback(
     (page: WorkspacePage) => {
-      if (workspacePageFromPath(location.pathname) === page) {
+      if (workspacePageFromPath(pathname) === page) {
         activatePage(page);
         return;
       }
       const to = workspacePathForPage(page);
       void navigate({ to });
     },
-    [activatePage, location.pathname, navigate],
+    [activatePage, pathname, navigate],
   );
 
   const preloadWorkspacePage = useCallback(

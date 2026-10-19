@@ -1,13 +1,9 @@
 import { DocumentTypePill } from "@/components/DocumentTypePill";
-import type { Heading, ReadResult } from "@/lib/api";
+import { findActiveHeading, useReaderHeading } from "@/features/reader/readerHeadingStore";
+import type { ReadResult } from "@/lib/api";
 
-export function ReaderSectionSummary({
-  activeHeading,
-  document,
-}: {
-  activeHeading: Heading | null;
-  document: ReadResult | null;
-}) {
+export function ReaderSectionSummary({ document }: { document: ReadResult | null }) {
+  const activeHeading = findActiveHeading(document?.headings, useReaderHeading((state) => state.key));
   if (!document || document.headings.length === 0) return null;
 
   return (

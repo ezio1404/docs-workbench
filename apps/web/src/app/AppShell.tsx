@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, memo, Suspense } from "react";
 
 import { AIChatDrawerHost, AIChatProvider } from "@/components/AIChatProvider";
 import { AppShellHeader } from "@/components/AppShellHeader";
@@ -16,7 +16,10 @@ const CommandPalette = lazy(() =>
   })),
 );
 
-export function AppShell({ initialUrlState }: { initialUrlState: CompactUrlState }) {
+// Memoized: its only prop is stable, and the controller subscribes to the
+// contexts it needs, so parent re-renders (WorkspaceChrome on reader/vault
+// changes) no longer re-render the whole shell on top of its own updates.
+export const AppShell = memo(function AppShell({ initialUrlState }: { initialUrlState: CompactUrlState }) {
   const shell = useAppShellController(initialUrlState);
 
   return (
@@ -40,4 +43,4 @@ export function AppShell({ initialUrlState }: { initialUrlState: CompactUrlState
       </div>
     </AIChatProvider>
   );
-}
+});

@@ -17,7 +17,9 @@ import { WorkspaceProvider } from "@/features/workspace/WorkspaceProvider";
 import { queryClient } from "@/lib/queryClient";
 import { readCompactUrlState, type CompactUrlState } from "@/lib/urlState";
 
-const RouterDevtools = import.meta.env.DEV
+// Opt-in (VITE_ROUTER_DEVTOOLS=1): mounted, the panel rebuilt ~280 DOM nodes on
+// every navigation commit, the largest per-click DOM churn in dev.
+const RouterDevtools = import.meta.env.DEV && import.meta.env.VITE_ROUTER_DEVTOOLS === "1"
   ? lazy(() =>
       import("@tanstack/router-devtools").then((module) => ({
         default: module.TanStackRouterDevtools,
@@ -98,12 +100,14 @@ function WorkspaceLayout() {
 function WorkspaceChrome({ initialUrlState }: { initialUrlState: CompactUrlState }) {
   const { vaultId } = useVault();
   const { activeDocument } = useReader();
-  const { pathname } = useLocation();
+  // Select the boolean, not the location: ?d= / &h= writes on every file switch
+  // must not re-render the shell.
+  const standalone = useLocation({ select: (location) => isStandalonePath(location.pathname) });
 
   return (
     <ReaderResourceCacheProvider>
       <MarksProvider activeDocument={activeDocument} vaultId={vaultId}>
-        {isStandalonePath(pathname) ? <Outlet /> : <AppShell initialUrlState={initialUrlState} />}
+        {standalone ? <Outlet /> : <AppShell initialUrlState={initialUrlState} />}
       </MarksProvider>
     </ReaderResourceCacheProvider>
   );

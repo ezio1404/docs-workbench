@@ -134,50 +134,20 @@ export const ReaderTabs = memo(function ReaderTabs({
           role="tablist"
           aria-label="Open documents"
         >
-          {tabs.map((tab, index) => {
-            const active = tab.path === activePath;
-            const preview = tab.path === previewPath;
-            return (
-              <div
-                key={tab.path}
-                className={cn(
-                  "relative flex max-w-[200px] shrink-0 items-center overflow-hidden rounded-t-md border border-b-0 text-xs",
-                  active
-                    ? "z-10 -mb-px h-8 bg-background text-foreground shadow-[0_-1px_3px_rgba(0,0,0,0.06)]"
-                    : "h-7 bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground",
-                )}
-                data-reader-tab-active={active ? "true" : undefined}
-                data-reader-tab-preview={preview ? "true" : undefined}
-                onContextMenu={(event) => {
-                  event.preventDefault();
-                  setMenu({ x: event.clientX, y: event.clientY, path: tab.path, index });
-                }}
-              >
-                <button
-                  className="flex h-full min-w-[88px] max-w-[150px] items-center px-2 text-left"
-                  title={preview ? `${tab.path} (preview — double-click to keep open)` : tab.path}
-                  role="tab"
-                  aria-selected={active}
-                  type="button"
-                  onClick={() => onOpen(tab.path)}
-                  onDoubleClick={() => onPin?.(tab.path)}
-                  onFocus={() => onPrefetch?.(tab.path)}
-                  onMouseEnter={() => onPrefetch?.(tab.path)}
-                >
-                  <span className={cn("truncate", preview && "italic")}>{tab.name}</span>
-                </button>
-                <button
-                  aria-label={`Close ${tab.name}`}
-                  className="flex h-full w-6 shrink-0 items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground"
-                  title="Close tab"
-                  type="button"
-                  onClick={() => onClose(tab.path)}
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            );
-          })}
+          {tabs.map((tab, index) => (
+            <ReaderTab
+              key={tab.path}
+              active={tab.path === activePath}
+              index={index}
+              preview={tab.path === previewPath}
+              tab={tab}
+              onClose={onClose}
+              onMenu={setMenu}
+              onOpen={onOpen}
+              onPin={onPin}
+              onPrefetch={onPrefetch}
+            />
+          ))}
         </div>
         {overflowing && (
           <button
@@ -236,5 +206,69 @@ export const ReaderTabs = memo(function ReaderTabs({
         </div>
       )}
     </section>
+  );
+});
+
+// One tab, memoized: a file switch swaps the preview tab and moves the active
+// flag, so only those tabs re-render instead of the whole strip.
+const ReaderTab = memo(function ReaderTab({
+  active,
+  index,
+  onClose,
+  onMenu,
+  onOpen,
+  onPin,
+  onPrefetch,
+  preview,
+  tab,
+}: {
+  active: boolean;
+  index: number;
+  onClose: (path: string) => void;
+  onMenu: (menu: TabMenuState) => void;
+  onOpen: (path: string) => void;
+  onPin?: (path: string) => void;
+  onPrefetch?: (path: string) => void;
+  preview: boolean;
+  tab: DocumentSummary;
+}) {
+  return (
+    <div
+      className={cn(
+        "relative flex max-w-[200px] shrink-0 items-center overflow-hidden rounded-t-md border border-b-0 text-xs",
+        active
+          ? "z-10 -mb-px h-8 bg-background text-foreground shadow-[0_-1px_3px_rgba(0,0,0,0.06)]"
+          : "h-7 bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground",
+      )}
+      data-reader-tab-active={active ? "true" : undefined}
+      data-reader-tab-preview={preview ? "true" : undefined}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        onMenu({ x: event.clientX, y: event.clientY, path: tab.path, index });
+      }}
+    >
+      <button
+        className="flex h-full min-w-[88px] max-w-[150px] items-center px-2 text-left"
+        title={preview ? `${tab.path} (preview — double-click to keep open)` : tab.path}
+        role="tab"
+        aria-selected={active}
+        type="button"
+        onClick={() => onOpen(tab.path)}
+        onDoubleClick={() => onPin?.(tab.path)}
+        onFocus={() => onPrefetch?.(tab.path)}
+        onMouseEnter={() => onPrefetch?.(tab.path)}
+      >
+        <span className={cn("truncate", preview && "italic")}>{tab.name}</span>
+      </button>
+      <button
+        aria-label={`Close ${tab.name}`}
+        className="flex h-full w-6 shrink-0 items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground"
+        title="Close tab"
+        type="button"
+        onClick={() => onClose(tab.path)}
+      >
+        <X className="h-3.5 w-3.5" />
+      </button>
+    </div>
   );
 });

@@ -47,10 +47,10 @@ export function useReaderScroll(bindings: UseReaderScrollBindings): ReaderScroll
       return;
     }
     const headingElements = Array.from(container.querySelectorAll<HTMLElement>("[data-heading-key]"));
-    if (!headingElements.length) {
-      setActiveHeadingKey(null);
-      return;
-    }
+    // Headings exist but none are rendered here (Editor mode shows CodeMirror,
+    // whose own spy in EditableDocumentBody owns the key): leave it alone.
+    // Clearing it raced that spy and could leave the outline/URL heading empty.
+    if (!headingElements.length) return;
     const pendingHeadingScroll = pendingHeadingScrollRef.current;
     if (pendingHeadingScroll) {
       const targetStillExists = headingElements.some((element) => element.dataset.headingKey === pendingHeadingScroll.key);
