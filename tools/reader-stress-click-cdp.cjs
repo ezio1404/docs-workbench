@@ -109,12 +109,22 @@ async function burst({ paths, interval, settleTimeoutMs }) {
   let maxGap = 0;
   const transitions = [];
   let lastSeen = displayPath();
+  // Teardown detector: the reader body element being replaced (unmount +
+  // remount) instead of updated in place.
+  const bodyNode = () => document.querySelector(".reader-content-stability")?.firstElementChild ?? null;
+  let lastBody = bodyNode();
+  let bodySwaps = 0;
   (async () => {
     while (monitoring) {
       await nextFrame();
       const now = performance.now();
       maxGap = Math.max(maxGap, now - lastFrame);
       lastFrame = now;
+      const body = bodyNode();
+      if (body !== lastBody) {
+        bodySwaps += 1;
+        lastBody = body;
+      }
       const shown = loading() ? `(loading) ${displayPath()}` : displayPath();
       if (shown !== lastSeen) {
         transitions.push({ t: Math.round(now), shown });
@@ -125,10 +135,14 @@ async function burst({ paths, interval, settleTimeoutMs }) {
   const longTasks = [];
   const observer = new PerformanceObserver((list) => list.getEntries().forEach((entry) => longTasks.push(entry.duration)));
   try { observer.observe({ type: "longtask" }); } catch {}
+  // Raw layout-shift sum: CLS ignores shifts right after input, but users still see them.
+  let layoutShift = 0;
+  const shiftObserver = new PerformanceObserver((list) => list.getEntries().forEach((entry) => { layoutShift += entry.value; }));
+  try { shiftObserver.observe({ type: "layout-shift" }); } catch {}
 
   const burstStart = performance.now();
   let lastClickAt = burstStart;
-  for (const p of paths) {
+  for (const [index, p] of paths.entries()) {
     const row = document.querySelector(`[data-tree-document-path="${CSS.escape(p)}"]`);
     if (!row) continue;
     row.scrollIntoView({ block: "nearest" });
@@ -137,7 +151,8 @@ async function burst({ paths, interval, settleTimeoutMs }) {
     row.click();
     lastClickAt = performance.now();
     // interval 0 = adversarial: every click in the same task, no yielding.
-    if (interval > 0) await sleep(interval);
+    // No wait after the last click: settle is measured from it.
+    if (interval > 0 && index < paths.length - 1) await sleep(interval);
   }
   const last = paths[paths.length - 1];
   const settled = () =>
@@ -160,9 +175,12 @@ async function burst({ paths, interval, settleTimeoutMs }) {
   const overwrites = settleMs === null ? [] : transitions.slice(settledAtTransition).filter((t) => t.shown !== last);
   monitoring = false;
   observer.disconnect();
+  shiftObserver.disconnect();
   await nextFrame();
   const finalActive = activeRows();
   return {
+    bodySwaps,
+    layoutShift: Math.round(layoutShift * 1000) / 1000,
     interval,
     clicks: paths.length,
     burstMs: Math.round(lastClickAt - burstStart),
@@ -262,12 +280,13 @@ async function main() {
   }
   client.close();
 
-  console.log("interval pass  clicks burst  settle  maxGap  longTasks(max)  shown  api(issued/cancel/pending)  result");
+  console.log("interval pass  clicks burst  settle  maxGap  longTasks(max)  swaps shift  shown  api(issued/cancel/pending)  result");
   for (const r of results) {
     console.log(
       [
         `${r.interval}ms`.padEnd(8), r.pass.padEnd(5), String(r.clicks).padEnd(6), `${r.burstMs}`.padEnd(6),
         `${r.settleMs ?? "HANG"}`.padEnd(7), `${r.maxFrameGapMs}`.padEnd(7), `${r.longTasks}(${r.longestTaskMs})`.padEnd(15),
+        String(r.bodySwaps).padEnd(5), String(r.layoutShift).padEnd(6),
         String(r.distinctShown).padEnd(6), `${r.api.issued}/${r.api.cancelled}/${r.api.stillPending}`.padEnd(27),
         r.failures.length ? `FAIL: ${r.failures.join("; ")}` : "ok",
       ].join(" "),
