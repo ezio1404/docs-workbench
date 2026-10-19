@@ -36,15 +36,17 @@ export function Outline({
                 <button
                   key={`${heading.line}-${heading.slug}`}
                   className={cn(
-                    "block w-full rounded-md border border-transparent px-2 py-1 text-left text-sm hover:bg-muted",
+                    "flex w-full items-baseline gap-2 rounded-md border border-transparent px-2 py-1 text-left text-sm hover:bg-muted",
                     isActive && "border-primary/40 bg-primary text-primary-foreground hover:bg-primary",
                   )}
                   style={{ paddingLeft: `${Math.max(0, heading.level - 1) * 10 + 8}px` }}
                   type="button"
                   onClick={() => onHeadingSelect(heading)}
                 >
-                  <span className="block truncate">{heading.title}</span>
-                  {isActive && <span className="block text-xs text-primary-foreground/75">line {heading.line}</span>}
+                  <span className="min-w-0 flex-1 truncate">{heading.title}</span>
+                  {/* Same row, not a second line: a height change on every active
+                      heading shifted the whole outline while scrolling. */}
+                  {isActive && <span className="shrink-0 text-xs text-primary-foreground/75">line {heading.line}</span>}
                 </button>
               );
             })}
