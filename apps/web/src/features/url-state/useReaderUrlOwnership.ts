@@ -14,6 +14,8 @@ import { useRouteUrlWriteGuard } from "@/features/url-state/useRouteUrlWriteGuar
 import { headingKey } from "@/lib/markdown/shared";
 import type { CompactRouteSearch } from "@/routes/searchValidators";
 
+const URL_WRITE_DELAY_MS = 300;
+
 export function useReaderUrlOwnership({
   activeSearchHighlight,
   activePath,
@@ -64,9 +66,18 @@ export function useReaderUrlOwnership({
     readerRightPanelTab,
   ]);
 
+  // Write-behind: the store/providers own reader state and the URL only mirrors
+  // it. Writing on the click put a router navigation (match + loader + ~5
+  // commits, ~10–40 ms in dev) on the switch path and wrote once per scrolled
+  // section; debouncing coalesces bursts and scrolling into one write after
+  // things settle. Cleanup cancels a pending write on change or route leave.
   useEffect(() => {
-    const currentSearch = router.state.location.search as CompactRouteSearch;
-    if (!enabled || !canWriteUrl || compactRouteSearchEqual(currentSearch, nextSearch)) return;
-    void navigate({ search: nextSearch, replace: true });
+    if (!enabled || !canWriteUrl) return undefined;
+    const timer = window.setTimeout(() => {
+      const currentSearch = router.state.location.search as CompactRouteSearch;
+      if (compactRouteSearchEqual(currentSearch, nextSearch)) return;
+      void navigate({ search: nextSearch, replace: true });
+    }, URL_WRITE_DELAY_MS);
+    return () => window.clearTimeout(timer);
   }, [canWriteUrl, enabled, navigate, nextSearch, router]);
 }

@@ -45,12 +45,12 @@ const required = [
   ],
   [
     documentTree,
-    "onMouseEnter={() => onPrefetch?.(node.path as string)}",
+    "onMouseEnter={() => onPrefetch?.(path)}",
     "document tree row hover must trigger the prefetch intent callback",
   ],
   [
     documentTree,
-    "onFocus={() => onPrefetch?.(node.path as string)}",
+    "onFocus={() => onPrefetch?.(path)}",
     "document tree row focus must trigger the prefetch intent callback",
   ],
   [
