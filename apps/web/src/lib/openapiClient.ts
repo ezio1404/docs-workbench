@@ -72,6 +72,17 @@ async function parseResponseJson(response: Response) {
   return text ? { detail: text } : null;
 }
 
+// Carries the HTTP status so callers can branch on it (e.g. 409 = conflict).
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
 // Takes the already-parsed body: reading the response a second time throws
 // (body used), which used to drop the API's `detail` for a bare statusText.
 function responseError(response: Response, data: unknown) {
@@ -79,7 +90,7 @@ function responseError(response: Response, data: unknown) {
     data && typeof data === "object" && ("detail" in data || "error" in data)
       ? String((data as { detail?: unknown; error?: unknown }).detail || (data as { error?: unknown }).error)
       : response.statusText;
-  return new Error(message);
+  return new ApiError(message, response.status);
 }
 
 export async function openApiJson<P extends keyof paths, M extends OpenApiMethod>(

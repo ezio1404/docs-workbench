@@ -311,10 +311,43 @@ class BoardDoc(BaseModel):
     name: str
     updated_at: str
     snapshot: dict
+    # sha256 of the stored file bytes; send it back as base_revision on save.
+    revision: str = ""
 
 
 class BoardSaveRequest(BaseModel):
     snapshot: dict
+    # None = unchecked; "" = create (must not exist); else the last revision seen.
+    base_revision: str | None = None
+
+
+class BoardSaveResult(BaseModel):
+    name: str
+    updated_at: str
+    revision: str
+
+
+class BoardVersion(BaseModel):
+    """One entry in a board's history (kind: auto | named | restore)."""
+
+    id: int
+    ts: str
+    kind: str
+    message: str = ""
+    shapes: int
+    bytes: int
+
+
+class BoardVersionList(BaseModel):
+    versions: list[BoardVersion] = Field(default_factory=list)
+
+
+class BoardVersionCreate(BaseModel):
+    message: str = Field("", max_length=200)
+
+
+class BoardRestoreRequest(BaseModel):
+    base_revision: str | None = None
 
 
 class BoardListResult(BaseModel):

@@ -409,11 +409,47 @@ export function getBoard(vaultId: string, name: string, init?: Pick<RequestInit,
   }) as Promise<BoardDoc>;
 }
 
-export function saveBoard(vaultId: string, name: string, snapshot: Record<string, unknown>) {
+export type BoardSaveResult = Schema["BoardSaveResult"];
+export type BoardVersion = Schema["BoardVersion"];
+
+// baseRevision: "" = create (409 if the board exists); otherwise the revision
+// last loaded/saved (409 if another tab saved since); omit for an unchecked save.
+export function saveBoard(vaultId: string, name: string, snapshot: Record<string, unknown>, baseRevision?: string) {
   return openApiJson("put", "/api/boards/{name}", {
     pathParams: { name },
     query: { vault_id: vaultId },
-    body: { snapshot },
+    body: { snapshot, base_revision: baseRevision ?? null },
+  }) as Promise<BoardSaveResult>;
+}
+
+export function deleteBoard(vaultId: string, name: string) {
+  return openApiJson("delete", "/api/boards/{name}", {
+    pathParams: { name },
+    query: { vault_id: vaultId },
+  }) as Promise<{ boards: BoardMeta[] }>;
+}
+
+export function listBoardVersions(vaultId: string, name: string, init?: Pick<RequestInit, "signal">) {
+  return openApiJson("get", "/api/boards/{name}/versions", {
+    pathParams: { name },
+    query: { vault_id: vaultId },
+    signal: requestSignal(init),
+  }) as Promise<{ versions: BoardVersion[] }>;
+}
+
+export function createBoardVersion(vaultId: string, name: string, message: string) {
+  return openApiJson("post", "/api/boards/{name}/versions", {
+    pathParams: { name },
+    query: { vault_id: vaultId },
+    body: { message },
+  }) as Promise<BoardVersion>;
+}
+
+export function restoreBoardVersion(vaultId: string, name: string, versionId: number, baseRevision: string) {
+  return openApiJson("post", "/api/boards/{name}/versions/{version_id}/restore", {
+    pathParams: { name, version_id: versionId },
+    query: { vault_id: vaultId },
+    body: { base_revision: baseRevision },
   }) as Promise<BoardDoc>;
 }
 

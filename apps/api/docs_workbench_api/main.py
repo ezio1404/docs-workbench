@@ -31,7 +31,12 @@ from .models import (
     AnnotationUpdateRequest,
     BoardDoc,
     BoardListResult,
+    BoardRestoreRequest,
     BoardSaveRequest,
+    BoardSaveResult,
+    BoardVersion,
+    BoardVersionCreate,
+    BoardVersionList,
     BookmarkCreateRequest,
     BookmarkListResult,
     BookmarkUpdateRequest,
@@ -115,7 +120,9 @@ from .retrieve import retrieve
 from .rg_search import RgUnavailable, rg_available, rg_search
 from .git_history import git_blame, git_log, is_git_repo
 from .recents import RECENTS_MAX, add_pin, read_pins, read_recents, record_recent, remove_pin
-from .boards import BoardNotFound, delete_board, get_board, list_boards, save_board
+from . import board_history
+from .board_history import VersionNotFound
+from .boards import BoardConflict, BoardNotFound, BoardTooLarge, delete_board, get_board, list_boards, save_board
 from .notebooks import create_notebook, delete_notebook, list_notebooks, update_notebook
 from .vault import (
     TEXT_DOC_EXTENSIONS,
@@ -607,41 +614,87 @@ def notebooks_delete(notebook_id: str, vault: VaultDep) -> NotebookListResult:
         raise vault_error(exc) from exc
 
 
+def board_error(exc: VaultError) -> HTTPException:
+    if isinstance(exc, (BoardNotFound, VersionNotFound)):
+        return HTTPException(status_code=404, detail=str(exc))
+    if isinstance(exc, BoardConflict):
+        return HTTPException(status_code=409, detail=str(exc))
+    if isinstance(exc, BoardTooLarge):
+        return HTTPException(status_code=413, detail=str(exc))
+    return vault_error(exc)
+
+
 @app.get("/api/boards", response_model=BoardListResult)
 def boards_list(vault: VaultDep) -> BoardListResult:
     try:
         return BoardListResult(boards=list_boards(vault))
     except VaultError as exc:
-        raise vault_error(exc) from exc
+        raise board_error(exc) from exc
 
 
 @app.get("/api/boards/{name}", response_model=BoardDoc)
 def boards_get(name: str, vault: VaultDep) -> BoardDoc:
     try:
         return get_board(vault, name)
-    except BoardNotFound as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
     except VaultError as exc:
-        raise vault_error(exc) from exc
+        raise board_error(exc) from exc
 
 
-@app.put("/api/boards/{name}", response_model=BoardDoc)
-def boards_save(name: str, request: BoardSaveRequest, vault: VaultDep) -> BoardDoc:
+@app.put("/api/boards/{name}", response_model=BoardSaveResult)
+def boards_save(name: str, request: BoardSaveRequest, vault: VaultDep) -> BoardSaveResult:
     try:
-        return save_board(vault, name, request.snapshot)
+        result = save_board(vault, name, request.snapshot, request.base_revision)
+        board_history.checkpoint_if_due(vault, name, request.snapshot)
+        return result
     except VaultError as exc:
-        raise vault_error(exc) from exc
+        raise board_error(exc) from exc
 
 
 @app.delete("/api/boards/{name}", response_model=BoardListResult)
 def boards_delete(name: str, vault: VaultDep) -> BoardListResult:
     try:
         delete_board(vault, name)
+        board_history.delete_history(vault, name)
         return BoardListResult(boards=list_boards(vault))
-    except BoardNotFound as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
     except VaultError as exc:
-        raise vault_error(exc) from exc
+        raise board_error(exc) from exc
+
+
+@app.get("/api/boards/{name}/versions", response_model=BoardVersionList)
+def boards_versions(name: str, vault: VaultDep) -> BoardVersionList:
+    try:
+        get_board(vault, name)
+        return BoardVersionList(versions=board_history.list_versions(vault, name))
+    except VaultError as exc:
+        raise board_error(exc) from exc
+
+
+@app.post("/api/boards/{name}/versions", response_model=BoardVersion)
+def boards_version_create(name: str, request: BoardVersionCreate, vault: VaultDep) -> BoardVersion:
+    """Name the board's current saved state as a version (never pruned)."""
+    try:
+        board = get_board(vault, name)
+        version = board_history.commit(vault, name, board.snapshot, "named", request.message.strip())
+        assert version is not None  # named versions are always recorded
+        return version
+    except VaultError as exc:
+        raise board_error(exc) from exc
+
+
+@app.post("/api/boards/{name}/versions/{version_id}/restore", response_model=BoardDoc)
+def boards_version_restore(name: str, version_id: int, request: BoardRestoreRequest, vault: VaultDep) -> BoardDoc:
+    """Make an old version current. The state being replaced is checkpointed
+    first, so a restore can itself be undone from history."""
+    try:
+        current = get_board(vault, name)
+        document = board_history.load_version(vault, name, version_id)
+        board_history.commit(vault, name, current.snapshot, "auto", f"Before restoring version {version_id}")
+        snapshot = {"document": document}
+        save_board(vault, name, snapshot, request.base_revision)
+        board_history.commit(vault, name, snapshot, "restore", f"Restored version {version_id}")
+        return get_board(vault, name)
+    except VaultError as exc:
+        raise board_error(exc) from exc
 
 
 @app.get("/api/git/history", response_model=GitHistoryResult)

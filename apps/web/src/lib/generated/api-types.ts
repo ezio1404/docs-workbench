@@ -430,6 +430,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/boards/{name}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Boards Versions */
+        get: operations["boards_versions_api_boards__name__versions_get"];
+        put?: never;
+        /**
+         * Boards Version Create
+         * @description Name the board's current saved state as a version (never pruned).
+         */
+        post: operations["boards_version_create_api_boards__name__versions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/boards/{name}/versions/{version_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Boards Version Restore
+         * @description Make an old version current. The state being replaced is checkpointed
+         *     first, so a restore can itself be undone from history.
+         */
+        post: operations["boards_version_restore_api_boards__name__versions__version_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/git/history": {
         parameters: {
             query?: never;
@@ -1611,6 +1653,11 @@ export interface components {
             snapshot: {
                 [key: string]: unknown;
             };
+            /**
+             * Revision
+             * @default
+             */
+            revision: string;
         };
         /** BoardListResult */
         BoardListResult: {
@@ -1627,12 +1674,62 @@ export interface components {
             /** Updated At */
             updated_at: string;
         };
+        /** BoardRestoreRequest */
+        BoardRestoreRequest: {
+            /** Base Revision */
+            base_revision?: string | null;
+        };
         /** BoardSaveRequest */
         BoardSaveRequest: {
             /** Snapshot */
             snapshot: {
                 [key: string]: unknown;
             };
+            /** Base Revision */
+            base_revision?: string | null;
+        };
+        /** BoardSaveResult */
+        BoardSaveResult: {
+            /** Name */
+            name: string;
+            /** Updated At */
+            updated_at: string;
+            /** Revision */
+            revision: string;
+        };
+        /**
+         * BoardVersion
+         * @description One entry in a board's history (kind: auto | named | restore).
+         */
+        BoardVersion: {
+            /** Id */
+            id: number;
+            /** Ts */
+            ts: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+            /** Shapes */
+            shapes: number;
+            /** Bytes */
+            bytes: number;
+        };
+        /** BoardVersionCreate */
+        BoardVersionCreate: {
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+        };
+        /** BoardVersionList */
+        BoardVersionList: {
+            /** Versions */
+            versions?: components["schemas"]["BoardVersion"][];
         };
         /** Bookmark */
         Bookmark: {
@@ -3531,7 +3628,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BoardDoc"];
+                    "application/json": components["schemas"]["BoardSaveResult"];
                 };
             };
             /** @description Validation Error */
@@ -3565,6 +3662,114 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BoardListResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    boards_versions_api_boards__name__versions_get: {
+        parameters: {
+            query: {
+                vault_id: string;
+            };
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardVersionList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    boards_version_create_api_boards__name__versions_post: {
+        parameters: {
+            query: {
+                vault_id: string;
+            };
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BoardVersionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardVersion"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    boards_version_restore_api_boards__name__versions__version_id__restore_post: {
+        parameters: {
+            query: {
+                vault_id: string;
+            };
+            header?: never;
+            path: {
+                name: string;
+                version_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BoardRestoreRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardDoc"];
                 };
             };
             /** @description Validation Error */

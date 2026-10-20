@@ -25,6 +25,12 @@ export default defineConfig({
       "@": fileURLToPath(new URL("./src", import.meta.url)),
     },
   },
+  // @tldraw/assets/imports.vite pulls every font/icon via `?url` imports; esbuild
+  // pre-bundling turns those into undefined in dev (the Board crashed in
+  // formatAssetUrl). Excluded, Vite serves them as normal asset URLs.
+  optimizeDeps: {
+    exclude: ["@tldraw/assets"],
+  },
   server: {
     ...(disableDevProxy ? {} : { proxy: apiProxy }),
   },

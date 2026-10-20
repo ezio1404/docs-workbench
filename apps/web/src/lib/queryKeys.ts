@@ -38,6 +38,7 @@ export const qk = {
   },
   boards: {
     list: (vaultId: string) => ["boards", vaultId] as const,
+    versions: (vaultId: string, name: string) => ["boards", vaultId, name, "versions"] as const,
   },
   notebooks: {
     list: (vaultId: string) => ["notebooks", vaultId] as const,

@@ -1,16 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, memo, useCallback, useEffect, useRef, useState } from "react";
-import { getSnapshot, loadSnapshot, Tldraw, useValue, type Editor } from "tldraw";
+import { Tldraw, useValue, type Editor } from "tldraw";
 import "tldraw/tldraw.css";
+import { getAssetUrlsByImport } from "@tldraw/assets/imports.vite";
 
 import { BoardAssistant } from "@/features/board/BoardAssistant";
+import { BoardHistoryMenu } from "@/features/board/BoardHistoryMenu";
 import { BoardSourcesRail } from "@/features/board/BoardSourcesRail";
 import { addDocCard } from "@/features/board/placement";
 import { boardShapeUtils } from "@/features/board/shapes/docCard";
+import { useBoardPersistence, type BoardSaveState } from "@/features/board/useBoardPersistence";
 import { getActiveVaultId, requestPendingOpen } from "@/features/persistence/workspaceStorage";
 import { useTheme } from "@/features/theme/ThemeProvider";
-import { getBoard, listBoards, saveBoard, searchDocs } from "@/lib/api";
+import { listBoards, searchDocs } from "@/lib/api";
 import { qk } from "@/lib/queryKeys";
 
 // P7 Visual Source Board — standalone route (like /indexing): full-bleed tldraw
@@ -18,14 +21,32 @@ import { qk } from "@/lib/queryKeys";
 // in <vault>/.airead/boards/<name>.json via /api/boards. The doc-card shape,
 // sources rail, assistant and card placement live in features/board/.
 
-// Mirrors boards.py _NAME_RE so a bad name fails here with a readable message
-// instead of the API's bare "Not Found"/400.
-const BOARD_NAME_RE = /^[A-Za-z0-9](?:[A-Za-z0-9 _.-]{0,78}[A-Za-z0-9_-])?$/;
+function saveStateLabel(state: BoardSaveState) {
+  switch (state.kind) {
+    case "new":
+      return "New board";
+    case "dirty":
+      return "Unsaved changes";
+    case "saving":
+      return "Saving…";
+    case "saved":
+      return `Saved ${new Date(state.at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
+    case "conflict":
+      return "Changed in another tab";
+    case "error":
+      return "Save failed";
+  }
+}
+
+// Fonts, icons and translations are bundled and served by the app instead of
+// cdn.tldraw.com, so the canvas and its exports (which embed the fonts) work
+// offline. Module-level: a new object per render would recreate the editor.
+const assetUrls = getAssetUrlsByImport();
 
 // Memoized with stable props: tldraw owns its own rendering, so route-level
 // state (header inputs, status text) must never re-render the canvas.
 const BoardCanvas = memo(function BoardCanvas({ onMount }: { onMount: (editor: Editor) => void }) {
-  return <Tldraw shapeUtils={boardShapeUtils} onMount={onMount} />;
+  return <Tldraw assetUrls={assetUrls} shapeUtils={boardShapeUtils} onMount={onMount} />;
 });
 
 export function BoardRoute() {
@@ -51,7 +72,6 @@ export function BoardRoute() {
     [editor],
   );
 
-  const [boardName, setBoardName] = useState("untitled");
   const [status, setStatus] = useState<string | null>(null);
   const [addQuery, setAddQuery] = useState("");
   const [addResults, setAddResults] = useState<string[]>([]);
@@ -70,32 +90,30 @@ export function BoardRoute() {
     enabled: Boolean(vaultId),
   });
 
-  const handleSave = async () => {
-    if (!editor || !vaultId) return;
-    const name = boardName.trim();
-    if (!BOARD_NAME_RE.test(name)) {
-      return flash("Use letters, numbers, spaces, - _ . (not ending in a space or dot)");
+  const board = useBoardPersistence(editor, vaultId ?? "");
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
+  const { refetch: refetchBoards } = boardsQuery;
+  const knownBoards = boardsQuery.data?.boards;
+  // A board saved for the first time (or saved-as) should appear in the picker.
+  useEffect(() => {
+    if (board.state.kind === "saved" && knownBoards && !knownBoards.some((item) => item.name === board.name)) {
+      void refetchBoards();
     }
+  }, [board.name, board.state.kind, knownBoards, refetchBoards]);
+
+  const attempt = async (action: () => Promise<unknown>, done?: string) => {
     try {
-      const snapshot = getSnapshot(editor.store);
-      await saveBoard(vaultId, name, snapshot as unknown as Record<string, unknown>);
-      await boardsQuery.refetch();
-      flash("Saved");
+      await action();
+      if (done) flash(done);
     } catch (error) {
       flash((error as Error).message);
     }
   };
 
-  const handleLoad = async (name: string) => {
-    if (!editor || !vaultId || !name) return;
-    try {
-      const board = await getBoard(vaultId, name);
-      loadSnapshot(editor.store, board.snapshot as Parameters<typeof loadSnapshot>[1]);
-      setBoardName(name);
-      flash(`Loaded "${name}"`);
-    } catch (error) {
-      flash((error as Error).message);
-    }
+  const commitName = () => {
+    const target = nameDraft?.trim();
+    setNameDraft(null);
+    if (target && target !== board.name) void attempt(() => board.saveAs(target), `Saved as "${target}"`);
   };
 
   const addCard = (path: string) => {
@@ -137,31 +155,59 @@ export function BoardRoute() {
         </Link>
         <h1 className="text-sm font-semibold">Board</h1>
         <input
-          value={boardName}
-          onChange={(event) => setBoardName(event.target.value)}
-          aria-label="Board name"
-          className="h-7 w-40 rounded-md border bg-background px-2 text-xs"
+          value={nameDraft ?? board.name}
+          onChange={(event) => setNameDraft(event.target.value)}
+          onBlur={commitName}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") event.currentTarget.blur();
+            if (event.key === "Escape") setNameDraft(null);
+          }}
+          aria-label="Board name (Enter to save as)"
+          title="Rename: type a new name and press Enter (saves a copy under that name)"
+          className="h-7 w-48 rounded-md border bg-background px-2 text-xs"
         />
         <button
           type="button"
-          onClick={() => void handleSave()}
-          className="inline-flex h-7 items-center rounded-md border px-2 text-xs font-medium hover:bg-muted"
+          onClick={() => void board.saveNow()}
+          aria-live="polite"
+          title={board.state.kind === "error" ? board.state.message : "Boards save automatically; click to save now"}
+          className={`inline-flex h-7 min-w-[9.5rem] items-center rounded-md px-2 text-xs ${
+            board.state.kind === "conflict" || board.state.kind === "error"
+              ? "font-medium text-red-600"
+              : board.state.kind === "dirty" || board.state.kind === "saving"
+                ? "text-foreground"
+                : "text-muted-foreground"
+          }`}
         >
-          Save
+          {saveStateLabel(board.state)}
         </button>
         <select
-          aria-label="Load board"
+          aria-label="Open board"
           value=""
-          onChange={(event) => void handleLoad(event.target.value)}
+          onChange={(event) => {
+            const choice = event.target.value;
+            // "__new__" can't collide: board names must start with a letter/digit.
+            if (choice === "__new__") void attempt(board.newBoard);
+            else if (choice) void attempt(() => board.open(choice), `Opened "${choice}"`);
+          }}
           className="h-7 max-w-48 rounded-md border bg-background px-1 text-xs text-muted-foreground"
         >
-          <option value="">Load…</option>
-          {(boardsQuery.data?.boards ?? []).map((board) => (
-            <option key={board.name} value={board.name}>
-              {board.name}
+          <option value="">Boards…</option>
+          <option value="__new__">＋ New board</option>
+          {(boardsQuery.data?.boards ?? []).map((item) => (
+            <option key={item.name} value={item.name}>
+              {item.name}
             </option>
           ))}
         </select>
+        <BoardHistoryMenu
+          boardName={board.name}
+          onDisk={board.state.kind !== "new"}
+          onFlash={flash}
+          onRestore={board.restore}
+          onSaveVersion={board.saveVersion}
+          vaultId={vaultId}
+        />
         <button
           type="button"
           disabled={!selectedPath}
@@ -204,6 +250,27 @@ export function BoardRoute() {
         </form>
         {status ? <span className="text-xs text-muted-foreground">{status}</span> : null}
       </header>
+      {board.state.kind === "conflict" ? (
+        <div role="alert" className="flex flex-wrap items-center gap-2 border-b border-red-500/30 bg-red-500/10 px-4 py-1.5 text-xs">
+          <span>
+            “{board.name}” was saved from another tab or window since you opened it. Autosave is paused.
+          </span>
+          <button
+            type="button"
+            onClick={() => void attempt(() => board.resolveConflict("theirs"), "Loaded the other version")}
+            className="rounded border bg-background px-2 py-0.5 font-medium hover:bg-muted"
+          >
+            Load theirs
+          </button>
+          <button
+            type="button"
+            onClick={() => void attempt(() => board.resolveConflict("mine"), "Kept this tab's version")}
+            className="rounded border bg-background px-2 py-0.5 font-medium hover:bg-muted"
+          >
+            Keep mine
+          </button>
+        </div>
+      ) : null}
       <div className="flex flex-1 overflow-hidden">
         <aside className="flex w-64 shrink-0 flex-col border-r bg-background">
           <BoardSourcesRail editor={editor} selectedPath={selectedPath} />
