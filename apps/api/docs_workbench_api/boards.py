@@ -16,7 +16,13 @@ from .models import BoardDoc, BoardMeta
 from .vault import AIREAD_DIR, Vault, VaultError
 
 BOARD_SCHEMA = "airead.board.v1"
-_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 _.-]{0,79}$")
+# fullmatch, so a trailing "\n" can't slip past "$"; the name may not end in a
+# space or dot (Windows / the /mnt/c vault mangle those).
+_NAME_RE = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9 _.-]{0,78}[A-Za-z0-9_-])?")
+
+
+class BoardNotFound(VaultError):
+    """A valid board name with no file behind it (mapped to HTTP 404)."""
 
 
 def _now() -> str:
@@ -28,7 +34,7 @@ def _boards_dir(vault: Vault) -> Path:
 
 
 def _board_path(vault: Vault, name: str) -> Path:
-    if not _NAME_RE.match(name):
+    if not _NAME_RE.fullmatch(name):
         raise VaultError(f"Invalid board name: {name!r}")
     return _boards_dir(vault) / f"{name}.json"
 
@@ -50,7 +56,7 @@ def list_boards(vault: Vault) -> list[BoardMeta]:
 def get_board(vault: Vault, name: str) -> BoardDoc:
     path = _board_path(vault, name)
     if not path.exists():
-        raise VaultError(f"Board not found: {name}")
+        raise BoardNotFound(f"Board not found: {name}")
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
         return BoardDoc.model_validate(data)
@@ -70,5 +76,5 @@ def save_board(vault: Vault, name: str, snapshot: dict) -> BoardDoc:
 def delete_board(vault: Vault, name: str) -> None:
     path = _board_path(vault, name)
     if not path.exists():
-        raise VaultError(f"Board not found: {name}")
+        raise BoardNotFound(f"Board not found: {name}")
     path.unlink()

@@ -115,7 +115,7 @@ from .retrieve import retrieve
 from .rg_search import RgUnavailable, rg_available, rg_search
 from .git_history import git_blame, git_log, is_git_repo
 from .recents import RECENTS_MAX, add_pin, read_pins, read_recents, record_recent, remove_pin
-from .boards import delete_board, get_board, list_boards, save_board
+from .boards import BoardNotFound, delete_board, get_board, list_boards, save_board
 from .notebooks import create_notebook, delete_notebook, list_notebooks, update_notebook
 from .vault import (
     TEXT_DOC_EXTENSIONS,
@@ -619,6 +619,8 @@ def boards_list(vault: VaultDep) -> BoardListResult:
 def boards_get(name: str, vault: VaultDep) -> BoardDoc:
     try:
         return get_board(vault, name)
+    except BoardNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
     except VaultError as exc:
         raise vault_error(exc) from exc
 
@@ -636,6 +638,8 @@ def boards_delete(name: str, vault: VaultDep) -> BoardListResult:
     try:
         delete_board(vault, name)
         return BoardListResult(boards=list_boards(vault))
+    except BoardNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
     except VaultError as exc:
         raise vault_error(exc) from exc
 

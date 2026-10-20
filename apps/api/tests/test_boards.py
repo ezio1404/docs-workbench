@@ -65,7 +65,7 @@ def test_board_list_and_delete(tmp_path: Path) -> None:
     resp = client.delete("/api/boards/a", params=params)
     assert [b["name"] for b in resp.json()["boards"]] == ["b"]
 
-    assert client.get("/api/boards/a", params=params).status_code == 400
+    assert client.get("/api/boards/a", params=params).status_code == 404
 
 
 def test_board_name_validation(tmp_path: Path) -> None:
@@ -80,4 +80,11 @@ def test_board_name_validation(tmp_path: Path) -> None:
     resp = client.put("/api/boards/..%2Fescape", params=params, json={"snapshot": SNAPSHOT})
     assert resp.status_code in (400, 404)
     resp = client.get("/api/boards/missing", params=params)
-    assert resp.status_code == 400
+    assert resp.status_code == 404
+    # "$" used to match before a trailing newline; trailing space/dot break on Windows mounts
+    for bad in ("trail%0A", "trail ", "trail.", "-lead"):
+        resp = client.put(f"/api/boards/{bad}", params=params, json={"snapshot": SNAPSHOT})
+        assert resp.status_code == 400, bad
+    for good in ("a", "v1.2", "research desk", "my_board-2"):
+        resp = client.put(f"/api/boards/{good}", params=params, json={"snapshot": SNAPSHOT})
+        assert resp.status_code == 200, good
