@@ -141,14 +141,20 @@ export function useBoardPersistence(editor: Editor | null, vaultId: string) {
       const before = stateRef.current;
       setState({ kind: "loading" });
       editor.updateInstanceState({ isReadonly: true });
+      // Unlock before the state change, not in a finally: apply()'s store
+      // updates render synchronously, and that render's effects (the Board's
+      // inbox drain) would otherwise create shapes on a read-only canvas, which
+      // tldraw silently drops.
+      let board: BoardDoc;
       try {
-        apply(await fetchBoard());
+        board = await fetchBoard();
       } catch (error) {
+        editor.updateInstanceState({ isReadonly: false });
         setState(before);
         throw error;
-      } finally {
-        editor.updateInstanceState({ isReadonly: false });
       }
+      editor.updateInstanceState({ isReadonly: false });
+      apply(board);
     },
     [apply, editor],
   );
@@ -239,16 +245,20 @@ export function useBoardPersistence(editor: Editor | null, vaultId: string) {
     if (!last) return undefined;
     let live = true;
     editor.updateInstanceState({ isReadonly: true }); // see loadBoard
-    getBoard(vaultId, last)
-      .then(
-        (board) => live && apply(board),
-        (error) => {
-          if (!live) return;
+    // Unlock first (see loadBoard), then apply the outcome.
+    const settle = (outcome: () => void) => {
+      if (!live) return;
+      editor.updateInstanceState({ isReadonly: false });
+      outcome();
+    };
+    getBoard(vaultId, last).then(
+      (board) => settle(() => apply(board)),
+      (error) =>
+        settle(() => {
           if (error instanceof ApiError && error.status === 404) startFresh();
           else setState({ kind: "error", message: (error as Error).message });
-        },
-      )
-      .finally(() => live && editor.updateInstanceState({ isReadonly: false }));
+        }),
+    );
     return () => {
       live = false;
     };
