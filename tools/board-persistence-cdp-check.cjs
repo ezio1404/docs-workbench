@@ -6,11 +6,15 @@
 // every board it created. Usage: node tools/board-persistence-cdp-check.cjs <screenshot-dir>
 const fs = require("node:fs");
 const OUT = process.argv[2];
+fs.mkdirSync(OUT, { recursive: true });
+// A failed run still deletes the throwaway boards it created.
+let onFail = async () => {};
 const API = "http://127.0.0.1:8787";
 (async () => {
   const vaultId = (await (await fetch(`${API}/api/scan`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ path: require("node:path").resolve(__dirname, "../ai_docs"), prefer_ai_docs: true }) })).json()).vault_id;
   const api = (path, init) => fetch(`${API}${path}${path.includes("?") ? "&" : "?"}vault_id=${encodeURIComponent(vaultId)}`, init).then(async (r) => ({ status: r.status, body: await r.json().catch(() => null) }));
   const boardsBefore = (await api("/api/boards")).body.boards.map((b) => b.name);
+  onFail = async () => { for (const b of (await api("/api/boards")).body.boards.map((x) => x.name)) if (!boardsBefore.includes(b)) await api(`/api/boards/${encodeURIComponent(b)}`, { method: "DELETE" }); };
   const t = (await (await fetch("http://127.0.0.1:9222/json/list")).json()).find((x) => x.type === "page");
   const ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise((r) => (ws.onopen = r));
   let id = 0; const pend = new Map(); const cdnRequests = []; let dialogs = 0;
@@ -18,13 +22,15 @@ const API = "http://127.0.0.1:8787";
   ws.onmessage = (m) => { const d = JSON.parse(m.data);
     if (d.id && pend.has(d.id)) { pend.get(d.id)(d); pend.delete(d.id); }
     if (d.method === "Network.requestWillBeSent" && /cdn\.tldraw\.com/.test(d.params.request.url)) cdnRequests.push(d.params.request.url);
-    if (d.method === "Page.javascriptDialogOpening") { dialogs++; send("Page.handleJavaScriptDialog", { accept: true }); } };
+    if (d.method === "Page.javascriptDialogOpening") { dialogs++; send("Page.handleJavaScriptDialog", { accept: true }); }
+    // step 6 holds the board GET for 2.5 s (a slow vault); everything else passes straight through
+    if (d.method === "Fetch.requestPaused") { const slow = d.params.request.method === "GET" && /\/api\/boards\/agent-p1-test\?/.test(d.params.request.url); setTimeout(() => send("Fetch.continueRequest", { requestId: d.params.requestId }), slow ? 2500 : 0); } };
   const ev = async (e) => { const r = await send("Runtime.evaluate", { expression: e, awaitPromise: true, returnByValue: true }); if (r.result?.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails).slice(0, 500)); return r.result?.result?.value; };
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const shot = async (name) => { const s = await send("Page.captureScreenshot", { format: "png" }); fs.writeFileSync(`${OUT}/${name}.png`, Buffer.from(s.result.data, "base64")); };
   const mouse = (type, x, y) => send("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1 });
   const key = async (k) => { await send("Input.dispatchKeyEvent", { type: "keyDown", key: k, text: k.length === 1 ? k : undefined }); await send("Input.dispatchKeyEvent", { type: "keyUp", key: k }); };
-  const chip = () => ev(`[...document.querySelectorAll("header button")].find((b) => /New board|Unsaved|Saving|Saved|Changed in another|Save failed/.test(b.textContent))?.textContent`);
+  const chip = () => ev(`[...document.querySelectorAll("header button")].find((b) => /New board|Opening|Unsaved|Saving|Saved|Changed in another|Save failed/.test(b.textContent))?.textContent`);
   const shapes = () => ev(`document.querySelectorAll(".tl-shape").length`);
   const drawRect = async (dx = 0) => { const a = await ev(`(() => { const r = document.querySelector(".tl-container").getBoundingClientRect(); return { x: Math.round(r.left + r.width * 0.45), y: Math.round(r.top + r.height * 0.5) }; })()`); await key("r"); await mouse("mousePressed", a.x + dx, a.y); for (let i = 1; i <= 8; i++) await mouse("mouseMoved", a.x + dx + i * 10, a.y + i * 7); await mouse("mouseReleased", a.x + dx + 80, a.y + 56); await key("Escape"); await key("v"); };
   const waitFor = async (fn, ms = 6000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = await fn(); if (v) return v; await sleep(150); } return null; };
@@ -78,7 +84,19 @@ const API = "http://127.0.0.1:8787";
   await sleep(2500);
   res.restore = { shapesMine, shapesChanged, shapesAfterRestore: await shapes(), dialogs, versions: await ev(`[...document.querySelectorAll("[role=dialog] li")].map((li) => li.textContent.replace(/Restore$/, "").trim()).slice(0, 4)`) };
   await key("Escape");
-  // 6. offline assets
+  // 6. slow reopen: the canvas is read-only ("Opening…") until the board arrives,
+  // so a stroke drawn meanwhile can't be silently replaced by the load (it used
+  // to be, and the late load also cleared a conflict raised in between).
+  const shapesSaved = await shapes();
+  await ev(`[...document.querySelectorAll("a")].find((a) => a.textContent.includes("Workspace")).click()`); await sleep(2500);
+  await send("Fetch.enable", { patterns: [{ urlPattern: "*api/boards/agent-p1-test*", requestStage: "Request" }] });
+  await ev(`document.querySelector("a[href='/board']").click()`); await waitFor(() => ev(`!!document.querySelector(".tl-container")`)); await sleep(300);
+  const during = await chip();
+  await drawRect(-300);
+  const shapesDuring = await shapes();
+  res.slowReopen = { during, shapesDuring, after: await waitFor(async () => /Saved/.test(await chip()) && (await chip())), shapesSaved, shapesAfter: await shapes(), editable: await ev(`!document.querySelector(".tl-container").closest("[data-readonly]")`) };
+  await send("Fetch.disable");
+  // 7. offline assets
   res.cdnRequests = cdnRequests.length;
   // cleanup: test boards + remembered board
   for (const b of (await api("/api/boards")).body.boards.map((x) => x.name)) if (!boardsBefore.includes(b)) await api(`/api/boards/${encodeURIComponent(b)}`, { method: "DELETE" });
@@ -86,4 +104,4 @@ const API = "http://127.0.0.1:8787";
   res.boardsAfter = (await api("/api/boards")).body.boards.map((b) => b.name);
   console.log(JSON.stringify(res, null, 1));
   ws.close();
-})();
+})().catch(async (e) => { console.error(e); await onFail(); process.exit(1); });

@@ -10,6 +10,8 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
+// A failed run still deletes the throwaway boards it created.
+let onFail = async () => {};
 const OUT = path.resolve(process.argv[2]);
 const BASE = process.argv[3] || "http://127.0.0.1:5173";
 const API = "http://127.0.0.1:8787";
@@ -29,6 +31,7 @@ window.__blobB64 = async (i) => { const buf = new Uint8Array(await window.__blob
   const q = `vault_id=${encodeURIComponent(vaultId)}`;
   const listBoards = async () => (await (await fetch(`${API}/api/boards?${q}`)).json()).boards.map((b) => b.name);
   const boardsBefore = await listBoards();
+  onFail = async () => { for (const name of await listBoards()) if (!boardsBefore.includes(name)) await fetch(`${API}/api/boards/${encodeURIComponent(name)}?${q}`, { method: "DELETE" }); };
 
   const t = (await (await fetch("http://127.0.0.1:9222/json/list")).json()).find((x) => x.type === "page");
   const ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise((r) => (ws.onopen = r));
@@ -141,4 +144,4 @@ print(json.dumps(out))`, file, `${OUT}/${name}`]).toString());
   res.pageErrors = errors;
   console.log(JSON.stringify(res, null, 1));
   ws.close();
-})().catch((e) => { console.error(e); process.exit(1); });
+})().catch(async (e) => { console.error(e); await onFail(); process.exit(1); });

@@ -6,6 +6,7 @@ import { ApiError } from "@/lib/openapiClient";
 
 export type BoardSaveState =
   | { kind: "new" } // untouched board, nothing on disk yet
+  | { kind: "loading" } // a board is being opened; the canvas is read-only meanwhile
   | { kind: "dirty" }
   | { kind: "saving" }
   | { kind: "saved"; at: string }
@@ -53,8 +54,10 @@ const asSnapshot = (editor: Editor) => getSnapshot(editor.store) as unknown as R
 // the user-change listener and immediately autosave what was just loaded.
 export function useBoardPersistence(editor: Editor | null, vaultId: string) {
   const [name, setName] = useState(() => readLastBoard(vaultId) ?? freshBoardName());
-  const [state, setState] = useState<BoardSaveState>({ kind: "new" });
+  const [state, setState] = useState<BoardSaveState>(() => (readLastBoard(vaultId) ? { kind: "loading" } : { kind: "new" }));
 
+  const stateRef = useRef(state);
+  stateRef.current = state;
   const nameRef = useRef(name);
   const revisionRef = useRef(""); // "" = not on disk yet (next save creates it)
   const dirtyRef = useRef(false);
@@ -129,12 +132,33 @@ export function useBoardPersistence(editor: Editor | null, vaultId: string) {
     setState({ kind: "new" });
   }, [editor]);
 
+  // Opening replaces the whole store when the board arrives, so anything drawn
+  // while it was in flight would be silently dropped (and a late load also
+  // cleared a conflict raised meanwhile). The canvas is read-only until then.
+  const loadBoard = useCallback(
+    async (fetchBoard: () => Promise<BoardDoc>) => {
+      if (!editor) return;
+      const before = stateRef.current;
+      setState({ kind: "loading" });
+      editor.updateInstanceState({ isReadonly: true });
+      try {
+        apply(await fetchBoard());
+      } catch (error) {
+        setState(before);
+        throw error;
+      } finally {
+        editor.updateInstanceState({ isReadonly: false });
+      }
+    },
+    [apply, editor],
+  );
+
   const open = useCallback(
     async (target: string) => {
       await save();
-      apply(await getBoard(vaultId, target));
+      await loadBoard(() => getBoard(vaultId, target));
     },
-    [apply, save, vaultId],
+    [loadBoard, save, vaultId],
   );
 
   const newBoard = useCallback(async () => {
@@ -201,9 +225,9 @@ export function useBoardPersistence(editor: Editor | null, vaultId: string) {
   const restore = useCallback(
     async (versionId: number) => {
       await save();
-      apply(await restoreBoardVersion(vaultId, nameRef.current, versionId, revisionRef.current));
+      await loadBoard(() => restoreBoardVersion(vaultId, nameRef.current, versionId, revisionRef.current));
     },
-    [apply, save, vaultId],
+    [loadBoard, save, vaultId],
   );
 
   // Mount: capture the empty document (used by "New board"), then reopen the
@@ -212,11 +236,22 @@ export function useBoardPersistence(editor: Editor | null, vaultId: string) {
     if (!editor) return;
     emptySnapshotRef.current = getSnapshot(editor.store);
     const last = readLastBoard(vaultId);
-    if (!last) return;
-    getBoard(vaultId, last).then(apply, (error) => {
-      if (error instanceof ApiError && error.status === 404) startFresh();
-      else setState({ kind: "error", message: (error as Error).message });
-    });
+    if (!last) return undefined;
+    let live = true;
+    editor.updateInstanceState({ isReadonly: true }); // see loadBoard
+    getBoard(vaultId, last)
+      .then(
+        (board) => live && apply(board),
+        (error) => {
+          if (!live) return;
+          if (error instanceof ApiError && error.status === 404) startFresh();
+          else setState({ kind: "error", message: (error as Error).message });
+        },
+      )
+      .finally(() => live && editor.updateInstanceState({ isReadonly: false }));
+    return () => {
+      live = false;
+    };
   }, [apply, editor, startFresh, vaultId]);
 
   // Autosave: only user edits to the document (not camera/selection, not loads),

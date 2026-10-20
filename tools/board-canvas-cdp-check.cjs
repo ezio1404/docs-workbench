@@ -6,6 +6,9 @@
 // Never clicks Save. Usage: node tools/board-canvas-cdp-check.cjs <screenshot-dir>
 const fs = require("node:fs");
 const OUT = process.argv[2];
+fs.mkdirSync(OUT, { recursive: true });
+// A failed run still deletes the throwaway boards it created.
+let onFail = async () => {};
 const HOOK = `(() => { const counts = new Map();
   const name = (f) => { const t = f.type; if (!t) return null; const i = t.type || t.render || t; return i.displayName || i.name || null; };
   const isComp = (f) => [0,1,11,14,15].includes(f.tag);
@@ -20,6 +23,7 @@ const API = "http://127.0.0.1:8787";
   const vaultId = (await (await fetch(`${API}/api/scan`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ path: require("node:path").resolve(__dirname, "../ai_docs"), prefer_ai_docs: true }) })).json()).vault_id;
   const listBoards = async () => (await (await fetch(`${API}/api/boards?vault_id=${encodeURIComponent(vaultId)}`)).json()).boards.map((b) => b.name);
   const boardsBefore = await listBoards();
+  onFail = async () => { for (const name of await listBoards()) if (!boardsBefore.includes(name)) await fetch(`${API}/api/boards/${encodeURIComponent(name)}?vault_id=${encodeURIComponent(vaultId)}`, { method: "DELETE" }); };
   // Opening a board must not write it (tldraw adds a presence record on load).
   const revisionOf = async (name) => (await (await fetch(`${API}/api/boards/${encodeURIComponent(name)}?vault_id=${encodeURIComponent(vaultId)}`)).json()).revision;
   const deskBefore = boardsBefore.includes("research-desk") ? await revisionOf("research-desk") : null;
@@ -102,4 +106,4 @@ const API = "http://127.0.0.1:8787";
   if (deskBefore) res.researchDeskUnchanged = (await revisionOf("research-desk")) === deskBefore;
   console.log(JSON.stringify(res, null, 1));
   ws.close();
-})();
+})().catch(async (e) => { console.error(e); await onFail(); process.exit(1); });

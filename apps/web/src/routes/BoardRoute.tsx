@@ -27,6 +27,8 @@ function saveStateLabel(state: BoardSaveState) {
   switch (state.kind) {
     case "new":
       return "New board";
+    case "loading":
+      return "Opening…";
     case "dirty":
       return "Unsaved changes";
     case "saving":

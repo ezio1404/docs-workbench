@@ -9,6 +9,8 @@
 // Usage: node tools/board-drawing-cdp-check.cjs <screenshot-dir> [base-url]
 const fs = require("node:fs");
 const path = require("node:path");
+// A failed run still deletes the throwaway boards it created.
+let onFail = async () => {};
 const OUT = process.argv[2];
 const BASE = process.argv[3] || "http://127.0.0.1:5173";
 const API = "http://127.0.0.1:8787";
@@ -32,6 +34,7 @@ window.__setDark = (dark) => { for (const sel of ['.tl-canvas', '[data-tree-docu
   const listBoards = async () => (await (await fetch(`${API}/api/boards?${q}`)).json()).boards.map((b) => b.name);
   const getBoard = async (name) => (await fetch(`${API}/api/boards/${encodeURIComponent(name)}?${q}`)).json();
   const boardsBefore = await listBoards();
+  onFail = async () => { for (const name of await listBoards()) if (!boardsBefore.includes(name)) await fetch(`${API}/api/boards/${encodeURIComponent(name)}?${q}`, { method: "DELETE" }); };
   const deskBefore = boardsBefore.includes("research-desk") ? (await getBoard("research-desk")).revision : null;
 
   const t = (await (await fetch("http://127.0.0.1:9222/json/list")).json()).find((x) => x.type === "page");
@@ -235,4 +238,4 @@ window.__setDark = (dark) => { for (const sel of ['.tl-canvas', '[data-tree-docu
   res.pageErrors = errors;
   console.log(JSON.stringify(res, null, 1));
   ws.close();
-})().catch((e) => { console.error(e); process.exit(1); });
+})().catch(async (e) => { console.error(e); await onFail(); process.exit(1); });
