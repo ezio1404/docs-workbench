@@ -1,15 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { type FormEvent, memo, useCallback, useEffect, useRef, useState } from "react";
-import { Tldraw, useValue, type Editor } from "tldraw";
-import "tldraw/tldraw.css";
-import { getAssetUrlsByImport } from "@tldraw/assets/imports.vite";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { useValue, type Editor } from "tldraw";
 
 import { BoardAssistant } from "@/features/board/BoardAssistant";
+import { BoardCanvas } from "@/features/board/BoardCanvas";
 import { BoardHistoryMenu } from "@/features/board/BoardHistoryMenu";
 import { BoardSourcesRail } from "@/features/board/BoardSourcesRail";
+import { BoardViewMenu } from "@/features/board/BoardViewMenu";
 import { addDocCard } from "@/features/board/placement";
-import { boardShapeUtils } from "@/features/board/shapes/docCard";
 import { useBoardPersistence, type BoardSaveState } from "@/features/board/useBoardPersistence";
 import { getActiveVaultId, requestPendingOpen } from "@/features/persistence/workspaceStorage";
 import { useTheme } from "@/features/theme/ThemeProvider";
@@ -18,8 +17,9 @@ import { qk } from "@/lib/queryKeys";
 
 // P7 Visual Source Board — standalone route (like /indexing): full-bleed tldraw
 // canvas outside the workspace shell. Boards persist as opaque tldraw snapshots
-// in <vault>/.airead/boards/<name>.json via /api/boards. The doc-card shape,
-// sources rail, assistant and card placement live in features/board/.
+// in <vault>/.airead/boards/<name>.json via /api/boards. The canvas (palette,
+// ink, paper, rulers), doc-card shape, sources rail, assistant and card
+// placement live in features/board/.
 
 function saveStateLabel(state: BoardSaveState) {
   switch (state.kind) {
@@ -37,17 +37,6 @@ function saveStateLabel(state: BoardSaveState) {
       return "Save failed";
   }
 }
-
-// Fonts, icons and translations are bundled and served by the app instead of
-// cdn.tldraw.com, so the canvas and its exports (which embed the fonts) work
-// offline. Module-level: a new object per render would recreate the editor.
-const assetUrls = getAssetUrlsByImport();
-
-// Memoized with stable props: tldraw owns its own rendering, so route-level
-// state (header inputs, status text) must never re-render the canvas.
-const BoardCanvas = memo(function BoardCanvas({ onMount }: { onMount: (editor: Editor) => void }) {
-  return <Tldraw assetUrls={assetUrls} shapeUtils={boardShapeUtils} onMount={onMount} />;
-});
 
 export function BoardRoute() {
   const [vaultId] = useState(() => getActiveVaultId());
@@ -208,6 +197,7 @@ export function BoardRoute() {
           onSaveVersion={board.saveVersion}
           vaultId={vaultId}
         />
+        <BoardViewMenu editor={editor} />
         <button
           type="button"
           disabled={!selectedPath}

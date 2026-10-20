@@ -1,6 +1,6 @@
 # Board v2: a drawing-board canvas with history, pages, and docs integration
 
-Status: In progress. Phase 0 done (`9b05a34`, tldraw 5.5.2 `5a9505f`). **Phase 1 done 2026-10-20** (autosave, conflict-checked atomic saves, git-like SQLite history, self-hosted assets, committed CDP regression checks; closeout `ai_docs/closeouts/2026-10-20-board-phase-1-autosave-history.md`). Not done from Phase 1: IndexedDB crash journal; PDF spike moved to Phase 3. Next: ink spike → Phase 2.
+Status: In progress. Phase 0 done (`9b05a34`, tldraw 5.5.2 `5a9505f`). **Phase 1 done 2026-10-20** (autosave, conflict-checked atomic saves, git-like SQLite history, self-hosted assets, committed CDP regression checks; closeout `ai_docs/closeouts/2026-10-20-board-phase-1-autosave-history.md`). Not done from Phase 1: IndexedDB crash journal; PDF spike moved to Phase 3. Ink spike done (`ink-spike-2026-10-20.md`). **Phase 2 done 2026-10-20** (paper, snap, 24-color palette + custom ink picker, rulers/coordinates/crosshair; 60 fps pan at 4k shapes; closeout `ai_docs/closeouts/2026-10-20-board-phase-2-drawing-board-feel.md`). Next: Phase 3 (pages + PDF export).
 Inputs:
 - `ai_docs/discussions/2026-10-20-board-evaluation.md` (3-agent UX, stress and
   architecture evaluation);
