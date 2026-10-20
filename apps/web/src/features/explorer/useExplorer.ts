@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { useSendToBoard } from "@/features/board/citation";
 import type { ExplorerTarget, TreeEditDraft, TreeNode } from "@/lib/workbench";
 import { folderKey } from "@/lib/workbench";
 
@@ -93,6 +94,7 @@ export function useExplorer(deps: {
     setDraft({ mode: "rename", targetKey, initialName: target.name, path: target.path, parentPath: target.parentPath });
   }, []);
 
+  const sendToBoard = useSendToBoard();
   const onMenuAction = useCallback(
     (action: ExplorerAction, target: ExplorerTarget) => {
       setMenu(null);
@@ -104,8 +106,9 @@ export function useExplorer(deps: {
       else if (action === "reveal") actions.reveal(target.path);
       else if (action === "open-os") actions.openInOsEditor(target.path);
       else if (action === "edit-workbench") onEditInWorkbench(target.path);
+      else if (action === "send-to-board") sendToBoard({ citations: [{ kind: "doc", path: target.path, origin: "reader" }] });
     },
-    [actions, onEditInWorkbench, startCreate, startRename],
+    [actions, onEditInWorkbench, sendToBoard, startCreate, startRename],
   );
 
   const onCommitDraft = useCallback(

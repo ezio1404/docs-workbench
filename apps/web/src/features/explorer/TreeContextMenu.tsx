@@ -5,6 +5,7 @@ import {
   FilePlus,
   FolderOpen,
   FolderPlus,
+  LayoutDashboard,
   Pencil,
   PencilLine,
   Trash2,
@@ -22,7 +23,8 @@ export type ExplorerAction =
   | "copy-path"
   | "reveal"
   | "open-os"
-  | "edit-workbench";
+  | "edit-workbench"
+  | "send-to-board";
 
 export type ContextMenuRequest = { target: ExplorerTarget; x: number; y: number };
 
@@ -48,6 +50,7 @@ function itemsFor(target: ExplorerTarget): Item[] {
     if (isEditablePath(target.path)) {
       items.push({ kind: "item", action: "edit-workbench", label: "Edit in Workbench", Icon: FilePen });
     }
+    items.push({ kind: "item", action: "send-to-board", label: "Send to Board", Icon: LayoutDashboard });
   }
   return items;
 }

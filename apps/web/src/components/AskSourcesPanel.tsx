@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { CornerDownRight, FileText, Loader2, Search, Sparkles, StickyNote } from "lucide-react";
+import { CornerDownRight, FileText, LayoutDashboard, Loader2, Search, Sparkles, StickyNote } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { citationFromRetrieval, useSendToBoard } from "@/features/board/citation";
 import { useNotebooks } from "@/features/notebooks/useNotebooks";
 import { retrieveSources, type Citation, type RetrieveOptions } from "@/lib/api";
 
@@ -39,6 +40,7 @@ export function AskSourcesPanel({
   const [citations, setCitations] = useState<Citation[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const sendToBoard = useSendToBoard();
 
   // Fall back to the prompt only before the user takes over the box; once they've
   // typed, an emptied box is an intentional "nothing to search" — don't snap back
@@ -146,6 +148,15 @@ export function AskSourcesPanel({
             <Sparkles className="h-3.5 w-3.5" />
             Use {citations.length} as context
           </Button>
+          <Button
+            variant="secondary"
+            className="h-7 min-h-7 px-2"
+            onClick={() => sendToBoard({ citations: citations.map((citation) => citationFromRetrieval(citation, "ask")), note: effectiveQuery })}
+            title="Put the question on the Board as a note, wired to a card per passage"
+          >
+            <LayoutDashboard className="h-3.5 w-3.5" />
+            Add all {citations.length} to board
+          </Button>
         </div>
       )}
 
@@ -158,10 +169,10 @@ export function AskSourcesPanel({
               {citations.map((citation) => {
                 const isNote = citation.engine === "note"; // P-f: user's own annotation, not a doc passage
                 return (
-                  <li key={`${citation.path}:${citation.line}:${citation.rank}`}>
+                  <li key={`${citation.path}:${citation.line}:${citation.rank}`} className="flex items-start gap-1">
                     <button
                       type="button"
-                      className="w-full cursor-pointer rounded-md border bg-background p-2 text-left outline-none hover:border-[hsl(var(--agent-accent)/0.5)] hover:bg-muted/30 focus:ring-2 focus:ring-[hsl(var(--agent-accent)/0.24)]"
+                      className="min-w-0 flex-1 cursor-pointer rounded-md border bg-background p-2 text-left outline-none hover:border-[hsl(var(--agent-accent)/0.5)] hover:bg-muted/30 focus:ring-2 focus:ring-[hsl(var(--agent-accent)/0.24)]"
                       onClick={() => onOpen(citation)}
                       title="Open in Reader"
                     >
@@ -189,6 +200,16 @@ export function AskSourcesPanel({
                       </div>
                       <div className="mt-1 line-clamp-2 text-xs text-muted-foreground">{citation.snippet}</div>
                     </button>
+                    <Button
+                      variant="secondary"
+                      size="icon"
+                      className="h-7 w-7 shrink-0"
+                      title="Add to board"
+                      aria-label={`Add passage ${citation.rank} to board`}
+                      onClick={() => sendToBoard({ citations: [citationFromRetrieval(citation, "ask")] })}
+                    >
+                      <LayoutDashboard className="h-3.5 w-3.5" />
+                    </Button>
                   </li>
                 );
               })}

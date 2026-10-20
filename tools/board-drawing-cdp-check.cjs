@@ -224,7 +224,7 @@ window.__setDark = (dark) => { for (const sel of ['.tl-canvas', '[data-tree-docu
   await mouse("mousePressed", s0.x + 50, s0.y + 30); for (let i = 1; i <= 30; i++) { await mouse("mouseMoved", s0.x + 50 - i * 4, s0.y + 30 - i * 2); await sleep(16); } await mouse("mouseReleased", s0.x - 70, s0.y - 30);
   for (let i = 0; i < 30; i++) { await send("Input.dispatchMouseEvent", { type: "mouseWheel", x: m0.x, y: m0.y, deltaX: 12, deltaY: 8 }); await sleep(16); }
   await sleep(300);
-  res.renderScope = await ev(() => { window.__rsOn = false; const c = window.__rs.read(); return { BoardRoute: c.BoardRoute || 0, BoardSourcesRail: c.BoardSourcesRail || 0, BoardCanvas: c.BoardCanvas || 0, BoardPaper: c.BoardPaper || 0, BoardOverlays: c.BoardOverlays || 0, BoardRulers: c.BoardRulers || 0 }; });
+  res.renderScope = await ev(() => { window.__rsOn = false; const c = window.__rs.read(); return { BoardRoute: c.BoardRoute || 0, BoardSourcesRail: c.BoardSourcesRail || 0, BoardCanvas: c.BoardCanvas || 0, BoardPaper: c.BoardPaper || 0, BoardOverlays: c.BoardOverlays || 0, BoardRulers: c.BoardRulers || 0, BoardCardActions: c.BoardCardActions || 0 }; });
 
   // Cleanup: throwaway boards, prefs, theme.
   await view(() => { const labels = [...document.querySelectorAll("[aria-label='Board view settings'] label")]; for (const t of ["Rulers", "Cursor coordinates", "Crosshair"]) labels.find((l) => l.textContent.trim() === t).querySelector("input").click(); });

@@ -10,6 +10,7 @@ import { AskSourcesPanel } from "@/components/AskSourcesPanel";
 import { ChatMessageList } from "@/components/ChatMessageList";
 import { useAIChat } from "@/components/AIChatProvider";
 import { Button } from "@/components/ui/button";
+import { BOARD_HANDOFF, useArrivalHandoff, type AskHandoff } from "@/features/board/citation";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { AIChatSettings, Citation } from "@/lib/api";
 import { useWorkspaceRouteContext } from "@/routes/workspaceRouteContext";
@@ -63,6 +64,15 @@ export function AskWorkspace() {
     workspace,
   } = useAIChat();
   const ctx = useWorkspaceRouteContext();
+  // Board "Ask (n)": ground on the selected cards and start the prompt. After
+  // the commit's effects: the provider (a parent, so its effects run after
+  // ours) resets grounding when the context settles in that same commit.
+  useArrivalHandoff<AskHandoff>(BOARD_HANDOFF.ask, Boolean(ctx?.urlSyncReady), (pending) =>
+    queueMicrotask(() => {
+      setGrounding(pending.citations);
+      setPrompt(pending.prompt);
+    }),
+  );
   // Reuse the reader's tab-open (opens + activates the doc, navigating to the
   // Reader) with the citation's heading queued on the pending-heading channel —
   // the reader scrolls to it on arrival and reflects the doc in the URL.

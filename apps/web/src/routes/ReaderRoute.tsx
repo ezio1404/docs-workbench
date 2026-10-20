@@ -10,13 +10,13 @@ export function ReaderRoute() {
   const ctx = useWorkspaceRouteContext();
   // Consume a one-shot open request from a standalone route (e.g. Board's
   // "Open in Reader"). take() clears it, so re-renders are no-ops.
-  const onOpenTab = ctx?.reader.onOpenTab;
-  const readyForPendingOpen = Boolean(ctx?.urlSyncReady && onOpenTab);
+  const onOpenTabAtHeading = ctx?.reader.onOpenTabAtHeading;
+  const readyForPendingOpen = Boolean(ctx?.urlSyncReady && onOpenTabAtHeading);
   useEffect(() => {
-    if (!readyForPendingOpen || !onOpenTab) return;
+    if (!readyForPendingOpen || !onOpenTabAtHeading) return;
     const pending = takePendingOpen();
-    if (pending) onOpenTab(pending);
-  }, [readyForPendingOpen, onOpenTab]);
+    if (pending) onOpenTabAtHeading(pending.path, pending.headingSlug);
+  }, [readyForPendingOpen, onOpenTabAtHeading]);
   if (!ctx) return null; // transitioning out of the workspace shell
   const { reader, readerScrollRef, handleReaderScroll, readerMainCapped } = ctx;
   const urlSync = (

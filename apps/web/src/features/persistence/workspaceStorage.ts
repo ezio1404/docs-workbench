@@ -416,19 +416,24 @@ export function saveWorkspaceState(vaultId: string, state: StoredWorkspaceState)
 // clobbered by reader URL ownership). Session-scoped so it never goes stale.
 const PENDING_OPEN_KEY = "docs-workbench.pending-open.v1";
 
-export function requestPendingOpen(path: string) {
+export type PendingOpen = { path: string; headingSlug: string | null };
+
+export function requestPendingOpen(path: string, headingSlug: string | null = null) {
   try {
-    window.sessionStorage.setItem(PENDING_OPEN_KEY, path);
+    window.sessionStorage.setItem(PENDING_OPEN_KEY, JSON.stringify({ path, headingSlug }));
   } catch {
     // Storage can be disabled; the navigation still lands on the reader.
   }
 }
 
-export function takePendingOpen(): string | null {
+export function takePendingOpen(): PendingOpen | null {
   try {
-    const path = window.sessionStorage.getItem(PENDING_OPEN_KEY);
-    if (path) window.sessionStorage.removeItem(PENDING_OPEN_KEY);
-    return path;
+    const raw = window.sessionStorage.getItem(PENDING_OPEN_KEY);
+    if (!raw) return null;
+    window.sessionStorage.removeItem(PENDING_OPEN_KEY);
+    // A bare path is the pre-heading format, still in a tab's session storage after an upgrade.
+    const value = raw.startsWith("{") ? (JSON.parse(raw) as PendingOpen) : { path: raw, headingSlug: null };
+    return typeof value.path === "string" ? value : null;
   } catch {
     return null;
   }

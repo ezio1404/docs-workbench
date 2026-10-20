@@ -1,9 +1,10 @@
-import { ChevronLeft, ChevronRight, ExternalLink, FileText, Files, Folder, FolderOpen, Pencil, Search, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, ExternalLink, FileText, Files, Folder, FolderOpen, LayoutDashboard, Pencil, Search, X } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { SearchPreviewPane } from "@/components/SearchPreviewPane";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useSendToBoard } from "@/features/board/citation";
 import { useNotebooks } from "@/features/notebooks/useNotebooks";
 import type { SearchNotebookScope, SearchScopeMode } from "@/features/search/SearchProvider";
 import { useVault } from "@/features/vault/VaultProvider";
@@ -141,6 +142,7 @@ export function SearchWorkspace({
   const kindOptions = ["all", "title", "heading", "body"];
   const documentsByPath = useMemo(() => Object.fromEntries(documents.map((document) => [document.path, document])), [documents]);
   const [previewMatch, setPreviewMatch] = useState<SearchMatch | null>(null);
+  const sendToBoard = useSendToBoard();
   // A new result set (search rerun / page change) makes the open preview stale.
   useEffect(() => setPreviewMatch(null), [results]);
   const pageStart = total === 0 ? 0 : offset + 1;
@@ -369,6 +371,15 @@ export function SearchWorkspace({
                   </Button>
                   <Button variant="secondary" size="icon" title="Reveal file" aria-label="Reveal file" onClick={() => onRevealDocument(match.path)}>
                     <FolderOpen className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="icon"
+                    title="Add to board"
+                    aria-label="Add to board"
+                    onClick={() => sendToBoard({ citations: [{ kind: "passage", path: match.path, heading: match.heading, heading_slug: match.heading_slug, line: match.line, page: match.page, quote: match.snippet, engine: match.engine, origin: "search" }] })}
+                  >
+                    <LayoutDashboard className="h-4 w-4" />
                   </Button>
                 </div>
               </div>

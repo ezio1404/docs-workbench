@@ -5,14 +5,17 @@ import { useValue, type Editor } from "tldraw";
 
 import { BoardAssistant } from "@/features/board/BoardAssistant";
 import { BoardCanvas } from "@/features/board/BoardCanvas";
+import { BoardCardActions, openCitationInReader } from "@/features/board/BoardCardActions";
 import { BoardExportDialog } from "@/features/board/BoardExportDialog";
 import { BoardHistoryMenu } from "@/features/board/BoardHistoryMenu";
 import { BoardPagesMenu } from "@/features/board/BoardPagesMenu";
 import { BoardSourcesRail } from "@/features/board/BoardSourcesRail";
 import { BoardViewMenu } from "@/features/board/BoardViewMenu";
-import { addDocCard } from "@/features/board/placement";
+import { takeBoardDrops, type BoardCitation } from "@/features/board/citation";
+import { addDocCard, placeDrop } from "@/features/board/placement";
+import { OPEN_CITATION_EVENT } from "@/features/board/shapes/docCard";
 import { useBoardPersistence, type BoardSaveState } from "@/features/board/useBoardPersistence";
-import { getActiveVaultId, requestPendingOpen } from "@/features/persistence/workspaceStorage";
+import { getActiveVaultId } from "@/features/persistence/workspaceStorage";
 import { useTheme } from "@/features/theme/ThemeProvider";
 import { listBoards, searchDocs } from "@/lib/api";
 import { qk } from "@/lib/queryKeys";
@@ -55,7 +58,7 @@ export function BoardRoute() {
     editor?.user.updateUserPreferences({ colorScheme: dark ? "dark" : "light" });
   }, [dark, editor]);
 
-  // Path on the single selected card, if any — drives "Open in Reader".
+  // Path on the single selected card, if any — highlights it in the rail.
   const selectedPath = useValue(
     "selected card path",
     () => {
@@ -93,6 +96,25 @@ export function BoardRoute() {
       void refetchBoards();
     }
   }, [board.name, board.state.kind, knownBoards, refetchBoards]);
+
+  // Cards sent from Reader / Search / Ask / Compare wait in the inbox; drain it
+  // once the board has loaded (a load replaces the whole canvas).
+  const loading = board.state.kind === "loading";
+  useEffect(() => {
+    if (!editor || loading) return;
+    const drops = takeBoardDrops();
+    if (drops.length === 0) return;
+    for (const drop of drops) placeDrop(editor, drop);
+    const cards = drops.reduce((sum, drop) => sum + drop.citations.length, 0);
+    flash(`Added ${cards} card${cards === 1 ? "" : "s"}`);
+  }, [editor, flash, loading]);
+
+  // Double-click on a card opens it in the Reader at its heading.
+  useEffect(() => {
+    const onOpen = (event: Event) => openCitationInReader((event as CustomEvent<BoardCitation>).detail, navigate);
+    window.addEventListener(OPEN_CITATION_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_CITATION_EVENT, onOpen);
+  }, [navigate]);
 
   const attempt = async (action: () => Promise<unknown>, done?: string) => {
     try {
@@ -204,21 +226,7 @@ export function BoardRoute() {
         <BoardViewMenu editor={editor} />
         <BoardPagesMenu editor={editor} />
         <BoardExportDialog editor={editor} boardName={board.name} onFlash={flash} />
-        <button
-          type="button"
-          disabled={!selectedPath}
-          onClick={() => {
-            if (!selectedPath) return;
-            // /reader?d= would be clobbered by reader URL ownership; hand off
-            // the open request instead (consumed by ReaderRoute on arrival).
-            requestPendingOpen(selectedPath);
-            void navigate({ to: "/reader" });
-          }}
-          title={selectedPath ?? "Select a source card first"}
-          className="inline-flex h-7 items-center rounded-md border px-2 text-xs font-medium hover:bg-muted disabled:opacity-40"
-        >
-          Open in Reader
-        </button>
+        <BoardCardActions editor={editor} />
         <form onSubmit={(event) => void handleAddSearch(event)} className="relative ml-auto">
           <input
             value={addQuery}
@@ -269,7 +277,7 @@ export function BoardRoute() {
       ) : null}
       <div className="flex flex-1 overflow-hidden">
         <aside className="flex w-64 shrink-0 flex-col border-r bg-background">
-          <BoardSourcesRail editor={editor} selectedPath={selectedPath} />
+          <BoardSourcesRail editor={editor} selectedPath={selectedPath} vaultId={vaultId} boardName={board.name} onFlash={flash} />
           <BoardAssistant editor={editor} onFlash={flash} vaultId={vaultId} />
         </aside>
         <div className="relative flex-1">

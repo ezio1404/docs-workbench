@@ -78,7 +78,7 @@ const API = "http://127.0.0.1:8787";
   await ev(() => { window.__rs.reset(); window.__rsOn = true; });
   await mouse("mousePressed", area.x + 40, area.y + 30); for (let i = 1; i <= 30; i++) { await mouse("mouseMoved", area.x + 40 - i * 4, area.y + 30 - i * 2); await sleep(16); } await mouse("mouseReleased", area.x - 80, area.y - 30);
   await sleep(300);
-  res.dragRenders = await ev(() => { window.__rsOn = false; const c = window.__rs.read(); return { BoardRoute: c.BoardRoute || 0, BoardSourcesRail: c.BoardSourcesRail || 0, BoardCanvas: c.BoardCanvas || 0, BoardAssistant: c.BoardAssistant || 0 }; });
+  res.dragRenders = await ev(() => { window.__rsOn = false; const c = window.__rs.read(); return { BoardRoute: c.BoardRoute || 0, BoardSourcesRail: c.BoardSourcesRail || 0, BoardCanvas: c.BoardCanvas || 0, BoardAssistant: c.BoardAssistant || 0, BoardCardActions: c.BoardCardActions || 0 }; });
   // C. dark theme follows the app
   res.theme = await ev(async () => {
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

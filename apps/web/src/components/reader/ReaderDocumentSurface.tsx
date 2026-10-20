@@ -419,7 +419,7 @@ export function Reader({
       onClose={closeSelectionMenu}
       onSaveAnnotation={() => void saveAnnotationFromMenu()}
       onSaveBookmark={() => void saveBookmarkFromMenu()}
-      onSearch={onSearchSelection}
+      onSearch={onSearchSelection} documentPath={documentPath}
       onUpdate={updateSelectionMenu}
     />
   ) : null;

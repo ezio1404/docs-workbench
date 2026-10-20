@@ -1,7 +1,8 @@
-import { Bookmark as BookmarkIcon, Bot, Check, MessageSquareText, Search, X } from "lucide-react";
+import { Bookmark as BookmarkIcon, Bot, Check, LayoutDashboard, MessageSquareText, Search, X } from "lucide-react";
 import type { RefObject } from "react";
 
 import { Button } from "@/components/ui/button";
+import { useSendToBoard } from "@/features/board/citation";
 import type { Annotation, Bookmark } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import {
@@ -43,6 +44,7 @@ export function BookmarkColorPicker({
 }
 
 export function ReaderSelectionContextMenu({
+  documentPath,
   isAnnotationSaving,
   isBookmarkSaving,
   menu,
@@ -54,6 +56,7 @@ export function ReaderSelectionContextMenu({
   onSearch,
   onUpdate,
 }: {
+  documentPath: string; // "Board" sends the selection as a passage card of this document
   isAnnotationSaving: boolean;
   isBookmarkSaving: boolean;
   menu: ReaderSelectionMenuState;
@@ -67,6 +70,7 @@ export function ReaderSelectionContextMenu({
   onSearch?: (selection: ReaderSelection) => void;
   onUpdate: (next: Partial<ReaderSelectionMenuState>) => void;
 }) {
+  const sendToBoard = useSendToBoard();
   const excerpt = compactAnnotationText(menu.selection.selected_text);
   const isAnnotationMode = menu.mode === "annotation";
   const isBookmarkMode = menu.mode === "bookmark";
@@ -135,6 +139,23 @@ export function ReaderSelectionContextMenu({
             >
               <Bot className="h-4 w-4" />
               Ask
+            </Button>
+          )}
+          {documentPath && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="justify-start"
+              title="Send to Board"
+              aria-label="Send selected text to Board"
+              onClick={() => {
+                const { selected_text, heading_title, heading_slug } = menu.selection;
+                onClose();
+                sendToBoard({ citations: [{ kind: "passage", path: documentPath, heading: heading_title, heading_slug, quote: selected_text.trim(), origin: "reader" }] });
+              }}
+            >
+              <LayoutDashboard className="h-4 w-4" />
+              Board
             </Button>
           )}
         </div>

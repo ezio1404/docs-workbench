@@ -1,4 +1,4 @@
-import { Download, FolderPlus, GitCompare, RefreshCw, X } from "lucide-react";
+import { Download, FolderPlus, GitCompare, LayoutDashboard, RefreshCw, X } from "lucide-react";
 import { useState } from "react";
 
 import { CompareDesk } from "@/components/compare/CompareDesk";
@@ -8,6 +8,7 @@ import { CompareResultContent } from "@/components/compare/CompareResultContent"
 import { downloadCompareMarkdown } from "@/components/compare/compareExport";
 import { TreeItems } from "@/components/DocumentTree";
 import { Button } from "@/components/ui/button";
+import { useSendToBoard } from "@/features/board/citation";
 import type { AssetSummary, CompareMode, CompareResult, DocumentSummary } from "@/lib/api";
 import { buildTree, folderLabel, type MarkdownClickHandler } from "@/lib/workbench";
 import { cn } from "@/lib/utils";
@@ -64,6 +65,15 @@ export function ComparePage({
   onSyncScrollChange: (value: boolean) => void;
 }) {
   const [pickerOpen, setPickerOpen] = useState(false);
+  const sendToBoard = useSendToBoard();
+  const sendBasketToBoard = () => {
+    const names = selectedPaths.map((path) => path.split("/").pop() ?? path);
+    sendToBoard({
+      citations: selectedPaths.map((path) => ({ kind: "doc", path, origin: "compare" })),
+      frame: `Compare: ${names.join(" vs ")}`.slice(0, 120),
+      note: `Notes: ${names.join(" vs ")}`,
+    });
+  };
   const [closedKeys, setClosedKeys] = useState<Record<string, boolean>>({});
   // Diff = BE-computed read-only comparison (existing). Desk = row of live
   // annotatable Reader panes over the basket paths (P-e), added alongside — not
@@ -155,6 +165,10 @@ export function ComparePage({
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             <CompareNotebookControls vaultId={vaultId} selectedPaths={selectedPaths} onSetComparePaths={onSetComparePaths} />
+            <Button size="sm" variant="secondary" disabled={selectedPaths.length === 0} onClick={sendBasketToBoard} title="Send the basket to the Board as a frame of cards with a notes card">
+              <LayoutDashboard className="h-4 w-4" />
+              Send to board
+            </Button>
             <Button size="sm" variant={pickerOpen ? "default" : "secondary"} onClick={() => setPickerOpen((open) => !open)}>
               <FolderPlus className="h-4 w-4" />
               Add files
