@@ -1,6 +1,6 @@
 # Board v2: a drawing-board canvas with history, pages, and docs integration
 
-Status: Plan (owner-approved direction, 2026-10-20). Nothing built yet.
+Status: In progress. Phase 0 core landed 2026-10-20 (`9b05a34`); the tldraw 5.5.2 upgrade and fixture/stress harness are still open. Section 4 corrections from an independent review supersede rows in sections 2–3.
 Inputs:
 - `ai_docs/discussions/2026-10-20-board-evaluation.md` (3-agent UX, stress and
   architecture evaluation);
@@ -83,10 +83,64 @@ Backend: split out a `boards_history.py`.
 | **5. Board inside AppShell** | WorkspacePage `"board"`, `<Activity>` keep-alive, drag-drop citations | L | No AppShell remount Reader→Board→Reader |
 | Later | Templates; collaboration (tldraw sync or Yjs over WebSocket); Excalidraw import/view; arbitrary-hex colors via a custom pen shape | — | — |
 
-**Open owner decisions**
-1. **PDF:** print-to-PDF (vector, zero dependencies, shows the print dialog) vs a
-   one-click download (jsPDF + svg2pdf.js). The recommendation is print first.
-2. **Colors:** a curated named palette (themeable, works with all tools) vs truly
-   arbitrary colors (needs a custom pen shape and doesn't adapt to dark mode).
-   The recommendation is a curated palette of ~24 plus recents.
-3. **tldraw licence:** the watermark stays in production builds without a licence.
+## 4. Independent review corrections (2026-10-20, verified)
+
+A fourth subagent reviewed this plan against the installed tldraw sources and
+ran spikes. The main agent re-checked the four key claims in `node_modules`:
+- the licence gate is in `@tldraw/editor/dist-esm/lib/license/LicenseManager.mjs:59-69` and `LicenseProvider.mjs:10-22`;
+- `Grid` renders only while `isGridMode` is on (`DefaultCanvas.mjs:107-124`);
+- `getCustomDisplayValues` exists in `tldraw/dist-esm/lib/shapes/shared/getDisplayValues.mjs`;
+- rich text exports as `<foreignObject>`.
+
+Rows in sections 2–3 that conflict with this section are superseded.
+
+| Topic | Was | Now |
+|---|---|---|
+| **PDF** | Browser print first; jsPDF + svg2pdf as the download option | **One-click "Download PDF" done on the server**: FastAPI drives the local Playwright Chromium over CDP `Page.printToPDF` (`preferCSSPageSize`), using the `websockets` package already installed. **Fallback:** `window.print()` of the same HTML. A spike produced one 4-page PDF with mixed sizes (A4 portrait and landscape, Letter, phone) at 14.6 KB, with text rendered. **jsPDF + svg2pdf is rejected**: tldraw exports rich text and custom shapes as `<foreignObject>`, which svg2pdf cannot draw. |
+| **Colors** | Curated named palette only; arbitrary colors need a custom pen shape | **24 curated named colors** plus **custom ink**: `meta.ink = {light, dark, alpha, width}`, applied through `ShapeUtil.configure({ getCustomDisplayValues })`. Stamp it on new shapes with `sideEffects.registerBeforeCreateHandler`, and derive the dark variant with an OKLCH lightness flip. Exports and dark mode follow it. **Traps:** pass palette changes through a memoized `themes` prop (`registerColorsFromThemes` runs on every render and drops colors not in the prop), and never remove a palette name (boards that reference it would fail to load). |
+| **Pen size** | `size` × draw-shape `scale` | **`meta.ink.width` through `getCustomDisplayValues`.** `scale` is the dynamic-resize factor: it also scales hit-testing, and `toSvg` (but not `component`) undoes it, so exports would come out mis-sized. |
+| **Paper background** | Override `Grid` | **Draw it in `Background`**, with CSS position driven by the camera via `useQuickReactor` (no React re-render) and coarser steps at low zoom. `Grid` only renders in grid mode, and grid mode isn't persisted. Add an SVG `<pattern>` to the PDF HTML, because `Background` isn't exported. |
+| **Licence** | "Watermark unless licensed" | **Local `http://127.0.0.1` dev = development**: watermark only, works. A **production build on https on a non-loopback host** without a key = `unlicensed-production`: **the canvas is hidden after 5 s** and a tracking call goes out. Any hosted or desktop (e.g. Tauri `https://tauri.localhost`, inferred) distribution needs a key or a move to Excalidraw. Record this in an ADR. |
+| **Autosave** | `store.listen` + debounce | Same, but wrap `loadSnapshot` and restore in `store.mergeRemoteChanges`, so a load doesn't immediately autosave. Make restore an undoable diff, not a store reset. |
+| **History storage** | One gzip object file per snapshot | **One SQLite file per vault**, storing records by content address with a manifest per commit, so unchanged shapes are shared between versions. Hash only `snapshot.document` with sorted keys. Checkpoint on idle or a timer, not every 1 s autosave. Measured gzip: diagrams 12%, pen sketches 59% (base64 point data compresses poorly). Per-file stat is slow on the `/mnt/c` vault. |
+| **Revision** | `mtime_ns` string | The **sha256 of the file bytes** (OneDrive can touch mtimes); retry `os.replace` on Windows lock errors (inferred). |
+| **Offline** | Not covered | **Self-host the tldraw fonts and icons via `assetUrls`.** They currently load from cdn.tldraw.com, which breaks offline use and export. |
+
+**Phase changes**
+- **Phase 0** adds the tldraw **5.2.2 → 5.5.2 upgrade** (verified small breaks:
+  `setCamera` throws on non-finite values, `filterHistory` semantics,
+  `usePassThroughMouseOverEvents` removed, a geo flip migration). It brings fixes
+  for last-frame listener loss, undo-stack corruption, migration robustness,
+  export fonts and pen pressure. Phase 0 also adds a board fixture corpus and the
+  stress harness.
+- **Phase 1** adds self-hosted assets and the server-side PDF spike.
+- **Before Phase 2:** a 1-hour spike of `getCustomDisplayValues` ink.
+
+**Additions (ranked by value for effort)**
+1. IndexedDB crash-recovery journal of unsent changes, cleared on a successful
+   PUT; the vault stays the source of truth.
+2. Self-hosted assets.
+3. Expose free tldraw built-ins: lock, hide, minimap, shape snapping, export of
+   the selection only.
+4. A structured history diff (shapes added, removed, changed) plus a thumbnail.
+5. Gzip and hashing in a Web Worker, only if client drafts exceed ~2 MB.
+6. A virtualized layer panel, later.
+
+**Phase 0 results (2026-10-20, dev build, headless Chromium)**
+- **Cards:** 6 cards added through the UI, 0 overlaps, all clear of the overlays;
+  1 px border on a solid panel background.
+- **Theme:** the canvas follows the app in both directions.
+- **Re-renders while dragging:** 0 for BoardRoute, the rail and the canvas.
+- **Speed:** **57 fps dev** dragging on a 1,000-shape board (the stress test
+  measured 21 fps before).
+- **Compatibility:** `research-desk` still loads with the migrations scaffold.
+- **Backend:** pytest rejects `name\n`, a trailing space or dot, and a leading
+  `-`; a missing board returns 404.
+
+**Owner decisions (updated)**
+1. **PDF:** server-side one-click download with a print fallback (replaces the
+   earlier print-vs-jsPDF choice).
+2. **Colors:** curated palette plus custom ink via meta. You get arbitrary
+   colors without a custom pen shape.
+3. **Licence:** fine for local use. Before any hosted or desktop release, buy a
+   key or plan an Excalidraw path.
