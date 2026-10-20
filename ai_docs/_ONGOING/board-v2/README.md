@@ -1,6 +1,6 @@
 # Board v2: a drawing-board canvas with history, pages, and docs integration
 
-Status: In progress. Phase 0 core landed 2026-10-20 (`9b05a34`); the tldraw 5.5.2 upgrade and fixture/stress harness are still open. Section 4 corrections from an independent review supersede rows in sections 2–3.
+Status: In progress. Phase 0 core landed 2026-10-20 (`9b05a34`); tldraw upgraded to 5.5.2 the same day (re-verified: cards, 0 re-renders on drag, 57 fps dev at 1k shapes, `research-desk` loads, theme sync). Open in Phase 0: board fixture corpus + committed stress harness. Section 4 corrections from an independent review supersede rows in sections 2–3.
 Inputs:
 - `ai_docs/discussions/2026-10-20-board-evaluation.md` (3-agent UX, stress and
   architecture evaluation);

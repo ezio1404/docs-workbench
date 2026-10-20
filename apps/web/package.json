@@ -39,12 +39,12 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "tailwind-merge": "^2.5.4",
-    "tldraw": "^5.2.2",
+    "tldraw": "^5.5.2",
     "xlsx": "^0.18.5",
     "zustand": "^5.0.15"
   },
   "devDependencies": {
-    "@tldraw/tlschema": "5.2.2",
+    "@tldraw/tlschema": "5.5.2",
     "@types/markdown-it": "^14.1.2",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
