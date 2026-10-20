@@ -1,5 +1,5 @@
 import { memo, useCallback } from "react";
-import { Tldraw, type Editor, type TLComponents } from "tldraw";
+import { Tldraw, type Editor, type TLComponents, type TLUiOverrides } from "tldraw";
 import "tldraw/tldraw.css";
 import { getAssetUrlsByImport } from "@tldraw/assets/imports.vite";
 
@@ -30,6 +30,12 @@ const components: TLComponents = {
   StylePanel: BoardStylePanel,
 };
 
+// tldraw's grid toggle (Preferences, Ctrl+') is labelled "Show grid", but the
+// board draws its own paper instead of tldraw's Grid, so here it only snaps.
+const overrides: TLUiOverrides = {
+  translations: { en: { "action.toggle-grid.menu": "Snap to grid", "action.toggle-grid": "Toggle snap to grid" } },
+};
+
 // Memoized with stable props: tldraw owns its own rendering, so route-level
 // state (header inputs, status text) must never re-render the canvas.
 export const BoardCanvas = memo(function BoardCanvas({ onMount }: { onMount: (editor: Editor) => void }) {
@@ -48,6 +54,7 @@ export const BoardCanvas = memo(function BoardCanvas({ onMount }: { onMount: (ed
       shapeUtils={shapeUtils}
       themes={boardThemes}
       components={components}
+      overrides={overrides}
       onMount={handleMount}
     />
   );

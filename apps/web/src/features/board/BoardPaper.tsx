@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { useEditor, useQuickReactor } from "tldraw";
+import { useEditor, useQuickReactor, useValue } from "tldraw";
 
 import { useBoardUi, type PaperStyle } from "@/features/board/boardUiStore";
 
@@ -30,7 +30,7 @@ function spacingFor(style: Exclude<PaperStyle, "blank">, gridSize: number, zoom:
 export function BoardPaper() {
   const editor = useEditor();
   const paper = useBoardUi((state) => state.paper);
-  const grid = useBoardUi((state) => state.grid);
+  const grid = useValue("board snap to grid", () => editor.getInstanceState().isGridMode, [editor]);
   // Snap on with blank paper still shows where things snap (faint dots).
   const style: PaperStyle = paper === "blank" && grid ? "dots" : paper;
   const patternRef = useRef<HTMLDivElement>(null);

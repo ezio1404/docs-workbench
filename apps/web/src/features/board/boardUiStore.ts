@@ -7,8 +7,8 @@ import { DEFAULT_FAVORITES, isPaletteName, type PaletteName } from "@/features/b
 // Board view and pen preferences, per user (this browser profile), persisted in
 // localStorage. Kept out of React state at the route: the canvas overlays and
 // the picker subscribe to just the fields they draw, and tldraw-side effects
-// (grid mode, ink stamping) read it imperatively. Grid mode is tldraw *session*
-// state (not saved with the board), so the user's toggle lives here.
+// (ink stamping) read it imperatively. Snap to grid is tldraw's own toggle
+// (menu / Ctrl+'), saved with each board's session; it isn't duplicated here.
 
 export type PaperStyle = "dots" | "ruled" | "graph" | "blank";
 export type RulerUnit = "px" | "mm" | "in";
@@ -19,7 +19,6 @@ export type RecentColor = PaletteName | { light: string; dark: string };
 export type BoardUiState = {
   paper: PaperStyle;
   paperTint: boolean;
-  grid: boolean; // tldraw isGridMode: snap to the document gridSize
   rulers: boolean;
   units: RulerUnit;
   coordinates: boolean;
@@ -39,7 +38,6 @@ const MAX_FAVORITES = 8;
 export const BOARD_UI_DEFAULTS: BoardUiState = {
   paper: "dots",
   paperTint: true,
-  grid: false,
   rulers: false,
   units: "px",
   coordinates: false,
@@ -91,7 +89,6 @@ function load(): BoardUiState {
   return {
     paper: oneOf(raw.paper, ["dots", "ruled", "graph", "blank"] as const, d.paper),
     paperTint: bool(raw.paperTint, d.paperTint),
-    grid: bool(raw.grid, d.grid),
     rulers: bool(raw.rulers, d.rulers),
     units: oneOf(raw.units, ["px", "mm", "in"] as const, d.units),
     coordinates: bool(raw.coordinates, d.coordinates),

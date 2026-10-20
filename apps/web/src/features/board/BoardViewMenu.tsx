@@ -17,7 +17,7 @@ const PAPERS: { value: PaperStyle; label: string }[] = [
 const UNITS: RulerUnit[] = ["px", "mm", "in"];
 const GRID_SIZES = [5, 8, 10, 16, 20, 25, 32, 40];
 
-type Toggle = keyof Pick<BoardUiState, "paperTint" | "grid" | "rulers" | "coordinates" | "crosshair">;
+type Toggle = keyof Pick<BoardUiState, "paperTint" | "rulers" | "coordinates" | "crosshair">;
 
 function Check({ field, label, hint }: { field: Toggle; label: string; hint?: string }) {
   const checked = useBoardUi((state) => state[field]);
@@ -106,8 +106,10 @@ export const BoardViewMenu = memo(function BoardViewMenu({ editor }: { editor: E
           <Check field="paperTint" label="Paper tint" hint="A warm off-white (light) or charcoal (dark) paper" />
 
           <div className="border-t pt-2 text-[11px] font-semibold uppercase text-muted-foreground">Grid</div>
-          <Check field="grid" label="Snap to grid" hint="tldraw grid mode: moving and drawing snap to the grid size" />
-          <label className="flex items-center justify-between gap-2 px-1 text-xs">
+          <label
+            className="flex items-center justify-between gap-2 px-1 text-xs"
+            title="The spacing tldraw's “Snap to grid” (main menu, Ctrl+') snaps to"
+          >
             Grid size (this board)
             <select
               value={gridSize}

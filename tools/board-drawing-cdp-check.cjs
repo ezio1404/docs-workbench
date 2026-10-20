@@ -127,8 +127,8 @@ window.__setDark = (dark) => { for (const sel of ['.tl-canvas', '[data-tree-docu
   await shot("A-paper-dots-zoom-10pct");
   await ev(() => window.__ed().setCamera({ x: 0, y: 0, z: 1 }));
 
-  // B. Grid + snap: toggle in View, draw a rectangle, drag it by an odd offset.
-  await view(() => { const input = [...document.querySelectorAll("[aria-label='Board view settings'] label")].find((l) => l.textContent.includes("Snap to grid")).querySelector("input"); if (!input.checked) input.click(); });
+  // B. Snap to grid (tldraw's own toggle; the board sets its grid size): draw a rectangle, drag it by an odd offset.
+  await ev(() => window.__ed().updateInstanceState({ isGridMode: true }));
   res.snap = { gridMode: await ev(() => window.__ed().getInstanceState().isGridMode) };
   const r0 = at(0.62, 0.62);
   await tool("geo");
@@ -140,7 +140,7 @@ window.__setDark = (dark) => { for (const sel of ['.tl-canvas', '[data-tree-docu
   res.snap.shape = await ev((id) => { const ed = window.__ed(); const s = ed.getShape(id); const g = ed.getDocumentSettings().gridSize; return { before: null, x: s.x, y: s.y, gridSize: g, onGrid: s.x % g === 0 && s.y % g === 0 }; }, before.id);
   res.snap.shape.before = before;
   await shot("B-snap-grid-light");
-  await view(() => [...document.querySelectorAll("[aria-label='Board view settings'] label")].find((l) => l.textContent.includes("Snap to grid")).querySelector("input").click());
+  await ev(() => window.__ed().updateInstanceState({ isGridMode: false }));
 
   // C. Palette: pick a named color for the selected rectangle via the picker.
   await tool("select"); await ev((id) => window.__ed().select(id), before.id); await sleep(150);
