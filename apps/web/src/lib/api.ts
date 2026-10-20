@@ -429,6 +429,22 @@ export function deleteBoard(vaultId: string, name: string) {
   }) as Promise<{ boards: BoardMeta[] }>;
 }
 
+// Board export document -> vector PDF via the server's Chromium. null = the
+// server can't print (503: no Chromium), so the caller falls back to browser print.
+export async function exportBoardPdf(html: string): Promise<Blob | null> {
+  const response = await fetch(openApiUrl<"/api/export/pdf", "post">("/api/export/pdf", {}), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ html }),
+  });
+  if (response.status === 503) return null;
+  if (!response.ok) {
+    const data = (await response.json().catch(() => null)) as { detail?: unknown } | null;
+    throw new Error(typeof data?.detail === "string" ? data.detail : `PDF export failed (${response.status})`);
+  }
+  return response.blob();
+}
+
 export function listBoardVersions(vaultId: string, name: string, init?: Pick<RequestInit, "signal">) {
   return openApiJson("get", "/api/boards/{name}/versions", {
     pathParams: { name },

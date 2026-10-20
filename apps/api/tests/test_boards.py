@@ -189,3 +189,48 @@ def test_board_history_prune_keeps_named(tmp_path: Path) -> None:
     assert sum(v.kind == "auto" for v in versions) == board_history.KEEP_RECENT
     oldest_auto = min(v.id for v in versions if v.kind == "auto")
     assert board_history.load_version(vault, "desk", oldest_auto)["store"]  # survivors still load after GC
+
+
+def _pdf_doc(*pages: tuple[int, int], extra: str = "") -> str:
+    rules = "".join(f"@page p{i} {{ size: {w}px {h}px; margin: 0 }}" for i, (w, h) in enumerate(pages))
+    body = "".join(
+        f'<div style="page:p{i};width:{w}px;height:{h}px;break-after:page">{extra if i == 0 else ""}'
+        f'<svg width="{w}" height="{h}"><text x="20" y="40">page {i}</text></svg></div>'
+        for i, (w, h) in enumerate(pages)
+    )
+    return f"<!doctype html><html><head><style>{rules} body{{margin:0}}</style></head><body>{body}</body></html>"
+
+
+def test_export_pdf_mixed_page_sizes_and_isolation(tmp_path: Path) -> None:
+    import re
+
+    import pytest
+
+    from apps.api.docs_workbench_api import board_pdf
+
+    if not board_pdf.find_chrome():
+        pytest.skip("no Chromium for PDF export")
+    secret = tmp_path / "secret.png"
+    import base64
+
+    secret.write_bytes(base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg=="))
+    client = TestClient(main.app)
+    # A4 portrait, A4 landscape, phone; the file:// image must be blocked by the injected CSP.
+    html = _pdf_doc((794, 1123), (1123, 794), (393, 852), extra=f'<div style="position:absolute;-webkit-print-color-adjust:exact;width:50px;height:50px;background:url({secret.as_uri()})"></div>')
+    resp = client.post("/api/export/pdf", json={"html": html})
+    assert resp.status_code == 200 and resp.headers["content-type"] == "application/pdf"
+    boxes = [tuple(round(float(v)) for v in m.split()[2:]) for m in re.findall(rb"/MediaBox\s*\[([^\]]*)\]", resp.content)]
+    assert boxes == [(596, 842), (842, 596), (295, 639)]  # px * 0.75 = pt
+    assert b"/Subtype /Image" not in resp.content
+
+
+def test_export_pdf_rejects_and_reports_missing_chrome(monkeypatch) -> None:
+    from apps.api.docs_workbench_api import board_pdf
+
+    client = TestClient(main.app)
+    refresh = _pdf_doc((100, 100)).replace("<head>", '<head><meta http-equiv="refresh" content="0;url=file:///etc/passwd">')
+    assert client.post("/api/export/pdf", json={"html": refresh}).status_code == 400
+    assert client.post("/api/export/pdf", json={"html": "<p>no head</p>"}).status_code == 400
+    monkeypatch.setattr(board_pdf, "find_chrome", lambda: None)
+    resp = client.post("/api/export/pdf", json={"html": _pdf_doc((100, 100))})
+    assert resp.status_code == 503 and "Chromium" in resp.json()["detail"]

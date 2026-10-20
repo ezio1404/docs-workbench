@@ -472,6 +472,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/export/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Export Pdf
+         * @description Print a board export document (HTML with CSS @page sizes) to a vector PDF.
+         */
+        post: operations["export_pdf_api_export_pdf_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/git/history": {
         parameters: {
             query?: never;
@@ -1673,6 +1693,14 @@ export interface components {
             name: string;
             /** Updated At */
             updated_at: string;
+        };
+        /**
+         * BoardPdfRequest
+         * @description A board export document; see board_pdf.py.
+         */
+        BoardPdfRequest: {
+            /** Html */
+            html: string;
         };
         /** BoardRestoreRequest */
         BoardRestoreRequest: {
@@ -3770,6 +3798,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BoardDoc"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_pdf_api_export_pdf_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BoardPdfRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
                 };
             };
             /** @description Validation Error */

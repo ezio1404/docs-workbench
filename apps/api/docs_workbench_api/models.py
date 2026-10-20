@@ -350,6 +350,12 @@ class BoardRestoreRequest(BaseModel):
     base_revision: str | None = None
 
 
+class BoardPdfRequest(BaseModel):
+    """A board export document; see board_pdf.py."""
+
+    html: str
+
+
 class BoardListResult(BaseModel):
     boards: list[BoardMeta] = Field(default_factory=list)
 

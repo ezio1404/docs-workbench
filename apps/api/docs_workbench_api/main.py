@@ -31,6 +31,7 @@ from .models import (
     AnnotationUpdateRequest,
     BoardDoc,
     BoardListResult,
+    BoardPdfRequest,
     BoardRestoreRequest,
     BoardSaveRequest,
     BoardSaveResult,
@@ -121,6 +122,7 @@ from .rg_search import RgUnavailable, rg_available, rg_search
 from .git_history import git_blame, git_log, is_git_repo
 from .recents import RECENTS_MAX, add_pin, read_pins, read_recents, record_recent, remove_pin
 from . import board_history
+from .board_pdf import PdfRejected, PdfUnavailable, render_pdf
 from .board_history import VersionNotFound
 from .boards import BoardConflict, BoardNotFound, BoardTooLarge, delete_board, get_board, list_boards, save_board
 from .notebooks import create_notebook, delete_notebook, list_notebooks, update_notebook
@@ -695,6 +697,17 @@ def boards_version_restore(name: str, version_id: int, request: BoardRestoreRequ
         return get_board(vault, name)
     except VaultError as exc:
         raise board_error(exc) from exc
+
+
+@app.post("/api/export/pdf", response_class=Response, responses={200: {"content": {"application/pdf": {}}}})
+def export_pdf(request: BoardPdfRequest) -> Response:
+    """Print a board export document (HTML with CSS @page sizes) to a vector PDF."""
+    try:
+        return Response(content=render_pdf(request.html), media_type="application/pdf")
+    except PdfRejected as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except PdfUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
 @app.get("/api/git/history", response_model=GitHistoryResult)
