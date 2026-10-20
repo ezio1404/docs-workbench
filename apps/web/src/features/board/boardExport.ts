@@ -7,8 +7,7 @@ import { type BoardPage } from "@/features/board/pages";
 // Chromium, see apps/api/docs_workbench_api/board_pdf.py) or the browser's
 // print dialog as the fallback. Every page is an SVG from tldraw's own
 // exporter (fonts embedded, custom ink applied), always in light mode: it's
-// going to paper. The canvas paper pattern isn't exported (ink on white).
-// ponytail: paper pattern in exports skipped; add an SVG <pattern> when asked.
+// going to paper. tldraw's grid isn't exported (ink on white).
 
 export const mmToPx = (mm: number) => (mm * 96) / 25.4;
 // Readability floor for "fit to one page": tldraw's smallest text (size s, 18

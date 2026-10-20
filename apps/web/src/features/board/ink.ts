@@ -12,8 +12,9 @@ import {
 
 import { flipToDark, flipToLight, mixHex, normalizeHex, withAlpha } from "@/features/board/color";
 
-// Custom ink: arbitrary colors and a continuous pen width without a custom
-// shape. A shape may carry meta.ink = { light, dark, alpha, width } (every field
+// Custom ink (legacy, from the board's old color/pen picker; kept so boards
+// that use it still render): arbitrary colors and a continuous pen width
+// without a custom shape. A shape may carry meta.ink = { light, dark, alpha, width } (every field
 // optional); the configured default shape utils below read it through
 // getCustomDisplayValues, which tldraw consults for the canvas *and* SVG export,
 // in the export's own color mode. props.color keeps the nearest named color, so
@@ -23,10 +24,7 @@ import { flipToDark, flipToLight, mixHex, normalizeHex, withAlpha } from "@/feat
 
 export type BoardInk = { light?: string; dark?: string; alpha?: number; width?: number };
 
-export const INK_WIDTH_RANGE = { min: 0.5, max: 32 } as const;
-export const INK_SHAPE_TYPES = new Set(["draw", "geo", "arrow", "line", "highlight", "text"]);
-// Shapes whose stroke width the pen-size slider controls (text has none).
-export const INK_WIDTH_TYPES = new Set(["draw", "geo", "arrow", "line", "highlight"]);
+const INK_WIDTH_RANGE = { min: 0.5, max: 32 } as const;
 
 /** meta.ink, validated (it is free-form JSON on disk). */
 export function readInk(shape: TLShape): BoardInk | null {
@@ -124,77 +122,28 @@ const TextInk = TextShapeUtil.configure({
 /** Replace tldraw's defaults by type (Tldraw merges custom utils over defaults). */
 export const inkShapeUtils = [DrawInk, GeoInk, ArrowInk, LineInk, HighlightInk, TextInk];
 
-// Tools that create a fresh shape from the current styles. Pastes, duplicates
-// and alt-drag copies happen in the select tool and keep their own ink.
-const CREATION_TOOLS = new Set(["draw", "geo", "arrow", "line", "highlight", "text"]);
-
-function isFreshText(shape: TLShape) {
-  if (shape.type !== "text") return false;
-  const content = (shape.props as { richText?: { content?: { content?: unknown[] }[] } }).richText?.content;
-  return !content || content.every((block) => !block.content || block.content.length === 0);
-}
-
 /**
- * Stamp the current pen (custom color and/or width) onto shapes the user
- * creates with a drawing tool, or a new empty text (double-click in select).
- * Returns the disposer. `getPen` reads the UI store at creation time.
+ * tldraw's style panel is the only way to style shapes now. A shape with legacy
+ * custom ink would ignore a color or size change made there (the ink wins in
+ * getCustomDisplayValues), so a user change to color drops the ink's colors
+ * and a change to size drops its width. Returns the disposer.
  */
-export function registerInkStamp(editor: Editor, getPen: () => BoardInk | null) {
-  return editor.sideEffects.registerBeforeCreateHandler("shape", (shape, source) => {
-    if (source !== "user" || !INK_SHAPE_TYPES.has(shape.type) || shape.meta?.ink) return shape;
-    if (!CREATION_TOOLS.has(editor.getCurrentToolId()) && !isFreshText(shape)) return shape;
-    const pen = getPen();
-    if (!pen) return shape;
-    const ink: BoardInk = { ...pen };
-    if (!INK_WIDTH_TYPES.has(shape.type)) delete ink.width;
-    if (Object.keys(ink).length === 0) return shape;
-    return { ...shape, meta: { ...shape.meta, ink } };
+export function registerInkRelease(editor: Editor) {
+  return editor.sideEffects.registerBeforeChangeHandler("shape", (prev, next, source) => {
+    if (source !== "user") return next;
+    const ink = readInk(next);
+    if (!ink) return next;
+    const before = prev.props as { color?: unknown; size?: unknown };
+    const after = next.props as { color?: unknown; size?: unknown };
+    const kept: BoardInk = { ...ink };
+    if (before.color !== after.color) {
+      delete kept.light;
+      delete kept.dark;
+      delete kept.alpha;
+    }
+    if (before.size !== after.size) delete kept.width;
+    if (Object.keys(kept).length === Object.keys(ink).length) return next;
+    // meta must be plain JSON; null = no ink (readInk treats it so).
+    return { ...next, meta: { ...next.meta, ink: Object.keys(kept).length > 0 ? kept : null } };
   });
 }
-
-/** Shapes in the selection that take ink (descending into groups). */
-export function selectedInkShapes(editor: Editor): TLShape[] {
-  const out: TLShape[] = [];
-  const visit = (shape: TLShape) => {
-    if (shape.type === "group") {
-      for (const id of editor.getSortedChildIdsForParent(shape.id)) {
-        const child = editor.getShape(id);
-        if (child) visit(child);
-      }
-    } else if (INK_SHAPE_TYPES.has(shape.type)) {
-      out.push(shape);
-    }
-  };
-  editor.getSelectedShapes().forEach(visit);
-  return out;
-}
-
-/** Drop unset fields (meta must be plain JSON: no `undefined` values). */
-export function cleanInk(ink: BoardInk | null): BoardInk | null {
-  if (!ink) return null;
-  const out: BoardInk = {};
-  if (ink.light) out.light = ink.light;
-  if (ink.dark) out.dark = ink.dark;
-  if (ink.alpha !== undefined && ink.alpha < 1) out.alpha = ink.alpha;
-  if (ink.width !== undefined) out.width = ink.width;
-  return Object.keys(out).length > 0 ? out : null;
-}
-
-/**
- * Rewrite meta.ink on the given shapes (no-op updates skipped). `next` returns
- * the new ink, null to remove it. meta merges shallowly in updateShapes, so a
- * removed ink is stored as ink: null, which readInk treats as no ink.
- */
-export function updateInk(editor: Editor, shapes: TLShape[], next: (ink: BoardInk | null, shape: TLShape) => BoardInk | null) {
-  const updates = [];
-  for (const shape of shapes) {
-    const current = readInk(shape);
-    const ink = cleanInk(next(current, shape));
-    if (JSON.stringify(ink) === JSON.stringify(current)) continue;
-    updates.push({ id: shape.id, type: shape.type, meta: { ink } });
-  }
-  if (updates.length > 0) editor.updateShapes(updates);
-}
-
-/** Stroke width tldraw draws for a size style (theme.strokeWidth 2 x STROKE_SIZES). */
-export const SIZE_WIDTH: Record<string, number> = { s: 2, m: 3.5, l: 5, xl: 10 };

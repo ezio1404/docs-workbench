@@ -2,22 +2,17 @@ import { SlidersHorizontal } from "lucide-react";
 import { memo, useEffect, useRef, useState, type ReactNode } from "react";
 import { useValue, type Editor } from "tldraw";
 
-import { setBoardUi, useBoardUi, type BoardUiState, type PaperStyle, type RulerUnit } from "@/features/board/boardUiStore";
+import { setBoardUi, useBoardUi, type BoardUiState, type RulerUnit } from "@/features/board/boardUiStore";
 
-// Header popover for the board's view preferences (paper, snap, rulers, ...).
+// Header popover for the board's view settings tldraw doesn't have: the grid
+// size its "Show grid" snaps to, and the measuring overlays.
 // Each control writes the Zustand UI store; the canvas pieces subscribe to
 // their own field, so a toggle re-renders only the piece it changes.
 
-const PAPERS: { value: PaperStyle; label: string }[] = [
-  { value: "dots", label: "Dots" },
-  { value: "ruled", label: "Ruled" },
-  { value: "graph", label: "Graph" },
-  { value: "blank", label: "Blank" },
-];
 const UNITS: RulerUnit[] = ["px", "mm", "in"];
 const GRID_SIZES = [5, 8, 10, 16, 20, 25, 32, 40];
 
-type Toggle = keyof Pick<BoardUiState, "paperTint" | "rulers" | "coordinates" | "crosshair">;
+type Toggle = keyof Pick<BoardUiState, "rulers" | "coordinates" | "crosshair">;
 
 function Check({ field, label, hint }: { field: Toggle; label: string; hint?: string }) {
   const checked = useBoardUi((state) => state[field]);
@@ -63,7 +58,6 @@ function Segmented<T extends string>({
 export const BoardViewMenu = memo(function BoardViewMenu({ editor }: { editor: Editor | null }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
-  const paper = useBoardUi((state) => state.paper);
   const units = useBoardUi((state) => state.units);
   // Grid size is a property of the board (saved with it), not a preference.
   const gridSize = useValue("board grid size", () => editor?.getDocumentSettings().gridSize ?? 10, [editor]);
@@ -90,7 +84,7 @@ export const BoardViewMenu = memo(function BoardViewMenu({ editor }: { editor: E
         aria-haspopup="dialog"
         onClick={() => setOpen((value) => !value)}
         className="inline-flex h-7 items-center gap-1 rounded-md border px-2 text-xs font-medium hover:bg-muted"
-        title="Paper, grid and rulers"
+        title="Grid size and rulers"
       >
         <SlidersHorizontal className="h-3.5 w-3.5" />
         View
@@ -101,14 +95,10 @@ export const BoardViewMenu = memo(function BoardViewMenu({ editor }: { editor: E
           aria-label="Board view settings"
           className="absolute left-0 top-8 z-50 w-64 space-y-2 rounded-md border bg-background p-2 shadow-lg"
         >
-          <div className="text-[11px] font-semibold uppercase text-muted-foreground">Paper</div>
-          <Segmented label="Paper style" options={PAPERS} value={paper} onChange={(value) => setBoardUi({ paper: value })} />
-          <Check field="paperTint" label="Paper tint" hint="A warm off-white (light) or charcoal (dark) paper" />
-
-          <div className="border-t pt-2 text-[11px] font-semibold uppercase text-muted-foreground">Grid</div>
+          <div className="text-[11px] font-semibold uppercase text-muted-foreground">Grid</div>
           <label
             className="flex items-center justify-between gap-2 px-1 text-xs"
-            title="The spacing tldraw's “Snap to grid” (main menu, Ctrl+') snaps to"
+            title="The spacing of tldraw's grid (Preferences → Show grid, Ctrl+')"
           >
             Grid size (this board)
             <select

@@ -106,4 +106,6 @@ const API = "http://127.0.0.1:8787";
   if (deskBefore) res.researchDeskUnchanged = (await revisionOf("research-desk")) === deskBefore;
   console.log(JSON.stringify(res, null, 1));
   ws.close();
-})().catch(async (e) => { console.error(e); await onFail(); process.exit(1); });
+// Wait past the board's 1 s autosave first, or a save still pending writes a
+// board back after it was deleted.
+})().catch(async (e) => { console.error(e); await new Promise((r) => setTimeout(r, 2500)); await onFail(); process.exit(1); });

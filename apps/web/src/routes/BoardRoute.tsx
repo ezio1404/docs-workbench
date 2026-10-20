@@ -22,9 +22,9 @@ import { qk } from "@/lib/queryKeys";
 
 // P7 Visual Source Board — standalone route (like /indexing): full-bleed tldraw
 // canvas outside the workspace shell. Boards persist as opaque tldraw snapshots
-// in <vault>/.airead/boards/<name>.json via /api/boards. The canvas (palette,
-// ink, paper, rulers), pages + export, doc-card shape, sources rail, assistant
-// and card placement live in features/board/.
+// in <vault>/.airead/boards/<name>.json via /api/boards. The canvas (tldraw's
+// UI + palette, legacy ink, rulers), pages + export, doc-card shape, sources
+// rail, assistant and card placement live in features/board/.
 
 function saveStateLabel(state: BoardSaveState) {
   switch (state.kind) {

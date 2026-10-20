@@ -1,14 +1,23 @@
 import { memo, useCallback } from "react";
-import { Tldraw, type Editor, type TLComponents, type TLUiOverrides } from "tldraw";
+import {
+  DefaultMainMenu,
+  DefaultMainMenuContent,
+  Tldraw,
+  TldrawUiMenuActionItem,
+  TldrawUiMenuGroup,
+  TldrawUiMenuItem,
+  TldrawUiMenuSubmenu,
+  useActions,
+  type Editor,
+  type TLComponents,
+  type TLUiOverrides,
+} from "tldraw";
 import "tldraw/tldraw.css";
 import { getAssetUrlsByImport } from "@tldraw/assets/imports.vite";
 
 import "@/features/board/board.css";
-import { attachBoardUi } from "@/features/board/boardEditorSync";
 import { BoardOverlays } from "@/features/board/BoardOverlays";
-import { BoardPaper } from "@/features/board/BoardPaper";
-import { BoardStylePanel } from "@/features/board/BoardStylePanel";
-import { inkShapeUtils } from "@/features/board/ink";
+import { inkShapeUtils, registerInkRelease } from "@/features/board/ink";
 import { boardThemes } from "@/features/board/palette";
 import { boardShapeUtils } from "@/features/board/shapes/docCard";
 
@@ -21,19 +30,49 @@ import { boardShapeUtils } from "@/features/board/shapes/docCard";
 // offline.
 const assetUrls = getAssetUrlsByImport();
 const shapeUtils = [...boardShapeUtils, ...inkShapeUtils];
-// Paper is drawn by `Background` (always mounted); tldraw's `Grid` (mounted
-// only in grid mode) is off so snap mode doesn't stack a second dot grid.
+// tldraw's own UI throughout (grid, style panel, menus); the board only adds
+// the measuring overlays. tldraw's menus already hold every preference; the
+// few actions that are keyboard-only (previous/next page, select none) get a
+// "More" submenu so they're discoverable too.
+function BoardMoreItems() {
+  const actions = useActions();
+  // tldraw's shortcut display can't spell arrow keys ("Alt+L+E+F+T"), so the
+  // page items carry theirs in the label; the shortcuts themselves are tldraw's.
+  return (
+    <>
+      {(["prev", "next"] as const).map((dir) => {
+        const action = actions[`change-page-${dir}`];
+        return <TldrawUiMenuItem key={dir} id={action.id} label={`board.action.page-${dir}`} onSelect={action.onSelect} readonlyOk />;
+      })}
+      <TldrawUiMenuActionItem actionId="select-none" />
+    </>
+  );
+}
+
+function BoardMainMenu() {
+  return (
+    <DefaultMainMenu>
+      <DefaultMainMenuContent />
+      <TldrawUiMenuGroup id="board-more">
+        <TldrawUiMenuSubmenu id="board-more" label="board.menu.more">
+          <TldrawUiMenuGroup id="board-more-actions">
+            <BoardMoreItems />
+          </TldrawUiMenuGroup>
+        </TldrawUiMenuSubmenu>
+      </TldrawUiMenuGroup>
+    </DefaultMainMenu>
+  );
+}
+
 const components: TLComponents = {
-  Background: BoardPaper,
-  Grid: null,
   InFrontOfTheCanvas: BoardOverlays,
-  StylePanel: BoardStylePanel,
+  MainMenu: BoardMainMenu,
 };
 
-// tldraw's grid toggle (Preferences, Ctrl+') is labelled "Show grid", but the
-// board draws its own paper instead of tldraw's Grid, so here it only snaps.
 const overrides: TLUiOverrides = {
-  translations: { en: { "action.toggle-grid.menu": "Snap to grid", "action.toggle-grid": "Toggle snap to grid" } },
+  translations: {
+    en: { "board.menu.more": "More", "board.action.page-prev": "Previous page (Alt+←)", "board.action.page-next": "Next page (Alt+→)" },
+  },
 };
 
 // Memoized with stable props: tldraw owns its own rendering, so route-level
@@ -41,7 +80,7 @@ const overrides: TLUiOverrides = {
 export const BoardCanvas = memo(function BoardCanvas({ onMount }: { onMount: (editor: Editor) => void }) {
   const handleMount = useCallback(
     (editor: Editor) => {
-      const detach = attachBoardUi(editor);
+      const detach = registerInkRelease(editor);
       onMount(editor);
       return detach;
     },

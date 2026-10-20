@@ -1,6 +1,6 @@
-// Small OKLCH toolkit for the board's palette and custom ink (no color library:
-// the board only needs hex <-> OKLCH, a light/dark lightness flip, mixing and a
-// nearest-color search). Formulas: Björn Ottosson's OKLab (2020), sRGB D65.
+// Small OKLCH toolkit for the board's palette and legacy custom ink (no color
+// library: the board only needs hex <-> OKLCH, a light/dark lightness flip and
+// mixing). Formulas: Björn Ottosson's OKLab (2020), sRGB D65.
 
 export type Oklch = { l: number; c: number; h: number };
 type Rgb = [number, number, number]; // 0..1, gamma-encoded sRGB
@@ -94,14 +94,6 @@ export function flipToLight(hex: string): string {
   return oklchToHex({ l: (1 - w) * neutral + w * chromatic, c: Math.min(0.37, c / 0.92), h });
 }
 
-/** Both variants for a color picked while the canvas showed `pickedIn`. */
-export function deriveInkPair(hex: string, pickedIn: "light" | "dark") {
-  const picked = normalizeHex(hex) ?? "#000000";
-  return pickedIn === "light"
-    ? { light: picked, dark: flipToDark(picked) }
-    : { light: flipToLight(picked), dark: picked };
-}
-
 /** Mix in OKLab: t = 0 -> a, t = 1 -> b. */
 export function mixHex(a: string, b: string, t: number): string {
   const [la, aa, ba] = rgbToOklab(hexToRgb(a));
@@ -120,10 +112,4 @@ export function withAlpha(hex: string, alpha: number): string {
   if (alpha >= 1) return hex;
   const [r, g, b] = hexToRgb(hex).map((c) => Math.round(c * 255));
   return `rgba(${r}, ${g}, ${b}, ${Math.round(clamp(alpha, 0, 1) * 1000) / 1000})`;
-}
-
-export function oklabDistance(a: string, b: string): number {
-  const [la, aa, ba] = rgbToOklab(hexToRgb(a));
-  const [lb, ab, bb] = rgbToOklab(hexToRgb(b));
-  return Math.hypot(la - lb, aa - ab, ba - bb);
 }

@@ -1,6 +1,6 @@
 import { DEFAULT_THEME, type TLDefaultColor, type TLDefaultColorStyle, type TLTheme, type TLThemes } from "tldraw";
 
-import { hexToOklch, mixHex, oklabDistance, oklchToHex, shiftLightness } from "@/features/board/color";
+import { hexToOklch, mixHex, oklchToHex, shiftLightness } from "@/features/board/color";
 
 // The board's curated palette: tldraw's 13 named colors (values kept, so
 // existing boards look the same) plus 11 more, each with a light and a dark
@@ -25,12 +25,8 @@ declare module "@tldraw/tlschema" {
 
 // Softer dark-mode ink (owner feedback: tldraw's #f2f2f2 was harsh next to VS
 // Code's #cccccc editor text).
-export const SOFT_DARK_INK = "#cccccc";
+const SOFT_DARK_INK = "#cccccc";
 const SOFT_DARK_LABEL = "#d6d6d6";
-
-// Paper tints: a warm off-white and a VS Code-like charcoal. Also used as the
-// theme background, so exports "with background" match the canvas.
-export const PAPER_TINT = { light: "#f9f8f4", dark: "#1e1e1e" } as const;
 
 // [light solid, dark solid] for the added names; every other variant is derived
 // the way tldraw's own palette relates them (lighter lined fill, pale frame
@@ -95,10 +91,8 @@ function darkVariants(solid: string): TLDefaultColor {
 type Palette = Record<string, TLDefaultColor | string>;
 
 function buildTheme(): TLTheme {
-  const light: Palette = { ...DEFAULT_THEME.colors.light, background: PAPER_TINT.light };
-  // `solid` is the "semi" fill (tldraw's near-black in dark): a shade under the
-  // charcoal paper instead, so semi-filled shapes don't punch black holes in it.
-  const dark: Palette = { ...DEFAULT_THEME.colors.dark, background: PAPER_TINT.dark, text: SOFT_DARK_INK, solid: "#171717" };
+  const light: Palette = { ...DEFAULT_THEME.colors.light };
+  const dark: Palette = { ...DEFAULT_THEME.colors.dark, text: SOFT_DARK_INK };
   // Soften the dark-mode text of tldraw's own colors too (labels, notes, frames).
   for (const [name, value] of Object.entries(dark)) {
     if (typeof value !== "object") continue;
@@ -123,44 +117,3 @@ const BOARD_THEME = buildTheme();
 // on every render (dropping names missing from the prop), and a new identity
 // would also rebuild the local store. One constant avoids both.
 export const boardThemes: Partial<TLThemes> = { default: BOARD_THEME };
-
-/** Picker order: neutrals, then the hue wheel (6 columns x 4 rows). */
-export const PALETTE_ORDER = [
-  "black", "grey", "slate", "brown", "olive", "white",
-  "red", "light-red", "orange", "amber", "yellow", "lime",
-  "green", "light-green", "teal", "cyan", "light-blue", "blue",
-  "navy", "indigo", "violet", "light-violet", "magenta", "pink",
-] as const satisfies readonly TLDefaultColorStyle[];
-
-export type PaletteName = (typeof PALETTE_ORDER)[number];
-
-export const DEFAULT_FAVORITES: PaletteName[] = ["black", "red", "orange", "green", "blue", "violet"];
-
-export function isPaletteName(value: unknown): value is PaletteName {
-  return typeof value === "string" && (PALETTE_ORDER as readonly string[]).includes(value);
-}
-
-export function paletteSolid(name: PaletteName, mode: "light" | "dark"): string {
-  return (BOARD_THEME.colors[mode][name] as TLDefaultColor).solid;
-}
-
-export function paletteLabel(name: string): string {
-  return name.replace("-", " ").replace(/^\w/, (ch) => ch.toUpperCase());
-}
-
-/** The named color closest to `hex` (OKLab distance) in the given mode: the
- *  fallback stored in props.color alongside custom ink. White is skipped (it
- *  vanishes on light paper and tldraw hides it from its own picker). */
-export function nearestPaletteName(hex: string, mode: "light" | "dark"): PaletteName {
-  let best: PaletteName = "black";
-  let bestDistance = Infinity;
-  for (const name of PALETTE_ORDER) {
-    if (name === "white") continue;
-    const distance = oklabDistance(hex, paletteSolid(name, mode));
-    if (distance < bestDistance) {
-      best = name;
-      bestDistance = distance;
-    }
-  }
-  return best;
-}
