@@ -56,7 +56,7 @@ export function AppShellRightAside({
     );
   }
   // Hidden in focus mode and on Ask (ZenNotes-calm default keeps reading clean).
-  const hidden = readerLayoutFocused || activePage === "ask";
+  const hidden = readerLayoutFocused || activePage === "ask" || activePage === "board";
   return (
     <aside className={cn("reader-side-scroll min-h-0 overflow-auto border-l bg-muted/30 p-3", hidden && "hidden")}>
       {activePage === "reader" ? (
@@ -72,9 +72,9 @@ export function AppShellRightAside({
           searchResults={searchResults}
           searchTotal={searchTotal}
         />
-      ) : (
+      ) : activePage === "ask" ? (
         <AskContextPanel aiIncludedPaths={aiIncludedPaths} aiWorkspace={aiWorkspace} />
-      )}
+      ) : null}
     </aside>
   );
 }

@@ -564,6 +564,7 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
   const showRightRail =
     !readerLayoutFocused &&
     activePage !== "ask" &&
+    activePage !== "board" &&
     (activePage !== "reader" || readerRightPanelOpen);
   // The reader column is only width-capped + centered when it stands alone
   // (rail collapsed or focus mode); with the rail open it fills the center.
@@ -672,6 +673,12 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
         ...readerTabHandlers,
         onOpenTab: openReaderTabWithIntent,
         onOpenTabAtHeading: (path: string, headingSlug: string | null) => {
+          // Already open (Board → Reader, shell kept alive): no doc change would consume the ref.
+          const heading = activeDocument?.path === path ? activeDocument.headings.find((item) => item.slug === headingSlug) : undefined;
+          if (heading) {
+            scrollToHeading(heading);
+            return;
+          }
           pendingUrlHeadingRef.current = headingSlug ? { slug: headingSlug, path } : null;
           openReaderTabWithIntent(path);
         },

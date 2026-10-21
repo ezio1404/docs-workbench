@@ -2,6 +2,7 @@ import { ChevronDown, ChevronRight, FileCode2, FileSpreadsheet, FileText, FileTy
 import { memo, useMemo, useState, type ReactNode } from "react";
 
 import { documentTypeMeta } from "@/components/DocumentTypePill";
+import { BOARD_DRAG_TYPE } from "@/features/board/citation";
 import { selectReaderIntent, selectedReaderPath, useReaderSelection } from "@/features/reader/readerSelectionStore";
 import type { DocumentSummary } from "@/lib/api";
 import type { ExplorerTarget, TreeEditDraft, TreeNode } from "@/lib/workbench";
@@ -115,6 +116,11 @@ const TreeDocumentButton = memo(function TreeDocumentButton({
       type="button"
       data-tree-document-path={path}
       data-tree-document-active={active ? "true" : undefined}
+      draggable
+      onDragStart={(event) => {
+        event.dataTransfer.effectAllowed = "copy";
+        event.dataTransfer.setData(BOARD_DRAG_TYPE, path);
+      }}
       onClick={() => onOpen(path)}
       onDoubleClick={() => onOpenPinned?.(path)}
       onContextMenu={(event) => {

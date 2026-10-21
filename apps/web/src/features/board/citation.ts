@@ -111,11 +111,15 @@ export function useSendToBoard() {
   );
 }
 
-// Board -> Search / Compare / Ask. Setting their providers directly doesn't
-// stick: arriving from the Board mounts the workspace shell, whose restore
-// (scan restore, Ask's context reset) then overwrites the basket, the scope and
-// the grounding. So the Board leaves a hand-off and the route applies it once
-// it reports urlSyncReady, the same point the Reader takes its pending open.
+// Drag type for a vault path dragged from the explorer tree onto the Board.
+export const BOARD_DRAG_TYPE = "application/x-docs-workbench-path";
+
+// Board -> Search / Compare / Ask. Introduced while the Board was a standalone
+// route: arriving from it mounted the workspace shell, whose restore (scan
+// restore, Ask's context reset) overwrote the basket, the scope and the
+// grounding. The shell now stays mounted, but the hand-off is kept: the route
+// applies it once it reports urlSyncReady, the same point the Reader takes its
+// pending open.
 export const BOARD_HANDOFF = {
   ask: "docs-workbench.board.ask.v1",
   compare: "docs-workbench.board.compare.v1",

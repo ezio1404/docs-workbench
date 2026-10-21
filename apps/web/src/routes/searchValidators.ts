@@ -39,6 +39,7 @@ function pageFromParam(value: unknown): WorkspacePage | undefined {
   if (clean === "c" || clean === "compare") return "compare";
   if (clean === "s" || clean === "search") return "search";
   if (clean === "a" || clean === "ask") return "ask";
+  if (clean === "board") return "board";
   return undefined;
 }
 

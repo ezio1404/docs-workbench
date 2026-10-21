@@ -1,4 +1,4 @@
-import { BookOpen, GitCompare, MessageSquareText, Search } from "lucide-react";
+import { BookOpen, GitCompare, MessageSquareText, Presentation, Search } from "lucide-react";
 
 import type { WorkspacePage } from "@/lib/workbench";
 import { cn } from "@/lib/utils";
@@ -8,6 +8,7 @@ const workspacePages = [
   { id: "compare" as const, label: "Compare", icon: GitCompare },
   { id: "search" as const, label: "Search", icon: Search },
   { id: "ask" as const, label: "Ask", icon: MessageSquareText },
+  { id: "board" as const, label: "Board", icon: Presentation },
 ];
 
 export function WorkspacePageTabs({

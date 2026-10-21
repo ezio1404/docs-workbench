@@ -78,6 +78,7 @@ function parsePage(value: string | null): WorkspacePage | undefined {
   if (clean === "c" || clean === "compare") return "compare";
   if (clean === "s" || clean === "search") return "search";
   if (clean === "a" || clean === "ask") return "ask";
+  if (clean === "board") return "board";
   return undefined;
 }
 
@@ -87,6 +88,7 @@ export function workspacePageFromPath(pathname: string): WorkspacePage | undefin
   if (clean === "/compare") return "compare";
   if (clean === "/search") return "search";
   if (clean === "/ask") return "ask";
+  if (clean === "/board") return "board";
   return undefined;
 }
 
@@ -94,6 +96,7 @@ export function workspacePathForPage(page: WorkspacePage) {
   if (page === "compare") return "/compare";
   if (page === "search") return "/search";
   if (page === "ask") return "/ask";
+  if (page === "board") return "/board";
   return "/reader";
 }
 

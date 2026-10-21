@@ -77,7 +77,7 @@ const askRoute = createRoute({
 
 // Standalone operational routes (FE Phase 7): full-page utility views. RootLayout
 // branches by pathname so these render bare (no workspace chrome / providers)
-// while the content routes above render inside the AppShell workspace shell.
+// while the content routes render inside the AppShell workspace shell.
 const indexingRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "indexing",
@@ -85,11 +85,15 @@ const indexingRoute = createRoute({
   component: lazyRouteComponent(() => import("@/routes/IndexingRoute"), "IndexingRoute"),
 });
 
+// Board is a workspace page, but AppShellWorkspaceMain mounts it outside the
+// Outlet so it stays alive across tab switches; the route renders nothing. The
+// loader only warms the chunk on hover/intent preload.
 const boardRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "board",
   validateSearch: validateCompactRouteSearch,
-  component: lazyRouteComponent(() => import("@/routes/BoardRoute"), "BoardRoute"),
+  loader: () => import("@/routes/BoardRoute").then(() => undefined),
+  component: () => null,
 });
 
 const documentRoute = createRoute({

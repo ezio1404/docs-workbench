@@ -53,7 +53,7 @@ window.__setDark = (dark) => { for (const sel of ['.tl-canvas', '[data-tree-docu
   // Tool switches go through the editor (keyboard shortcuts need canvas focus,
   // which the header popovers take away); the features under test are not the tools.
   const tool = (name) => ev((n) => window.__ed().setCurrentTool(n), name);
-  const toggleView = () => ev(() => [...document.querySelectorAll("header button")].find((b) => b.textContent.trim() === "View").click());
+  const toggleView = () => ev(() => [...document.querySelectorAll("[data-board-toolbar] button")].find((b) => b.textContent.trim() === "View").click());
   const view = async (fn, arg) => {
     if (!(await ev(() => !!document.querySelector("[aria-label='Board view settings']")))) await toggleView();
     await sleep(150);
@@ -75,7 +75,7 @@ window.__setDark = (dark) => { for (const sel of ['.tl-canvas', '[data-tree-docu
   await sleep(1500); // let the old document go before polling the new one
   await ev(async () => { for (let i = 0; i < 80 && document.querySelectorAll("[data-tree-document-path]").length < 3; i++) await new Promise((r) => setTimeout(r, 250)); });
   await setDark(false);
-  await ev(() => document.querySelector("a[href='/board']").click());
+  await ev(() => [...document.querySelectorAll("[role=tab]")].find((b) => b.textContent.trim() === "Board").click());
   await ev(async () => { for (let i = 0; i < 80 && !window.__ed(); i++) await new Promise((r) => setTimeout(r, 100)); });
   await sleep(1000);
   const res = { base: BASE };

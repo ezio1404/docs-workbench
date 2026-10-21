@@ -15,7 +15,7 @@ import {
 } from "@/lib/markdown/shared";
 
 export type ScanStatus = "idle" | "scanning" | "loaded" | "empty" | "error";
-export type WorkspacePage = "reader" | "compare" | "search" | "ask";
+export type WorkspacePage = "reader" | "compare" | "search" | "ask" | "board";
 
 export type CurrentSubject = {
   path: string;

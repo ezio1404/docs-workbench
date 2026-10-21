@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
-import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { type FormEvent, memo, useCallback, useEffect, useRef, useState } from "react";
 import { useValue, type Editor } from "tldraw";
 
 import { BoardAssistant } from "@/features/board/BoardAssistant";
@@ -11,17 +11,18 @@ import { BoardHistoryMenu } from "@/features/board/BoardHistoryMenu";
 import { BoardPagesMenu } from "@/features/board/BoardPagesMenu";
 import { BoardSourcesRail } from "@/features/board/BoardSourcesRail";
 import { BoardViewMenu } from "@/features/board/BoardViewMenu";
-import { takeBoardDrops, type BoardCitation } from "@/features/board/citation";
+import { BOARD_DRAG_TYPE, takeBoardDrops, type BoardCitation } from "@/features/board/citation";
 import { addDocCard, placeDrop } from "@/features/board/placement";
 import { OPEN_CITATION_EVENT } from "@/features/board/shapes/docCard";
 import { useBoardPersistence, type BoardSaveState } from "@/features/board/useBoardPersistence";
-import { getActiveVaultId } from "@/features/persistence/workspaceStorage";
 import { useTheme } from "@/features/theme/ThemeProvider";
+import { useVault } from "@/features/vault/VaultProvider";
 import { listBoards, searchDocs } from "@/lib/api";
 import { qk } from "@/lib/queryKeys";
 
-// P7 Visual Source Board — standalone route (like /indexing): full-bleed tldraw
-// canvas outside the workspace shell. Boards persist as opaque tldraw snapshots
+// P7 Visual Source Board — a workspace page. AppShellWorkspaceMain keeps it
+// mounted (hidden) after the first visit; `active` says whether it is showing.
+// Boards persist as opaque tldraw snapshots
 // in <vault>/.airead/boards/<name>.json via /api/boards. The canvas (tldraw's
 // UI + palette, legacy ink, rulers), pages + export, doc-card shape, sources
 // rail, assistant and card placement live in features/board/.
@@ -45,8 +46,22 @@ function saveStateLabel(state: BoardSaveState) {
   }
 }
 
-export function BoardRoute() {
-  const [vaultId] = useState(() => getActiveVaultId());
+// Keyed by vault: switching vaults flushes the board (persistence unmount) and
+// reopens that vault's last board. Memoized: the shell re-renders on every
+// Reader file switch, and the hidden board must not re-render with it.
+export const BoardRoute = memo(function BoardRoute({ active }: { active: boolean }) {
+  const { vaultId } = useVault();
+  if (!vaultId) {
+    return (
+      <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+        No active vault. Open a folder to start a board.
+      </div>
+    );
+  }
+  return <BoardPage key={vaultId} active={active} vaultId={vaultId} />;
+});
+
+function BoardPage({ active, vaultId }: { active: boolean; vaultId: string }) {
   const navigate = useNavigate();
   const { dark } = useTheme();
   const [editor, setEditor] = useState<Editor | null>(null);
@@ -81,12 +96,24 @@ export function BoardRoute() {
   useEffect(() => () => window.clearTimeout(statusTimer.current), []);
 
   const boardsQuery = useQuery({
-    queryKey: qk.boards.list(vaultId ?? ""),
-    queryFn: ({ signal }) => listBoards(vaultId as string, { signal }),
-    enabled: Boolean(vaultId),
+    queryKey: qk.boards.list(vaultId),
+    queryFn: ({ signal }) => listBoards(vaultId, { signal }),
   });
 
-  const board = useBoardPersistence(editor, vaultId ?? "");
+  const board = useBoardPersistence(editor, vaultId);
+  const { saveNow } = board;
+
+  // Hidden (another tab is showing): drop keyboard focus so tldraw's shortcuts
+  // and clipboard handlers don't act on the hidden canvas, and flush any
+  // pending autosave instead of waiting out the debounce.
+  useEffect(() => {
+    if (!editor) return;
+    if (active) editor.focus();
+    else {
+      editor.blur();
+      void saveNow();
+    }
+  }, [active, editor, saveNow]);
   const [nameDraft, setNameDraft] = useState<string | null>(null);
   const { refetch: refetchBoards } = boardsQuery;
   const knownBoards = boardsQuery.data?.boards;
@@ -98,16 +125,16 @@ export function BoardRoute() {
   }, [board.name, board.state.kind, knownBoards, refetchBoards]);
 
   // Cards sent from Reader / Search / Ask / Compare wait in the inbox; drain it
-  // once the board has loaded (a load replaces the whole canvas).
+  // whenever the board is showing and loaded (a load replaces the whole canvas).
   const loading = board.state.kind === "loading";
   useEffect(() => {
-    if (!editor || loading) return;
+    if (!editor || loading || !active) return;
     const drops = takeBoardDrops();
     if (drops.length === 0) return;
     for (const drop of drops) placeDrop(editor, drop);
     const cards = drops.reduce((sum, drop) => sum + drop.citations.length, 0);
     flash(`Added ${cards} card${cards === 1 ? "" : "s"}`);
-  }, [editor, flash, loading]);
+  }, [active, editor, flash, loading]);
 
   // Double-click on a card opens it in the Reader at its heading.
   useEffect(() => {
@@ -140,7 +167,7 @@ export function BoardRoute() {
 
   const handleAddSearch = async (event: FormEvent) => {
     event.preventDefault();
-    if (!vaultId || !addQuery.trim()) return;
+    if (!addQuery.trim()) return;
     try {
       const page = await searchDocs(vaultId, addQuery.trim(), { limit: 12 });
       const paths = [...new Set(page.items.map((item) => item.path))].slice(0, 8);
@@ -151,24 +178,9 @@ export function BoardRoute() {
     }
   };
 
-  if (!vaultId) {
-    return (
-      <div className="flex h-screen items-center justify-center bg-background text-sm text-muted-foreground">
-        No active vault.&nbsp;
-        <Link to="/reader" className="underline hover:text-foreground">
-          Open a vault in the workspace first.
-        </Link>
-      </div>
-    );
-  }
-
   return (
-    <div className="flex h-screen flex-col bg-background text-foreground">
-      <header className="flex flex-wrap items-center gap-3 border-b bg-background px-4 py-2">
-        <Link to="/reader" className="text-sm text-muted-foreground hover:text-foreground">
-          ← Workspace
-        </Link>
-        <h1 className="text-sm font-semibold">Board</h1>
+    <div className="flex h-full flex-col bg-background text-foreground">
+      <header data-board-toolbar aria-label="Board toolbar" className="flex flex-wrap items-center gap-3 border-b bg-background px-4 py-2">
         <input
           value={nameDraft ?? board.name}
           onChange={(event) => setNameDraft(event.target.value)}
@@ -276,11 +288,27 @@ export function BoardRoute() {
         </div>
       ) : null}
       <div className="flex flex-1 overflow-hidden">
-        <aside className="flex w-64 shrink-0 flex-col border-r bg-background">
+        <aside data-board-rail aria-label="Board sources" className="flex w-64 shrink-0 flex-col border-r bg-background">
           <BoardSourcesRail editor={editor} selectedPath={selectedPath} vaultId={vaultId} boardName={board.name} onFlash={flash} />
           <BoardAssistant editor={editor} onFlash={flash} vaultId={vaultId} />
         </aside>
-        <div className="relative flex-1">
+        {/* Explorer-tree files dropped here become doc cards. Capture phase, so
+            tldraw's own drop handling (files, text) never sees them. */}
+        <div
+          className="relative flex-1"
+          onDragOver={(event) => {
+            if (!event.dataTransfer.types.includes(BOARD_DRAG_TYPE)) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "copy";
+          }}
+          onDropCapture={(event) => {
+            const path = event.dataTransfer.getData(BOARD_DRAG_TYPE);
+            if (!path || !editor) return;
+            event.preventDefault();
+            event.stopPropagation();
+            addDocCard(editor, path, editor.screenToPage({ x: event.clientX, y: event.clientY }));
+          }}
+        >
           <BoardCanvas onMount={handleMount} />
         </div>
       </div>

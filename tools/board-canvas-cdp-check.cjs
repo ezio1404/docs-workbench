@@ -41,7 +41,7 @@ const API = "http://127.0.0.1:8787";
   const wsId = (await send("Page.addScriptToEvaluateOnNewDocument", { source: `if (!localStorage.getItem("docs-workbench.last-workspace.v1")) localStorage.setItem("docs-workbench.last-workspace.v1", ${JSON.stringify(JSON.stringify({ path: require("node:path").resolve(__dirname, "../ai_docs"), preferAiDocs: true }))});` })).result.identifier;
   await send("Page.navigate", { url: "http://127.0.0.1:5173/reader" });
   await ev(async () => { for (let i = 0; i < 80 && document.querySelectorAll("[data-tree-document-path]").length < 3; i++) await new Promise((r) => setTimeout(r, 250)); Object.keys(localStorage).filter((k) => k.startsWith("docs-workbench.board.last.v1")).forEach((k) => localStorage.removeItem(k)); });
-  await ev(() => document.querySelector("a[href='/board']").click());
+  await ev(() => [...document.querySelectorAll("[role=tab]")].find((b) => b.textContent.trim() === "Board").click());
   await sleep(3000);
   const res = {};
   // A. add 7 cards through the real search box
@@ -93,7 +93,7 @@ const API = "http://127.0.0.1:8787";
     const sel = document.querySelector("select[aria-label='Open board']");
     const opt = [...sel.options].find((o) => o.value === "research-desk"); if (!opt) return { err: "no research-desk option", options: [...sel.options].map((o) => o.value) };
     sel.value = "research-desk"; sel.dispatchEvent(new Event("change", { bubbles: true })); await sleep(1500);
-    return { status: document.querySelector("header span.text-xs")?.textContent, shapes: document.querySelectorAll(".tl-shape").length, name: document.querySelector("input[aria-label^='Board name']").value };
+    return { status: document.querySelector("[data-board-toolbar] span.text-xs")?.textContent, shapes: document.querySelectorAll(".tl-shape").length, name: document.querySelector("input[aria-label^='Board name']").value };
   });
   await shot("02-research-desk-loaded");
   for (const i of [hookId, wsId]) await send("Page.removeScriptToEvaluateOnNewDocument", { identifier: i });

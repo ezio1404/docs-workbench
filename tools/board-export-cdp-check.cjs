@@ -69,13 +69,13 @@ print(json.dumps(out))`, file, `${OUT}/${name}`]).toString());
   }
   await send("Page.navigate", { url: `${BASE}/reader` });
   await ev(async () => { for (let i = 0; i < 80 && document.querySelectorAll("[data-tree-document-path]").length < 3; i++) await new Promise((r) => setTimeout(r, 250)); Object.keys(localStorage).filter((k) => k.startsWith("docs-workbench.board.last.v1")).forEach((k) => localStorage.removeItem(k)); });
-  await ev(() => document.querySelector("a[href='/board']").click());
+  await ev(() => [...document.querySelectorAll("[role=tab]")].find((b) => b.textContent.trim() === "Board").click());
   await waitFor(() => window.__ed());
   await sleep(1000);
   const res = { base: BASE };
 
   // A. Three A4 portrait pages through the Pages menu, some content in each.
-  await clickText("header", "Pages");
+  await clickText("[data-board-toolbar]", "Pages");
   await waitFor(() => document.querySelector("[aria-label='Board pages']"));
   for (let i = 0; i < 3; i++) { await clickText("[aria-label='Board pages']", "Add A4 portrait"); await sleep(300); }
   res.pagesMenu = await ev(() => [...document.querySelectorAll("[aria-label='Pages'] li")].map((li) => li.textContent));
@@ -94,12 +94,12 @@ print(json.dumps(out))`, file, `${OUT}/${name}`]).toString());
   await shot("A-three-a4-pages");
 
   // B. Export dialog (pages) -> PDF and per-page SVG.
-  await clickText("header", "Export");
+  await clickText("[data-board-toolbar]", "Export");
   await waitFor(() => document.querySelectorAll("[aria-label='Pages to export'] img").length === 3);
   res.dialogPages = await ev(() => ({ selected: document.querySelector("[aria-label='Export'] [aria-checked='true']").textContent, status: document.querySelector("[role='dialog'] [role='status']").textContent }));
   await shot("B-export-dialog-pages");
   res.framePdf = await exportPdf("B-three-a4");
-  await clickText("header", "Export");
+  await clickText("[data-board-toolbar]", "Export");
   await waitFor(() => document.querySelectorAll("[aria-label='Pages to export'] img").length === 3);
   const svgBefore = await ev(() => (window.__downloads || []).length);
   await clickText("[role='dialog']", "svg");
@@ -119,14 +119,14 @@ print(json.dumps(out))`, file, `${OUT}/${name}`]).toString());
     ed.zoomToFit();
   });
   await sleep(500);
-  await clickText("header", "Export");
+  await clickText("[data-board-toolbar]", "Export");
   await waitFor(() => document.querySelector("[aria-label='Export'] [aria-checked='true']")?.textContent === "Whole board");
   await waitFor(() => document.querySelector("[role='dialog'] img[alt='Board preview']"));
   await sleep(300);
   res.tile = await ev(() => ({ status: document.querySelector("[role='dialog'] [role='status']").textContent, warning: [...document.querySelectorAll("[role='dialog'] [role='alert']")].map((a) => a.textContent) }));
   await shot("C-export-dialog-tile");
   res.tilePdf = await exportPdf("C-tiled-3m");
-  await clickText("header", "Export");
+  await clickText("[data-board-toolbar]", "Export");
   await waitFor(() => document.querySelector("[role='dialog'] img[alt='Board preview']"));
   await clickText("[aria-label='Layout']", "Fit to one page");
   await sleep(200);

@@ -1,5 +1,4 @@
-import { Link } from "@tanstack/react-router";
-import { FolderOpen, FolderPlus, Presentation, RefreshCw } from "lucide-react";
+import { FolderOpen, FolderPlus, RefreshCw } from "lucide-react";
 import { memo } from "react";
 
 import { AddVaultDialog } from "@/components/AddVaultDialog";
@@ -101,15 +100,6 @@ export const AppShellHeader = memo(function AppShellHeader({
           onActivatePage={onActivatePage}
           onPrefetchPage={onPrefetchPage}
         />
-        <Link
-          to="/board"
-          title="Board — visual source canvas"
-          aria-label="Board"
-          className="inline-flex h-9 items-center gap-1.5 rounded-md border bg-muted/35 px-3 text-xs font-medium text-muted-foreground hover:bg-background hover:text-foreground"
-        >
-          <Presentation className="h-4 w-4" />
-          Board
-        </Link>
         <div className="flex-1" />
         <label className="inline-flex h-9 items-center gap-2 rounded-md border bg-background px-3 text-xs font-medium text-muted-foreground">
           <input

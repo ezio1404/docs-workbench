@@ -49,7 +49,7 @@ window.__click = (scope, text) => { const b = [...document.querySelectorAll(scop
   fs.mkdirSync(OUT, { recursive: true });
   const shot = async (name) => { const s = await send("Page.captureScreenshot", { format: "png" }); fs.writeFileSync(`${OUT}/${name}.png`, Buffer.from(s.result.data, "base64")); };
   const click = (scope, text) => ev(([s, t]) => window.__click(s, t), [scope, text]);
-  const onBoard = async () => { await waitFor(() => location.pathname === "/board" && window.__ed()); await waitFor(() => !/Opening/.test(document.querySelector("header").textContent), null, "board loaded"); await sleep(600); };
+  const onBoard = async () => { await waitFor(() => location.pathname === "/board" && window.__ed()); await waitFor(() => !/Opening/.test(document.querySelector("[data-board-toolbar]").textContent), null, "board loaded"); await sleep(600); };
   const select = (ids) => ev((ids) => { window.__ed().select(...ids); }, ids);
   const goto = async (url) => { await send("Page.navigate", { url: `${BASE}${url}` }); await sleep(1500); };
 
@@ -125,7 +125,7 @@ window.__click = (scope, text) => { const b = [...document.querySelectorAll(scop
   await shot("2b-board-search-card");
   await select([searchCard.id]);
   await sleep(200);
-  await click("header", "Search");
+  await click("[data-board-toolbar]", "Search");
   await waitFor(() => location.pathname === "/search", null, "search route");
   await sleep(800);
   res.boardToSearch = await ev(() => [...document.querySelectorAll("[aria-label='Search scope'] button")].map((b) => ({ title: b.title, active: /bg-primary/.test(b.className) })).find((b) => b.active));
@@ -154,7 +154,7 @@ window.__click = (scope, text) => { const b = [...document.querySelectorAll(scop
   const askIds = await ev(() => window.__cards().filter((c) => c.origin === "ask").slice(0, 3).map((c) => c.id));
   await select(askIds);
   await sleep(200);
-  await click("header", "Ask");
+  await click("[data-board-toolbar]", "Ask");
   await waitFor(() => location.pathname === "/ask" && document.querySelector("textarea"), null, "ask route");
   await sleep(1500);
   res.boardToAsk = await ev(() => ({ prompt: document.querySelector("textarea").value.slice(0, 80), grounding: [...document.querySelectorAll("span")].map((s) => s.textContent).find((x) => x.startsWith("The answer will cite")) || null }));
@@ -166,7 +166,7 @@ window.__click = (scope, text) => { const b = [...document.querySelectorAll(scop
   const twoDocs = await ev(() => { const seen = new Map(); for (const c of window.__cards()) if (!seen.has(c.path)) seen.set(c.path, c.id); return [...seen.values()].slice(0, 2); });
   await select(twoDocs);
   await sleep(200);
-  await click("header", "Compare");
+  await click("[data-board-toolbar]", "Compare");
   await waitFor(() => location.pathname === "/compare", null, "compare route");
   await sleep(1500);
   res.boardToCompare = await ev(() => [...document.querySelectorAll("div")].map((d) => d.textContent).find((x) => /^Basket · \d+ of/.test(x)) || null);
@@ -182,15 +182,15 @@ window.__click = (scope, text) => { const b = [...document.querySelectorAll(scop
   await shot("4b-board-compare-frame");
 
   // 5. Rail -> Notebook.
-  await click("aside", "Notebook");
+  await click("[data-board-rail]", "Notebook");
   await waitFor(() => document.querySelector("input[aria-label='Notebook name']"), null, "notebook name");
   await ev((name) => { const i = document.querySelector("input[aria-label='Notebook name']"); window.__setInput(i, name); }, NOTEBOOK);
   await sleep(100);
-  await click("aside form", "Save");
+  await click("[data-board-rail] form", "Save");
   await sleep(1200);
   const boardPaths = await ev(() => [...new Set(window.__cards().map((c) => c.path))].sort());
   const nb = (await listNotebooks()).find((x) => x.name === NOTEBOOK);
-  res.notebook = { saved: Boolean(nb), paths: nb?.paths.length, matchesBoard: JSON.stringify([...(nb?.paths || [])].sort()) === JSON.stringify(boardPaths), flash: await ev(() => document.querySelector("header").textContent.match(/Saved notebook[^)]*\)/)?.[0] || null) };
+  res.notebook = { saved: Boolean(nb), paths: nb?.paths.length, matchesBoard: JSON.stringify([...(nb?.paths || [])].sort()) === JSON.stringify(boardPaths), flash: await ev(() => document.querySelector("[data-board-toolbar]").textContent.match(/Saved notebook[^)]*\)/)?.[0] || null) };
   await shot("5-notebook-saved");
 
   await sleep(2000); // past the autosave debounce

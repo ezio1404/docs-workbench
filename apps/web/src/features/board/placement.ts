@@ -1,4 +1,4 @@
-import { createShapeId, toRichText, type Editor, type TLShapeId } from "tldraw";
+import { createShapeId, toRichText, type Editor, type TLShapeId, type VecLike } from "tldraw";
 
 import type { BoardDrop } from "@/features/board/citation";
 import { DOC_CARD_SIZE, PASSAGE_CARD_SIZE, type DocCardShape } from "@/features/board/shapes/docCard";
@@ -34,9 +34,11 @@ export function findFreeSlot(editor: Editor, w: number, h: number) {
   return { x: view.minX + EDGE, y: bottom + GAP, visible: false };
 }
 
-export function addDocCard(editor: Editor, path: string) {
+// `at` (a page point, e.g. a drop) centres the card there; otherwise it takes
+// the first free slot.
+export function addDocCard(editor: Editor, path: string, at?: VecLike) {
   const { w, h } = DOC_CARD_SIZE;
-  const { x, y, visible } = findFreeSlot(editor, w, h);
+  const { x, y, visible } = at ? { x: at.x - w / 2, y: at.y - h / 2, visible: true } : findFreeSlot(editor, w, h);
   editor.createShape<DocCardShape>({ id: createShapeId(), type: "docCard", x, y, meta: { path } });
   if (!visible) editor.centerOnPoint({ x: x + w / 2, y: y + h / 2 }, { animation: { duration: 200 } });
 }

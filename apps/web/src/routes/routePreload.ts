@@ -11,7 +11,7 @@ import type { CompactRouteSearch } from "@/routes/searchValidators";
 
 export type RoutePreloadTarget = {
   search?: CompactRouteSearch;
-  to: "/reader" | "/search" | "/compare" | "/ask";
+  to: "/reader" | "/search" | "/compare" | "/ask" | "/board";
 };
 
 export type ReaderDocumentPreloadTarget = {
@@ -47,6 +47,7 @@ export function routePreloadTargetForWorkspace(
           }),
     };
   }
+  if (page === "board") return { to: "/board" };
   if (page === "ask") {
     return {
       to: "/ask",

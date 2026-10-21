@@ -2,7 +2,7 @@ import type { CompareMode, PathEntry } from "@/lib/api";
 import type { CurrentSubject, TreeSortDir, TreeSortMode, WorkspacePage } from "@/lib/workbench";
 import { type FontKey, isFontKey } from "@/features/theme/fontPresets";
 
-export const WORKSPACE_PAGES: WorkspacePage[] = ["reader", "compare", "search", "ask"];
+export const WORKSPACE_PAGES: WorkspacePage[] = ["reader", "compare", "search", "ask", "board"];
 export const LAST_WORKSPACE_KEY = "docs-workbench.last-workspace.v1";
 
 export type StoredWorkspaceState = {
