@@ -1,7 +1,20 @@
+---
+focus: Board v2: Phases 0–5 done 2026-10-21 (Board inside AppShell)
+next: Board "Later" row (templates, collaboration, Excalidraw) or Phase 4/5 closeout notes
+plan: ai_docs/_ONGOING/board-v2/README.md
+---
 # NOW
 
 Use this file for the current project focus. Keep it short enough for an agent
 to read at the start of every session.
+
+## Current Focus (2026-10-21)
+
+- Board v2 Phases 0–5 are done (Board is a workspace tab inside AppShell).
+  Next: the plan's "Later" row (templates, collaboration, Excalidraw) or the
+  open notes in the Phase 4/5 closeouts.
+- `ROADMAP.md` (2026-06-21) predates Board v2; the sections below are history
+  from May–June 2026.
 
 ## Current Focus (2026-05-22)
 
