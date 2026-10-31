@@ -13,7 +13,7 @@ to read at the start of every session.
 - Board v2 Phases 0–5 are done (Board is a workspace tab inside AppShell).
   Next: the plan's "Later" row (templates, collaboration, Excalidraw) or the
   open notes in the Phase 4/5 closeouts.
-- `ROADMAP.md` (2026-06-21) predates Board v2; the sections below are history
+- `ROADMAP.md` was refreshed 2026-10-22 (all tracks, old vs new, stale-doc triage); the sections below are history
   from May–June 2026.
 
 ## Current Focus (2026-05-22)
