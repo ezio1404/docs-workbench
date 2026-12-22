@@ -66,3 +66,8 @@ apps/web/playwright/
 # logs and new generated indexes are not)
 **/.airead/log/
 ai_docs/discussions/.airead/
+
+# SQLite transient files and per-machine board history
+*.sqlite3-shm
+*.sqlite3-wal
+**/.airead/boards/history.sqlite3

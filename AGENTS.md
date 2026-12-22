@@ -83,6 +83,7 @@ For non-trivial work, read these before editing:
 
 Use these files to preserve context between sessions:
 
+- `GOALS.md` for goals, guard rails, and the two tracked projects (docs-workbench + mydraw).
 - `NOW.md` for the current project focus.
 - `BACKLOG.md` for prioritized work.
 - `TODO.md` for small active tasks.

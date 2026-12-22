@@ -1,11 +1,17 @@
 # docs-workbench
 
-File reader for folders, similar to documentation website for docs and api
+A fast, local workbench for reading and working with project docs. Point it at
+a folder (Markdown, PDF, Office files, scans) and get a Reader/Editor, Search,
+Compare, Notebooks, grounded Ask with citations, and a visual Board. The files
+on disk stay the source of truth.
 
 **Primary user:** local user
 **Platform:** web
 **Stack:** Python + FastAPI + uv / React + shadcn-ready UI + pnpm + Turborepo
 **AI tools:** all
+
+**Project docs:** [goals](GOALS.md) · [current focus](NOW.md) ·
+[roadmap](ROADMAP.md) · [decisions](DECISIONS.md) · [changelog](CHANGELOG.md)
 
 ## Start Here
 

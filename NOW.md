@@ -1,18 +1,27 @@
 ---
-focus: Board v2: Phases 0–5 done 2026-10-21 (Board inside AppShell)
-next: Board "Later" row (templates, collaboration, Excalidraw) or Phase 4/5 closeout notes
-plan: ai_docs/_ONGOING/board-v2/README.md
+focus: Fast reading (ROADMAP N2, N3); Board v2 done, tldraw gets fixes only until the mydraw swap
+next: N2 daily launchers on the prod build, then N3 reading skips the editor
+plan: ROADMAP.md
 ---
 # NOW
 
 Use this file for the current project focus. Keep it short enough for an agent
 to read at the start of every session.
 
-## Current Focus (2026-10-21)
+## Current Focus (2026-12-22)
+
+- Next steps are N2 (daily launchers use the prod build) and N3 (reading skips
+  the editor, no body unmount on switch). See `ROADMAP.md` §4.
+- The Board stays on tldraw 5.5.2 with fixes only. Our own engine, mydraw, will
+  replace it once it passes the swap gate in `GOALS.md` (decided 2026-11-09).
+- The guard rails in `GOALS.md` are proposed and still need the owner's
+  ratification.
+
+## Previous Focus (2026-10-21)
 
 - Board v2 Phases 0–5 are done (Board is a workspace tab inside AppShell).
-  Next: the plan's "Later" row (templates, collaboration, Excalidraw) or the
-  open notes in the Phase 4/5 closeouts.
+  Its "Later" row (templates, collaboration, Excalidraw) moved to mydraw on
+  2026-11-09.
 - `ROADMAP.md` was refreshed 2026-10-22 (all tracks, old vs new, stale-doc triage); the sections below are history
   from May–June 2026.
 

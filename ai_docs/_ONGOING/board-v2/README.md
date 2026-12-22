@@ -144,3 +144,14 @@ Rows in sections 2–3 that conflict with this section are superseded.
    colors without a custom pen shape.
 3. **Licence:** fine for local use. Before any hosted or desktop release, buy a
    key or plan an Excalidraw path.
+
+## 5. Product references: moodboard
+
+The Board's product goal is a source moodboard / visual research board, not a
+Figma clone (north star Phase 7). Use these as references for that workflow.
+The canvas engine moves to mydraw (see [`GOALS.md`](../../../GOALS.md)), so
+anything here that is engine work is built in mydraw.
+
+| Reference | Added | What to learn from it | Notes |
+|---|---|---|---|
+| [AFFiNE](https://affine.pro/) | 2026-11-09 (owner) | Docs and an "Edgeless" whiteboard in one workspace, switching modes on the same content; templates (Vision Board, Story Board, One Pager, Digital Planner); frames used as slides; AI that makes mind maps and slides on the canvas; local-first | Its editor is BlockSuite. The BlockSuite / EdgelessEditor R&D happens in mydraw ([discussion](../../discussions/2026-11-09-blocksuite-evaluation.md)). Self-hosting is free up to 10 seats; teams pay |

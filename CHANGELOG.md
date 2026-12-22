@@ -10,6 +10,15 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Board: autosave with SQLite history, pages, vector PDF export, citation cards
+  to and from Reader/Search/Ask/Compare, and tree drag-drop. It is now a
+  workspace tab.
+- Notebooks, grounded Ask with citations, the Compare desk with annotatable
+  panes, and version-aware Compare.
+- PDF, Office and scanned (OCR) documents in search and retrieval, through an
+  extraction cache and job queue.
+- In-place Markdown editing (Editor / Split / Preview), theme families, syntax
+  highlighting, and an Electron desktop shell.
 - Reader performance track phases 1-9: document-first reader paint, optional
   marks hydration, shared reader resource cache behavior, bounded intent
   prefetch, changed-path invalidation, reader performance events,

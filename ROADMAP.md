@@ -4,7 +4,7 @@ Status: **current** (2026-10-22). Replaces the 2026-06-21 roadmap, archived at
 [`ai_docs/____Tracking/2026-06-21-roadmap-snapshot.md`](ai_docs/____Tracking/2026-06-21-roadmap-snapshot.md).
 It doesn't authorize work by itself: the owner picks an item, then it gets a plan.
 
-Companions: [`NOW.md`](NOW.md) (current focus), [`NEXT.md`](NEXT.md) (feature
+Companions: [`GOALS.md`](GOALS.md) (goals and guard rails), [`NOW.md`](NOW.md) (current focus), [`NEXT.md`](NEXT.md) (feature
 flow, accurate up to 2026-07-10), [`DECISIONS.md`](DECISIONS.md).
 
 **How to read the tables:**
@@ -23,7 +23,6 @@ flow, accurate up to 2026-07-10), [`DECISIONS.md`](DECISIONS.md).
 |---|---|---|
 | API tests | 513 passed, 0 skipped, 35 s | `uv run pytest -q` in `apps/api`, 2026-10-22 |
 | Branch | `feat/zustand-unified-renderer` fast-forward merged into `main` 2026-10-31 (30 commits; `main` was `f73834f`, 2026-07-10) | `git log f73834f..main` |
-| Not on `main` yet | Board v2 Phases 0–5, Zustand Track A, workspace-switch dialogs | same |
 | Tree-click → content, dev build | ~750 ms per switch | [switch-latency report](ai_docs/discussions/2026-10-17-product-test-latency-and-category-comparison.md) |
 | Same, prod build | ~45 ms (ZenNotes ~15 ms) | same |
 | Daily launchers | Still serve the **Vite dev** build (`docs-workbench-desktop`, `docs-workbench-run`) | launcher scripts |
@@ -133,7 +132,7 @@ Ordered by value per effort.
 | X3 | Studio C-10 Briefing (first generator) | BE-PLAN Phase C; unblocked by citations | L |
 | X4 | Visual evidence Phase 0–1 (API key, then regions + crops in BE) | [feasibility study](ai_docs/discussions/2026-10-18-visual-evidence-feasibility-study.md) §7 | M–L |
 | X5 | Fast path steps 5–8 (keep-alive tabs, content store, batched sidecars, push watch) | §3.3 | M each |
-| X6 | Board "Later": templates; collaboration; Excalidraw (pick a/b/c in BACKLOG) | [board-v2](ai_docs/_ONGOING/board-v2/README.md) §3 | — |
+| X6 | Board swap: tldraw → mydraw, once the gate passes. Templates, collaboration and Excalidraw are handled in mydraw | [GOALS.md](GOALS.md) | — |
 
 ### Later and gated
 
@@ -143,7 +142,7 @@ Ordered by value per effort.
 - DB Phase 3 (Postgres + pgvector) and Phase 4 (Celery + Redis): only with a measured SQLite bottleneck.
 - MCP server (D13): not until a client exists; `/api/retrieve` is the contract.
 - ZenNotes Stage B installers: parked.
-- tldraw licence: the canvas is hidden on an https production origin without one. Decide before any distribution.
+- tldraw licence: the canvas is hidden on an https production origin without one. Decided 2026-11-09: mydraw replaces it before any distribution.
 
 ### Housekeeping (any time, small)
 
@@ -152,7 +151,6 @@ Ordered by value per effort.
 - Rerun `tools/runtime-metrics-cdp-measure.cjs` on the real vault before product-level perf claims (TODO.md, open since 2026-05-20).
 - Real vault on `/mnt/c` is the largest backend lever (~15–50× per request); moving it to ext4 is an environment change.
 - Refresh or archive the Stale documents in §6.
-- Uncommitted: `.serena/`, `ai_docs/.airead/boards/*` test boards, the search index and `recents.json` churn.
 
 ### Open owner decisions
 
@@ -161,8 +159,8 @@ Ordered by value per effort.
 | D7: commit to a local embedding model? | B-7 semantic search and Ask recall |
 | Default mode "Reading" instead of "Editor"? | Most of fast path step 1's gain |
 | Push history on file switch (Back works)? | Fast path step 3 |
-| Excalidraw: read-only view, second Board engine, or MCP? | Board "Later" |
-| tldraw licence | Any distribution |
+| ~~Excalidraw: read-only view, second Board engine, or MCP?~~ Decided 2026-11-09: handled in mydraw | — |
+| ~~tldraw licence~~ Decided 2026-11-09: **replace tldraw with our own mydraw** (`test_projects/mydraw-board`, in development); BlockSuite is R&D there. Swap gate in [`GOALS.md`](GOALS.md) | Any distribution, until the swap |
 
 ## 5. Explicitly not now
 
@@ -175,9 +173,9 @@ named gate in §4; none is unfinished work.
 |---|---|---|---|---|
 | `ROADMAP.md` (2026-06-21) | Old | Extraction fork undecided; Board not started | Fork committed and shipped; Board v1 + v2 shipped | Stale → updated (this file); archived |
 | [`NEXT.md`](NEXT.md) (2026-06-28, rows to 07-10) | New | Feature flow; Phase D unchecked; job dashboard "needs A-5" | Accurate to 07-10; D-16/D-17 partly built; A-5 shipped; no October work | Stale (partly current) |
-| [`NOW.md`](NOW.md) | Old + New | Header: Board v2 done | Header true; body is May–June history | Current (header) |
-| [`BACKLOG.md`](BACKLOG.md) | Old | Template "Now" items; ZenNotes Evolution 1–5 and Polish 0/8 unchecked | All shipped in June; template items obsolete | Stale. Excalidraw item **Open** |
-| [`TODO.md`](TODO.md) | Old | "Start BE/DB foundation", "Start ZenNotes polish" unchecked | Both done (2026-06-19, 2026-06-14) | Stale. Real-vault rerun **Open** |
+| [`NOW.md`](NOW.md) | Old + New | Header: fast reading next (2026-12-22) | Header true; body is May–June history | Current (header) |
+| [`BACKLOG.md`](BACKLOG.md) | Old | Template "Now" items; ZenNotes Evolution 1–5 and Polish 0/8 unchecked | All shipped in June; template items obsolete | Stale. Excalidraw item closed 2026-11-09 |
+| [`TODO.md`](TODO.md) | Old | "Start BE/DB foundation", "Start ZenNotes polish" unchecked until 2026-12-22 | Both done (2026-06-19, 2026-06-14); ticked 2026-12-22 | Current. Real-vault rerun **Open** |
 | [`docs/1-product/roadmap.md`](docs/1-product/roadmap.md) | Old | Template milestones; ZenNotes tracks unchecked, Polish 0/8 | All shipped | Stale |
 | [`docs/context/current.md`](docs/context/current.md) (2026-06-25) | Old | Session handoff | Four months behind | Stale |
 | `ai_docs/____Tracking/2026-06-18-roadmap-status-snapshot.md` | Old | Status snapshot | Superseded on 2026-06-21 | Overtaken |

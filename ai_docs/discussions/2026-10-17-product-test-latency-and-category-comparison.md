@@ -185,6 +185,51 @@ If you meant a different Orca, send the link.
 | AI research readers | NotebookLM, Reor, Khoj | Grounded Q&A with citations over sources | Already covered by Ask, Notebook, and citations; this is our differentiator |
 | Agent workbenches | **Orca**, Cursor, Claude Code | Generate docs, plans, and handoffs at volume | The `ai_docs` reader niche: agents write, docs-workbench reads, compares, and annotates |
 
+### 6.1 Addendum (2026-11-11): Obsidian vs Joplin vs Trilium Notes
+
+Added from an owner-pasted comparison. The facts below (prices, licences,
+sync targets) come from that paste and were **not re-verified**.
+
+| Aspect | Obsidian | Joplin | Trilium Notes |
+|---|---|---|---|
+| Storage | Plain Markdown files in a vault | Markdown in a database | SQLite database |
+| Organization | Links, graph view, folders | Notebooks and tags | Deep tree; one note can be cloned into several places |
+| Open source | No (proprietary) | Yes (MIT) | Yes (AGPL) |
+| Sync | Paid Obsidian Sync (about $4–5 a month) or DIY (Git, Syncthing) | Many free targets (WebDAV, Nextcloud, S3, Dropbox, OneDrive, local, Joplin Cloud) | Self-hosted server (Docker) or local only |
+| Encryption | Only with paid Sync | Built-in end-to-end (turned on by hand) | Optional, at rest |
+| Mobile | Strong official apps | Strong official apps | Mostly web |
+| Editor | Markdown-first | Markdown and rich text | WYSIWYG and Markdown, plus code, canvas and Mermaid notes |
+| Extensibility | Very large plugin ecosystem | Decent plugins | Built-in JavaScript scripting, attributes and relations |
+| Best for | Linked thinking, a "second brain" | Privacy and easy multi-device sync | Structured knowledge bases, self-hosting |
+
+Notes from the paste:
+
+- **Obsidian.** Notes are plain `.md` files you keep forever. The graph view
+  and plugins are the draw. The core app is free, including for work. Sync
+  is the paid part. People complain about sync cost and plugin upkeep.
+- **Joplin.** Open source and privacy-first. Optional end-to-end encryption,
+  so the sync host cannot read notes. Syncs to storage you already have. Has
+  a web clipper. Linking and graph features are weaker than the other two.
+- **Trilium.** Notes nest inside notes, and cloning lets one note live in
+  several places. Built in: attributes and relations, versioning, maps,
+  Mermaid, canvases, templates and scripting. A self-hosted server gives web
+  access and sync. Because it is database-backed, notes are not plain files
+  (Markdown export exists). It is harder to learn, and mobile is its weakest
+  area.
+
+What it teaches docs-workbench:
+
+- Only Obsidian shares our contract: **files on disk are the source of
+  truth**. Joplin and Trilium store notes in a database, so they are not
+  readers for an existing docs folder or for agent-written `ai_docs/`. That
+  is the same reason BlockSuite was ruled out for the Reader
+  (`2026-11-09-blocksuite-evaluation.md`).
+- Trilium's attributes, relations and cloning show what structure can sit on
+  top of files. For us that layer belongs in sidecars (Notebook, annotations,
+  bookmarks), not in a database that replaces the files.
+- Sync, end-to-end encryption and mobile are what these three compete on.
+  docs-workbench is a single-user local app, so none of these is a gap today.
+
 ## 7. Gaps you may not know about (verified by grep, 2026-10-17)
 
 | Gap | Status today | Why it matters for "global docs reading" |
