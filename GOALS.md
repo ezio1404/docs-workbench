@@ -1,7 +1,7 @@
 # Goals and guard rails
 
 Adopted 2026-11-09. This file tracks two projects. It uses the same layout as
-mydraw's [`docs/GOALS.md`](../test_projects/mydraw-board/docs/GOALS.md) so both
+mydraw's `docs/GOALS.md` (separate local repo) so both
 can be read the same way.
 
 | Project | Repo | Role | Detail |
