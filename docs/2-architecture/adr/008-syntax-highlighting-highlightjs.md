@@ -1,7 +1,7 @@
 # ADR-008: Syntax Highlighting via highlight.js in markdown-it + CodeMirror 6
 
 **Date:** 2026-06-13
-**Status:** Proposed
+**Status:** Accepted (owner ratified 2026-06-13, see `DECISIONS.md`; shipped in the zennotes-polish track; status line corrected 2026-12-23)
 
 ---
 

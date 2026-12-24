@@ -10,24 +10,26 @@ plans, architecture, or project references.
 | Project overview | `README.md` |
 | Shared agent guidance | `AGENTS.md` |
 | Claude entrypoint | `CLAUDE.md` |
-| Codex entrypoint | `CODEX.md` |
 | Gemini entrypoint | `GEMINI.md` |
 | Shared agent source folders | `.agents/README.md` |
 | Python manifest | `pyproject.toml` |
 | Node manifest | `package.json` |
 | Task runner | `justfile` |
 | License placeholder | `LICENSE` |
-| Current focus | `NOW.md` |
-| Active backlog | `BACKLOG.md` |
-| Active TODOs | `TODO.md` |
+| Goals and guard rails | `GOALS.md` |
+| Track status and what shipped | `ROADMAP.md` |
+| Ordered queue of what to build next | `NEXT.md` |
+| Current focus and session handoff | `NOW.md` |
 | Lightweight decisions | `DECISIONS.md` |
-| Current handoff | `docs/context/current.md` |
+| Changelog | `CHANGELOG.md` |
+| Retired files (read-only) | `ai_docs/_ARCHIVE/README.md` |
 
 ## Rules
 
 | Rule | Document |
 |---|---|
 | CPO/CTO workflow | `.agents/rules/cpo-cto/RULE.md` |
+| Coding rules | `.agents/rules/coding/RULE.md` |
 | Overall architecture | `.agents/rules/overall-architecture/RULE.md` |
 | Repo hygiene | `.agents/rules/repo-hygiene/RULE.md` |
 
@@ -48,10 +50,9 @@ plans, architecture, or project references.
 |---|---|
 | Product requirements | `docs/1-product/prd.md` |
 | AI Docs Reader Docusaurus-style PRD | `docs/1-product/ai-docs-reader-docusaurus-prd.md` |
-| Requirements | `docs/1-product/requirements.md` |
-| User stories | `docs/1-product/user-stories.md` |
 | Acceptance criteria | `docs/1-product/acceptance-criteria.md` |
-| Roadmap | `docs/1-product/roadmap.md` |
+| Ask UI flow spec | `docs/1-product/refactor-ask-ui-flow.md` |
+| Roadmap | `ROADMAP.md` |
 
 ## Architecture And Development
 
@@ -64,8 +65,10 @@ plans, architecture, or project references.
 | ADR index | `docs/2-architecture/adr/README.md` |
 | AI documentation policy | `docs/3-dev/ai-documentation-policy.md` |
 | Setup guide | `docs/3-dev/setup-guide.md` |
-| Coding standards | `docs/3-dev/coding-standards.md` |
+| Coding standards | `.agents/rules/coding/RULE.md` |
 | Git workflow | `docs/3-dev/git-workflow.md` |
+| Theme generation | `docs/3-dev/theme-generation.md` |
+| Centralized agent setup | `docs/3-dev/centralized-agent-setup.md` |
 
 ## AI Documentation
 
@@ -73,6 +76,9 @@ plans, architecture, or project references.
 |---|---|
 | AI documentation skill | `.agents/skills/ai-documentation-policy/SKILL.md` |
 | AI documentation policy | `docs/3-dev/ai-documentation-policy.md` |
+| AI docs map | `ai_docs/README.md` |
+| Plans for tracks with open phases | `ai_docs/_ONGOING/` |
+| Plans for closed tracks | `ai_docs/_DONE/` |
 | Default AI/dev session closeouts | `ai_docs/closeouts/` |
 | Durable discussion guidance | `ai_docs/discussions/` |
 | Durable bugs | `ai_docs/bugs/` |
@@ -81,20 +87,17 @@ plans, architecture, or project references.
 | Major refactors | `ai_docs/refactors/` |
 | Performance tracks | `ai_docs/performance/` |
 | AI opinions and critiques | `ai_docs/reviews/` |
-| Subagent validation packs | `ai_docs/validation-YYYY-MM-DD/` |
+| Subagent validation packs | `ai_docs/validation/` |
 | Case studies | `ai_docs/case-studies/` |
-| Workstream status ledger | `ai_docs/____Tracking/implementation-ledger.md` |
+| Workstream status | `ROADMAP.md` §3 |
+| Retired files | `ai_docs/_ARCHIVE/` |
 
-## QA And Operations
+## QA
 
 | Topic | Document |
 |---|---|
 | Test plan | `docs/4-qa/test-plan.md` |
-| E2E checklist | `docs/4-qa/e2e-checklist.md` |
-| Security checklist | `docs/4-qa/security-checklist.md` |
-| Deployment checklist | `docs/5-deployment/deployment-checklist.md` |
-| Monitoring | `docs/5-deployment/monitoring.md` |
-| Incident response | `docs/6-maintenance/incident-response.md` |
+| Frontend regression happy paths | `docs/4-qa/frontend-regression-happy-paths.md` |
 
 ## Lookup Rules
 

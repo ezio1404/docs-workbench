@@ -56,7 +56,7 @@ sibling/version flows as auto-fillers.
 - In-browser (chrome-devtools, real `ai_docs` vault): the live dev API had been
   started without `--reload` so it held the pre-edit validator and returned 400 —
   restarted with `--reload`; then two **same-folder, differently-named** files
-  (`_ONGOING/metadata-model/CLOSEOUT-HANDOFF.md` + `CHECKLIST.md`) compared into
+  (`_DONE/metadata-model/CLOSEOUT-HANDOFF.md` + `CHECKLIST.md`) compared into
   two panes (old contract → 400). Screenshots:
   `apps/web/playwright/pd-compare-basket-empty.png`,
   `pd-compare-basket-result.png`, `pd-compare-basket-panes.png`.

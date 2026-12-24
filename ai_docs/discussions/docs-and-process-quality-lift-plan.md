@@ -65,10 +65,10 @@ session reviewable in isolation.
 | `RULES.md` (root) | Personal-preference style; overlaps and conflicts with `docs/3-dev/coding-standards.md` and `.agent/rules/*/RULE.md`. | No precedence declared. |
 | `docs/3-dev/coding-standards.md` | Generic absolutes ("Max 20 lines per function") not enforced; `apps/web/src/components/ReaderWorkspace.tsx` is 1,841 lines (verified by `wc -l` on 2026-05-18; companion rating doc records 1,766 as a stale figure). | Cited by `acceptance-criteria.md`. |
 | `docs/1-product/{requirements,user-stories,roadmap}.md` | All template placeholders. | Listed in `docs/README.md` and `.agent/specs/SPEC.md` as if peers of the real `prd.md`. |
-| `docs/4-qa/security-checklist.md` | OWASP A07 auth/session checks; the app is `Auth: None` per `api-contracts.md`. | Misleads any security pass. |
-| `docs/5-deployment/deployment-strategy.md` | Blue-green prod, GitHub Actions, Terraform, dev→stg→main. None of these exist in the repo. | Misleads any deployment pass. |
-| `docs/6-maintenance/incident-response.md` | P1 "App is down" for a localhost reader. | Tonal mismatch with product. |
-| `docs/7-agile/*` | Sprint planning, standup, retro templates with no owner. | Carrying weight without value. |
+| `ai_docs/_ARCHIVE/scaffold/docs/4-qa/security-checklist.md` | OWASP A07 auth/session checks; the app is `Auth: None` per `api-contracts.md`. | Misleads any security pass. |
+| `ai_docs/_ARCHIVE/scaffold/docs/5-deployment/deployment-strategy.md` | Blue-green prod, GitHub Actions, Terraform, dev→stg→main. None of these exist in the repo. | Misleads any deployment pass. |
+| `ai_docs/_ARCHIVE/scaffold/docs/6-maintenance/incident-response.md` | P1 "App is down" for a localhost reader. | Tonal mismatch with product. |
+| `ai_docs/_ARCHIVE/scaffold/docs/7-agile/*` | Sprint planning, standup, retro templates with no owner. | Carrying weight without value. |
 | `docs/1-product/acceptance-criteria.md` | Generic CI/CD, staging, PR-review gates. `prd.md` §4 lists 12 `[x]` shipped requirements (9 Must + 3 Should, verified via `rg -c '^- \[x\]' docs/1-product/prd.md` on 2026-05-18) that this file does not validate. | `.agent/rules/cpo-cto/RULE.md:14` requires this check. |
 | `docs/2-architecture/data-models.md` | Renderer values omit `html` that `system-design.md` and `api-contracts.md` both ship. | Spec drift. |
 | `_template/` | Referenced by `.agent/commands/new-project.md` but does not exist. | Broken command. |
@@ -130,7 +130,7 @@ This is the structural session that unlocks the others.
 | Scope | Move stack-neutral scaffolding into `_template/`, leaving `docs/` product-specific. |
 | Files touched | Create `_template/docs/{1-product,4-qa,5-deployment,6-maintenance,7-agile}/`. Move template-only files (`requirements.md`, `user-stories.md`, `roadmap.md`, generic `deployment-*.md`, `incident-response.md`, agile templates) into the new tree. Update `docs/README.md`, `.agent/specs/SPEC.md`, and `.agent/commands/new-project.md` to point at the new layout. Fix the broken `_template/` reference in `new-project.md`. |
 | Exit criteria | `docs/1-product/` contains only `prd.md`, `acceptance-criteria.md`, `ai-docs-reader-docusaurus-prd.md`, and `refactor-ask-ui-flow.md` (the live product files). `docs/{4-qa,5-deployment,6-maintenance,7-agile}/` contents are moved into `_template/docs/`. `.agent/commands/new-project.md` references a real path that resolves to the new `_template/` tree. |
-| Verification | Run from repo root: `rg -n -e 'docs/4-qa' -e 'docs/5-deployment' -e 'docs/6-maintenance' -e 'docs/7-agile' --type md` returns only updated paths or intentional `_template/`-prefixed references. `rg -n '_template' --type md` finds only intentional references. `test -d _template/docs` succeeds. |
+| Verification | Run from repo root: `rg -n -e 'docs/4-qa' -e 'ai_docs/_ARCHIVE/scaffold/docs/5-deployment' -e 'ai_docs/_ARCHIVE/scaffold/docs/6-maintenance' -e 'ai_docs/_ARCHIVE/scaffold/docs/7-agile' --type md` returns only updated paths or intentional `_template/`-prefixed references. `rg -n '_template' --type md` finds only intentional references. `test -d _template/docs` succeeds. |
 | Score lift | QA/Deploy/Maint/Agile scaffolding 2 / 5 → 4 / 5. Other product docs 1.5 / 5 → 4 / 5. |
 | Risk | Breaking links from `docs/README.md`, `SPEC.md`, or existing `ai_docs/` references. Mitigated by running `rg` for all affected paths before and after the move. |
 | Reach 5 | Add a `Status:` header convention to each template file (`Status: Template — kept for future projects`) so the role is self-documenting. |
@@ -257,7 +257,7 @@ These should be answered before the first session starts, not deferred:
 
 | Risk | Guardrail |
 |---|---|
-| Session 3 (template move) breaks references in `ai_docs/`, `BACKLOG.md`, or generated `_template/` script paths. | Run `rg -nF 'docs/4-qa' . && rg -nF 'docs/5-deployment' . && rg -nF 'docs/6-maintenance' . && rg -nF 'docs/7-agile' .` before and after; diff the lists. |
+| Session 3 (template move) breaks references in `ai_docs/`, `BACKLOG.md`, or generated `_template/` script paths. | Run `rg -nF 'docs/4-qa' . && rg -nF 'ai_docs/_ARCHIVE/scaffold/docs/5-deployment' . && rg -nF 'ai_docs/_ARCHIVE/scaffold/docs/6-maintenance' . && rg -nF 'ai_docs/_ARCHIVE/scaffold/docs/7-agile' .` before and after; diff the lists. |
 | Closeouts accumulate without updating `docs/context/current.md`. | Per the AI documentation policy, update `current.md` only when current focus/source-of-truth changes. Sessions 1, 3, and 5 are candidates; Sessions 2, 4, 6 likely are not. Decide per session and state the choice in the closeout. |
 | Session 5 reveals `[x]` PRD items lack evidence and the section becomes a punch list. | Acceptable outcome — that is the truth. Concrete mitigation: mark such rows `[~]` (partial) or `[?]` (unverified) in both `prd.md` and `acceptance-criteria.md`; for each, append a new bullet to `BACKLOG.md` "Now" with the missing verification work named. The Session 5 closeout enumerates the resulting list. |
 | The lift gets paused mid-track and leaves partial structure. | Each closeout MUST end with a "Safe Re-Entry" line naming (a) which files are now consistent, (b) which other files reference the changes, and (c) the next session's blocking inputs. After 1+2+3+4 the repo is at ~4.0 / 5 even without Sessions 5 and 6, because Acceptance Signal bullets 1, 2, 4, 5, and 7 are already satisfied. |

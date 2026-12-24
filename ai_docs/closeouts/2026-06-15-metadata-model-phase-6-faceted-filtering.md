@@ -1,7 +1,7 @@
 # Open Metadata Model — Phase 6: Faceted Filtering Over Any Key (closeout)
 
 **Date:** 2026-06-15
-**Track:** `_ONGOING/metadata-model/` (ADR-009) — **final phase; track complete 6 / 6**
+**Track:** `_DONE/metadata-model/` (ADR-009) — **final phase; track complete 6 / 6**
 **Type:** feature (API + web)
 
 ## What shipped

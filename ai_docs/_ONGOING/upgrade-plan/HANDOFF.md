@@ -279,4 +279,4 @@ Recommended order: rerun real-vault runtime metrics if making performance claims
 2. If continuing FE implementation: move to FE Phase 7 only once BE Phase A / required route data is ready, or define a narrower loader slice with a clear payoff. Keep the route, reader-cache, prefetch-policy, sidecar-deferred, hover-prefetch hit-rate, and sidecar Query consumer guards passing.
 3. If pivoting to runtime metrics: rerun `tools/runtime-metrics-cdp-measure.cjs` against a real representative vault and append the second dataset to the Phase 0 closeout.
 4. If pivoting away from FE: start `BE-DB-FOUNDATION-PLAN.md` Phase 0. Additional product features belong in later separate phases.
-5. After any phase or slice completes: write its own closeout under `ai_docs/performance/`, update the row in `ai_docs/____Tracking/implementation-ledger.md`, and update this handoff's status table.
+5. After any phase or slice completes: write its own closeout under `ai_docs/performance/`, update the row in `ai_docs/_ARCHIVE/tracking/implementation-ledger.md`, and update this handoff's status table.

@@ -230,7 +230,7 @@ This is a *new track*, not Search-4 / Test-1 / Docs-2 work in [`ai_docs/discussi
 
 - The shipped Search-1/2/3 work is the prerequisite. Do not start this until Search-4 (sidecar coverage) is at least planned, because section A (Extraction) and section B (Retrieval) both feed sidecar text into the same FTS5 index.
 - Implementation Quality phases are accepted; the proposed work above respects the 500-line cap and the typed-client gate.
-- Docs-2 (ADR hygiene) is on the roadmap. *This note is not an ADR.* Before any dependency is added or `apps/api/docs_workbench_api/file_parsers/` gains a new module, an ADR is required per [`.agent/rules/overall-architecture/RULE.md`](../../../.agent/rules/overall-architecture/RULE.md).
+- Docs-2 (ADR hygiene) is on the roadmap. *This note is not an ADR.* Before any dependency is added or `apps/api/docs_workbench_api/file_parsers/` gains a new module, an ADR is required per [`.agent/rules/overall-architecture/RULE.md`](../../../.agents/rules/overall-architecture/RULE.md).
 
 ## Recommended Next Step
 
@@ -269,7 +269,7 @@ Realistic scoping correction: section C (Studio) is *not* "cheap to add once bri
 - [`ai_docs/discussions/notebooklm-inspired-product-path.md`](../notebooklm-inspired-product-path.md) — Sources / Reader / Compare / Chat / Studio / Notes product shape.
 - [`docs/1-product/prd.md`](../../../docs/1-product/prd.md) — `Auth: None / localhost` product constraint and the view-only Won't-Have line this note proposes lifting.
 - [`docs/2-architecture/system-design.md`](../../../docs/2-architecture/system-design.md) — FastAPI is the local filesystem authority.
-- [`.agent/rules/overall-architecture/RULE.md`](../../../.agent/rules/overall-architecture/RULE.md) — ADR required for architecture decisions with lasting consequences.
+- [`.agent/rules/overall-architecture/RULE.md`](../../../.agents/rules/overall-architecture/RULE.md) — ADR required for architecture decisions with lasting consequences.
 
 Repository evidence verified in this note (2026-05-18, primary-source spot-checks against the working tree):
 

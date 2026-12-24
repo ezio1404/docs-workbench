@@ -43,8 +43,8 @@ header picker and Settings → Appearance grid are data-driven over
 - `apps/web/src/features/persistence/workspaceStorage.ts` — grew the
   `ThemeFamily` union and added a `THEME_FAMILY_IDS` list so `normalizeFamily`
   validates against the list instead of the hardcoded `github`/`warm` check.
-- `ai_docs/_ONGOING/zennotes-polish/MASTER-PLAN.md`,
-  `ai_docs/____Tracking/implementation-ledger.md` — phase + track closeout.
+- `ai_docs/_DONE/zennotes-polish/MASTER-PLAN.md`,
+  `ai_docs/_ARCHIVE/tracking/implementation-ledger.md` — phase + track closeout.
 - `playwright/phase-7-families/` — verification screenshots.
 
 UI token values were produced by a one-off hex→HSL generator (canonical family
@@ -69,7 +69,7 @@ tokens stay hex.
 
 `apps/web/src/index.css` (token tables) and
 `apps/web/src/features/theme/themes.ts` (catalog). Track plan:
-[[../_ONGOING/zennotes-polish/MASTER-PLAN]].
+[[../_DONE/zennotes-polish/MASTER-PLAN]].
 
 ## Remaining Risk
 

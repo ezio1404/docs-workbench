@@ -30,7 +30,7 @@ Status: Complete
 
 - `ai_docs/discussions/2026-05-17-path-to-4-and-5-per-dimension.md`
 - `ai_docs/discussions/2026-05-17-project-rating-and-suggested-topics.md`
-- `ai_docs/validation-2026-05-17/2026-05-17-validation-perf-tests-docs.md`
+- `ai_docs/validation/2026-05-17-validation-perf-tests-docs.md`
 
 ## Remaining Risk
 

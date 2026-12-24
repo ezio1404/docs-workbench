@@ -1,7 +1,7 @@
 # ADR-009: Open, Provenance-Tagged Metadata Model with Typed Lenses
 
 **Date:** 2026-06-14
-**Status:** Proposed
+**Status:** Accepted (ratified 2026-06-14 as Phase 0 of the metadata-model track, which shipped 6 / 6; status line corrected 2026-12-23)
 
 ---
 

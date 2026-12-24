@@ -28,5 +28,5 @@ operations, and delivery.
 - Do not skip acceptance criteria for user-facing features.
 - Do not make architecture decisions before the product decision is explicit.
 - If the request is explicitly planning-only, stop at the plan.
-- Keep `NOW.md`, `BACKLOG.md`, `TODO.md`, and `docs/context/current.md` current when the user asks for planning or handoff work.
+- Keep `NOW.md` and `NEXT.md` current when the user asks for planning or handoff work, and record shipped work in `ROADMAP.md`.
 

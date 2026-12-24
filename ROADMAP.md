@@ -1,11 +1,14 @@
 # Docs Workbench Roadmap and Next Steps
 
 Status: **current** (2026-10-22). Replaces the 2026-06-21 roadmap, archived at
-[`ai_docs/____Tracking/2026-06-21-roadmap-snapshot.md`](ai_docs/____Tracking/2026-06-21-roadmap-snapshot.md).
+[`ai_docs/_ARCHIVE/tracking/2026-06-21-roadmap-snapshot.md`](ai_docs/_ARCHIVE/tracking/2026-06-21-roadmap-snapshot.md).
 It doesn't authorize work by itself: the owner picks an item, then it gets a plan.
 
-Companions: [`GOALS.md`](GOALS.md) (goals and guard rails), [`NOW.md`](NOW.md) (current focus), [`NEXT.md`](NEXT.md) (feature
-flow, accurate up to 2026-07-10), [`DECISIONS.md`](DECISIONS.md).
+Companions: [`GOALS.md`](GOALS.md) (goals and guard rails), [`NOW.md`](NOW.md) (current focus), [`NEXT.md`](NEXT.md) (the ordered
+queue of what to build next), [`DECISIONS.md`](DECISIONS.md).
+
+2026-12-23: §4 and §5 moved to `NEXT.md`; the stale living-state files in §6 were archived under
+[`ai_docs/_ARCHIVE/`](ai_docs/_ARCHIVE/README.md).
 
 **How to read the tables:**
 
@@ -33,13 +36,13 @@ flow, accurate up to 2026-07-10), [`DECISIONS.md`](DECISIONS.md).
 
 | When | What shipped | Docs |
 |---|---|---|
-| 2026-06-25 | Shared agent guidance centralized in `.agents/` | `b900c04`, [CENTRALIZED-AGENT-SETUP.md](CENTRALIZED-AGENT-SETUP.md) |
+| 2026-06-25 | Shared agent guidance centralized in `.agents/` | `b900c04`, [docs/3-dev/centralized-agent-setup.md](docs/3-dev/centralized-agent-setup.md) |
 | 2026-06-26 | FE Phase 4 router soak closed (FE 7/9) | DECISIONS.md 2026-06-26 |
 | 2026-06-26 | Version-aware Compare: BE H-30 + FE "Compare versions" button | DECISIONS.md 2026-06-26 |
 | 2026-06-26 | Extraction fork **committed**: A-4 cache + A-5 job control plane | `b357b09` |
-| 2026-06-28 | `POST /api/retrieve` + locked Citation schema + Ask Sources panel (P-a) | [CITATION-SCHEMA-DECISION](CITATION-SCHEMA-DECISION-2026-06-28.md) |
+| 2026-06-28 | `POST /api/retrieve` + locked Citation schema + Ask Sources panel (P-a) | [CITATION-SCHEMA-DECISION](ai_docs/discussions/2026-06-28-citation-schema-decision.md) |
 | 2026-06-28 | Dev CORS accepts any localhost port | DECISIONS.md 2026-06-28 |
-| 2026-06-30 | Grounded Ask ("Use as context"); Reader polish batch (P-b); Search preview pane (P-c); Compare file basket (P-d) | [GROUNDED-ASK-INTEGRATION](GROUNDED-ASK-INTEGRATION-2026-06-28.md), closeouts 2026-06-30 |
+| 2026-06-30 | Grounded Ask ("Use as context"); Reader polish batch (P-b); Search preview pane (P-c); Compare file basket (P-d) | [GROUNDED-ASK-INTEGRATION](ai_docs/discussions/2026-06-28-grounded-ask-integration-decision.md), closeouts 2026-06-30 |
 | 2026-07-01 | Compare **Desk**: annotatable panes + Notes drawer (P-e) | [closeout](ai_docs/closeouts/2026-07-01-fe-pe-compare-annotatable-panes.md) |
 | 2026-07-02 | Notes as an Ask source (P-f); citation "Open in Reader" + heading scroll | closeouts 2026-07-02 |
 | 2026-07-05 | A-1 Docling (PDF/DOCX/PPTX/…) and A-2 OCR (bundled rapidocr) into search/retrieve | closeouts 2026-07-05 |
@@ -56,17 +59,17 @@ flow, accurate up to 2026-07-10), [`DECISIONS.md`](DECISIONS.md).
 
 | Track | Plan | Age | Phases | Status |
 |---|---|---|---|---|
-| ZenNotes Evolution | [`zennotes-evolution/`](ai_docs/_ONGOING/zennotes-evolution/README.md) | Old | 6/6 | ✅ closed 2026-06-13. Stage B installers ⏸ parked |
-| ZenNotes Polish | [`zennotes-polish/`](ai_docs/_ONGOING/zennotes-polish/MASTER-PLAN.md) | Old | 8/8 | ✅ closed |
-| Metadata Model | [`metadata-model/`](ai_docs/_ONGOING/metadata-model/MASTER-PLAN.md) | Old | 6/6 | ✅ closed 2026-06-15 |
-| Unify Reader/Editor (ADR-010) | [`unify-reader-editor/`](ai_docs/_ONGOING/unify-reader-editor/README.md) | Old | 6/6 | ✅ closed 2026-06-15. Re-anchoring follow-ups open |
-| Reader Perf | [`reader-perf/`](ai_docs/_ONGOING/reader-perf/README.md) | Old | Gate A | ✅ closed. October latency work continues it (below) |
+| ZenNotes Evolution | [`zennotes-evolution/`](ai_docs/_DONE/zennotes-evolution/README.md) | Old | 6/6 | ✅ closed 2026-06-13. Stage B installers ⏸ parked |
+| ZenNotes Polish | [`zennotes-polish/`](ai_docs/_DONE/zennotes-polish/MASTER-PLAN.md) | Old | 8/8 | ✅ closed |
+| Metadata Model | [`metadata-model/`](ai_docs/_DONE/metadata-model/MASTER-PLAN.md) | Old | 6/6 | ✅ closed 2026-06-15 |
+| Unify Reader/Editor (ADR-010) | [`unify-reader-editor/`](ai_docs/_DONE/unify-reader-editor/README.md) | Old | 6/6 | ✅ closed 2026-06-15. Re-anchoring follow-ups open |
+| Reader Perf | [`reader-perf/`](ai_docs/_DONE/reader-perf/README.md) | Old | Gate A | ✅ closed. October latency work continues it (below) |
 | Upgrade Plan: FE | [`FE-PLAN.md`](ai_docs/_ONGOING/upgrade-plan/FE-PLAN.md) | Old | 7/9 | ◐ P7 foundation slice only; P8 ⏸ |
 | Upgrade Plan: BE foundation | [`BE-DB-FOUNDATION-PLAN.md`](ai_docs/_ONGOING/upgrade-plan/BE-DB-FOUNDATION-PLAN.md) | Old | P0 + Phase 1 | ✅ 2026-06-19 |
 | Upgrade Plan: BE lanes A–H | [`BE-PLAN.md`](ai_docs/_ONGOING/upgrade-plan/BE-PLAN.md) | Old | — | ◐ see §3.2 |
 | Upgrade Plan: DB | [`DB-PLAN.md`](ai_docs/_ONGOING/upgrade-plan/DB-PLAN.md) | Old | 2/4 | ◐ P3/P4 ⏸ evidence-gated |
-| Page-value spine (P-a…P-g) | [`PAGE-VALUE-DISCUSSION`](PAGE-VALUE-DISCUSSION-2026-06-28.md), [`NEXT.md`](NEXT.md) | New | 7/7 | ✅ 2026-06-28 → 07-06 |
-| Visual Source Board v1 | [`NEXT.md`](NEXT.md) § Visual Source Board | New | all rungs | ✅ 2026-07-10 |
+| Page-value spine (P-a…P-g) | [`PAGE-VALUE-DISCUSSION`](ai_docs/discussions/2026-06-28-page-value-discussion.md), [2026-06-28 `NEXT.md`](ai_docs/_ARCHIVE/living-state/NEXT-2026-06-28.md) | New | 7/7 | ✅ 2026-06-28 → 07-06 |
+| Visual Source Board v1 | [2026-06-28 `NEXT.md`](ai_docs/_ARCHIVE/living-state/NEXT-2026-06-28.md) § Visual Source Board | New | all rungs | ✅ 2026-07-10 |
 | **Board v2** | [`board-v2/`](ai_docs/_ONGOING/board-v2/README.md) | New | 6/6 + Later | ✅ Phases 0–5 (2026-10-21). "Later" row ⬜ |
 | **Zustand + unified renderer** | [`zustand-unified-renderer/`](ai_docs/_ONGOING/zustand-unified-renderer/README.md) | New | A: 5 · B: 5 | ◐ Track A done or parked; Track B (renderer) ⬜ |
 | Read-first fast path | [routes + fast-path study](ai_docs/discussions/2026-10-18-routes-screens-and-read-fast-path.md) | New | 11 steps | ◐ 3 done or partly done, see §3.3 |
@@ -90,7 +93,7 @@ North star: [`local-knowledge-workbench-roadmap.md`](ai_docs/_ONGOING/local-know
 | 8 | Hardening and scale | DB P3/P4, E2E | ⏸ evidence-gated |
 
 BE Phase D (annotation / memory): ◐. `GET /api/annotations/by-tag` (D-16) and
-`POST /api/ai/memory/promote` (D-17) exist in `main.py`; `NEXT.md` still lists
+`POST /api/ai/memory/promote` (D-17) exist in `main.py`; the 2026-06-28 `NEXT.md` listed
 them as not started. `/by-source` and D-18 entity index ⬜.
 
 ### 3.3 Read-first fast path, step by step
@@ -113,84 +116,37 @@ From the [2026-10-18 study](ai_docs/discussions/2026-10-18-routes-screens-and-re
 
 ## 4. Next steps
 
-Ordered by value per effort.
-
-### Now
-
-| # | Step | Why | Size |
-|---|---|---|---|
-| N1 | ~~Merge `feat/zustand-unified-renderer` into `main`~~ ✅ 2026-10-31; start Track B on a fresh branch | Two tracks shared one branch | S |
-| N2 | Fast path step 0: daily launchers load the built `dist/` | ~750 → ~45 ms per switch, no product code | S |
-| N3 | Fast path steps 1 + 4: reading skips the editor; no body unmount on switch | The rest of the "minimum fast reading bundle"; no new endpoint | S–M |
-
-### Next
-
-| # | Step | Source | Size |
-|---|---|---|---|
-| X1 | Renderer B0 parity harness (vitest), then B1–B3 unified pipeline, KaTeX, Shiki | [zustand-unified-renderer](ai_docs/_ONGOING/zustand-unified-renderer/README.md) | L |
-| X2 | `/indexing` extraction job dashboard over `GET /api/jobs/{id}/events` | FE-PLAN P7; unblocked by A-5 | M |
-| X3 | Studio C-10 Briefing (first generator) | BE-PLAN Phase C; unblocked by citations | L |
-| X4 | Visual evidence Phase 0–1 (API key, then regions + crops in BE) | [feasibility study](ai_docs/discussions/2026-10-18-visual-evidence-feasibility-study.md) §7 | M–L |
-| X5 | Fast path steps 5–8 (keep-alive tabs, content store, batched sidecars, push watch) | §3.3 | M each |
-| X6 | Board swap: tldraw → mydraw, once the gate passes. Templates, collaboration and Excalidraw are handled in mydraw | [GOALS.md](GOALS.md) | — |
-
-### Later and gated
-
-- B-7 embeddings / semantic search: needs the **D7** yes/no (local model only).
-- A-3 MarkItDown: spike on real vault files first.
-- FE Phase 8 optimistic UI: needs `document_version_id` on mutation payloads.
-- DB Phase 3 (Postgres + pgvector) and Phase 4 (Celery + Redis): only with a measured SQLite bottleneck.
-- MCP server (D13): not until a client exists; `/api/retrieve` is the contract.
-- ZenNotes Stage B installers: parked.
-- tldraw licence: the canvas is hidden on an https production origin without one. Decided 2026-11-09: mydraw replaces it before any distribution.
-
-### Housekeeping (any time, small)
-
-- Board notes from the Phase 4/5 closeouts: toolbar wraps at 1600 px; the Search/Compare/Ask arrival hand-offs may now be dead code; drag a Reader selection or Search result onto the canvas; Phase 1's IndexedDB crash journal was not built.
-- Page-value deferrals: Notebook rename/delete UI (API exists) and notebook scope across reload; Compare per-pane bookmark list; Compare search-to-add (B) and open-tabs seed (D).
-- Rerun `tools/runtime-metrics-cdp-measure.cjs` on the real vault before product-level perf claims (TODO.md, open since 2026-05-20).
-- Real vault on `/mnt/c` is the largest backend lever (~15–50× per request); moving it to ext4 is an environment change.
-- Refresh or archive the Stale documents in §6.
-
-### Open owner decisions
-
-| Decision | Blocks |
-|---|---|
-| D7: commit to a local embedding model? | B-7 semantic search and Ask recall |
-| Default mode "Reading" instead of "Editor"? | Most of fast path step 1's gain |
-| Push history on file switch (Back works)? | Fast path step 3 |
-| ~~Excalidraw: read-only view, second Board engine, or MCP?~~ Decided 2026-11-09: handled in mydraw | — |
-| ~~tldraw licence~~ Decided 2026-11-09: **replace tldraw with our own mydraw** (`test_projects/mydraw-board`, in development); BlockSuite is R&D there. Swap gate in [`GOALS.md`](GOALS.md) | Any distribution, until the swap |
+Moved to [`NEXT.md`](NEXT.md) on 2026-12-23. `NEXT.md` is the one ordered queue (Now, Next, Later and gated,
+Housekeeping, Open owner decisions). The item numbers (N1–N3, X1–X6) are unchanged.
 
 ## 5. Explicitly not now
 
-DB Phase 3/4, FE Phase 8, B-9 pgvector, MCP, Stage B installers. Each has a
-named gate in §4; none is unfinished work.
+Moved to [`NEXT.md`](NEXT.md#explicitly-not-now) on 2026-12-23.
 
 ## 6. Old and stale documents: triage
 
 | Document | Age | What it says | What is true | Verdict |
 |---|---|---|---|---|
 | `ROADMAP.md` (2026-06-21) | Old | Extraction fork undecided; Board not started | Fork committed and shipped; Board v1 + v2 shipped | Stale → updated (this file); archived |
-| [`NEXT.md`](NEXT.md) (2026-06-28, rows to 07-10) | New | Feature flow; Phase D unchecked; job dashboard "needs A-5" | Accurate to 07-10; D-16/D-17 partly built; A-5 shipped; no October work | Stale (partly current) |
-| [`NOW.md`](NOW.md) | Old + New | Header: fast reading next (2026-12-22) | Header true; body is May–June history | Current (header) |
-| [`BACKLOG.md`](BACKLOG.md) | Old | Template "Now" items; ZenNotes Evolution 1–5 and Polish 0/8 unchecked | All shipped in June; template items obsolete | Stale. Excalidraw item closed 2026-11-09 |
-| [`TODO.md`](TODO.md) | Old | "Start BE/DB foundation", "Start ZenNotes polish" unchecked until 2026-12-22 | Both done (2026-06-19, 2026-06-14); ticked 2026-12-22 | Current. Real-vault rerun **Open** |
-| [`docs/1-product/roadmap.md`](docs/1-product/roadmap.md) | Old | Template milestones; ZenNotes tracks unchecked, Polish 0/8 | All shipped | Stale |
-| [`docs/context/current.md`](docs/context/current.md) (2026-06-25) | Old | Session handoff | Four months behind | Stale |
-| `ai_docs/____Tracking/2026-06-18-roadmap-status-snapshot.md` | Old | Status snapshot | Superseded on 2026-06-21 | Overtaken |
-| `ai_docs/____Tracking/upgrade-plan-phase-ledger.md` (2026-06-19) | Old | BE/DB foundation complete | True; no Phase A/B/D progress recorded | Stale |
+| [`NEXT.md`](ai_docs/_ARCHIVE/living-state/NEXT-2026-06-28.md) (2026-06-28, rows to 07-10) | New | Feature flow; Phase D unchecked; job dashboard "needs A-5" | Accurate to 07-10; D-16/D-17 partly built; A-5 shipped; no October work | Archived 2026-12-23. The root `NEXT.md` is now the queue from §4 |
+| [`NOW.md`](NOW.md) | Old + New | Header: fast reading next (2026-12-22) | Body was May–June history | Current. History moved to `ai_docs/_ARCHIVE/living-state/` 2026-12-23 |
+| [`BACKLOG.md`](ai_docs/_ARCHIVE/living-state/BACKLOG.md) | Old | Template "Now" items; ZenNotes Evolution 1–5 and Polish 0/8 unchecked | All shipped in June; template items obsolete | Archived 2026-12-23. No open item was lost |
+| [`TODO.md`](ai_docs/_ARCHIVE/living-state/TODO.md) | Old | "Start BE/DB foundation", "Start ZenNotes polish" unchecked until 2026-12-22 | Both done (2026-06-19, 2026-06-14); ticked 2026-12-22 | Archived 2026-12-23. Real-vault rerun **Open**, now in `NEXT.md` Housekeeping |
+| [`ai_docs/_ARCHIVE/scaffold/docs/1-product/roadmap.md`](ai_docs/_ARCHIVE/scaffold/docs/1-product/roadmap.md) | Old | Template milestones; ZenNotes tracks unchecked, Polish 0/8 | All shipped | Archived 2026-12-23 |
+| [`docs/context/current.md`](ai_docs/_ARCHIVE/living-state/docs-context-current.md) (2026-06-25) | Old | Session handoff | Four months behind | Archived 2026-12-23. `NOW.md` is the handoff |
+| `ai_docs/_ARCHIVE/tracking/2026-06-18-roadmap-status-snapshot.md` | Old | Status snapshot | Superseded on 2026-06-21 | Overtaken; archived 2026-12-23 |
+| `ai_docs/_ARCHIVE/tracking/upgrade-plan-phase-ledger.md` (2026-06-19) | Old | BE/DB foundation complete | True; no Phase A/B/D progress recorded | Archived 2026-12-23. Status is §3 of this file |
 | `ai_docs/_ONGOING/local-knowledge-workbench-roadmap.md` (2026-06-12) | Old | 9 phases, "Roadmap" | Phases 1, 2, 3, 7 shipped; 4, 5, 6 partly | Stale status; direction still valid |
 | `ai_docs/_ONGOING/upgrade-plan/README.md` (2026-06-12) | Old | "FE in progress; BE/DB are planning artifacts" | BE foundation and Phase A shipped | Stale |
 | `upgrade-plan/{FE,BE,DB}-PLAN.md` | Old | Item definitions (A-3, B-7…, C, D, P7, P8, DB P3/P4) | Still the definitions; no inline status | Open (reference) |
 | `upgrade-plan/BE-DB-FOUNDATION-PLAN.md` | Old | Foundation plan | Complete 2026-06-19 | Done |
 | `upgrade-plan/HANDOFF*.md`, `AUDIT-2026-05-20-*`, `PHASE-6-STATUS-*` | Old | Session handoffs (May) | History | Done |
-| `zennotes-evolution/`, `zennotes-polish/`, `unify-reader-editor/` | Old | Closed | Closed | Done |
+| `ai_docs/_DONE/`: `zennotes-evolution/`, `zennotes-polish/`, `unify-reader-editor/` | Old | Closed | Closed | Done (moved from `_ONGOING/` 2026-12-23) |
 | `metadata-model/MASTER-PLAN.md` | Old | Status line: "Phase 5 done" | Phase 6 done 2026-06-15 | Stale status line |
 | `reader-perf/` | Old | Gate A: fetch-bound; Electron in-process read is the only lever left | October study found the dev build and re-renders dominate the felt cost | Done; partly overtaken |
 | `ai_docs/discussions/2026-05-17-path-to-4-and-5-per-dimension.md` | Old | Dimension roadmap (Search, Test, Docs lanes) | Search-1…3, Quality-1…4, Docs-1 done; Test-1, Test-5, Docs-2 not re-checked since 2026-05-18 | Stale: re-check before use |
-| `PAGE-VALUE-DISCUSSION-2026-06-28.md` | New | P-a…P-g | All shipped | Done |
-| `CITATION-SCHEMA-DECISION-*`, `COMPARE-*-DECISION/SPIKE-*`, `GROUNDED-ASK-INTEGRATION-*` (repo root) | New | Decisions and spikes | Implemented | Done; could move under `ai_docs/` |
+| `ai_docs/discussions/2026-06-28-page-value-discussion.md` | New | P-a…P-g | All shipped | Done |
+| `ai_docs/discussions/2026-06-28-citation-schema-decision.md`, `2026-06-30-compare-*`, `2026-07-01-compare-*`, `2026-06-28-grounded-ask-integration-decision.md` | New | Decisions and spikes | Implemented | Done (moved out of the repo root 2026-12-23) |
 | `ai_docs/_ONGOING/board-v2/README.md` | New | Phases 0–5 done; "Later" next | True | Current |
 | `ai_docs/_ONGOING/zustand-unified-renderer/README.md` | New | Track A done; Track B planned | True | Current |
 | `discussions/2026-10-17-product-test-latency-…` | New | 8 recommendations | Step 2 (store) done; the rest open | Open |

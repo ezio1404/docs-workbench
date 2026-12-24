@@ -59,6 +59,7 @@ For non-trivial work, read these before editing:
 - `@.agents/rules/overall-architecture/RULE.md`
 - `@.agents/rules/repo-hygiene/RULE.md`
 - `@.agents/rules/cpo-cto/RULE.md`
+- `@.agents/rules/coding/RULE.md`
 - `@.agents/specs/SPEC.md`
 
 ## Skills
@@ -81,16 +82,20 @@ For non-trivial work, read these before editing:
 
 ## Living State
 
-Use these files to preserve context between sessions:
+Use these files to preserve context between sessions. Each answers one question,
+and no other file repeats it:
 
-- `GOALS.md` for goals, guard rails, and the two tracked projects (docs-workbench + mydraw).
-- `NOW.md` for the current project focus.
-- `BACKLOG.md` for prioritized work.
-- `TODO.md` for small active tasks.
-- `DECISIONS.md` for accepted decisions that are too small for an ADR.
-- `docs/context/current.md` for the current session handoff.
-- `docs/3-dev/ai-documentation-policy.md` for AI-assisted session closeouts,
-  specialized `ai_docs` routing, and when to update current context.
+- `GOALS.md`: why, guard rails, and the two tracked projects (docs-workbench + mydraw).
+- `ROADMAP.md`: where every track stands, and what shipped.
+- `NEXT.md`: the ordered queue of what to build next.
+- `NOW.md`: what is in flight right now. It is also the session handoff; keep it short.
+- `DECISIONS.md`: accepted decisions that are too small for an ADR.
+- `CHANGELOG.md`: user-visible changes.
+- `docs/3-dev/ai-documentation-policy.md`: where AI-assisted session notes go.
+
+`ai_docs/_ARCHIVE/` holds retired files (the old backlog, todo list, context
+handoff, ledgers, and the unused project scaffold). Read them for history. Do
+not update them and do not recreate them elsewhere.
 
 ## Workflow
 

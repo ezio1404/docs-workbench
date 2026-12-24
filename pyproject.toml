@@ -1,7 +1,7 @@
 [project]
 name = "docs-workbench"
 version = "0.0.0"
-description = "Generated project scaffold"
+description = "Local workbench for reading and working with project docs"
 requires-python = ">=3.12"
 dependencies = [
   "fastapi>=0.115.0",
@@ -19,3 +19,5 @@ dev = [
 
 [tool.pytest.ini_options]
 pythonpath = [".", "apps/cli"]
+# ai_docs/_ARCHIVE holds retired scaffold tests; never collect them.
+norecursedirs = [".*", "node_modules", "dist", "build", "ai_docs"]

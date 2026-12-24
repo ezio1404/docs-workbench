@@ -18,7 +18,7 @@ The goal is clarity:
 - avoid five competing trackers that drift apart,
 - preserve the strengths of `NOW.md`, `TODO.md`, `BACKLOG.md`,
   `docs/context/current.md`, `DECISIONS.md`, and
-  `ai_docs/____Tracking/implementation-ledger.md`.
+  `ai_docs/_ARCHIVE/tracking/implementation-ledger.md`.
 
 ## Current Repo Grounding
 
@@ -34,7 +34,7 @@ The current repository already has the building blocks for this workflow:
 | `docs/3-dev/ai-documentation-policy.md` | Routing policy for closeouts, discussions, concerns, handoffs, reviews, case studies, tracking, and decisions. |
 | `.agent/skills/ai-documentation-policy/SKILL.md` | Shared agent procedure for applying the documentation policy. |
 | `ai_docs/discussions/` | Durable discussion guidance, one topic per Markdown file. |
-| `ai_docs/____Tracking/implementation-ledger.md` | Workstream status tracker for plans, strategies, reviews, and implementation notes. |
+| `ai_docs/_ARCHIVE/tracking/implementation-ledger.md` | Workstream status tracker for plans, strategies, reviews, and implementation notes. |
 | `ai_docs/closeouts/` | Compact records for meaningful AI/dev sessions. |
 
 The proposed UI should not replace these files. It should read from them,
@@ -506,7 +506,7 @@ The UI should update the existing files according to the type of action.
 | Accept a feature as planned work | `BACKLOG.md` and possibly `implementation-ledger.md` |
 | Select active focus | `NOW.md` |
 | Select today's execution task | `TODO.md` |
-| Start tracked multi-step workstream | `ai_docs/____Tracking/implementation-ledger.md` |
+| Start tracked multi-step workstream | `ai_docs/_ARCHIVE/tracking/implementation-ledger.md` |
 | Record durable risk | `ai_docs/concerns/` |
 | Record serious bug | `ai_docs/bugs/` |
 | Accept lightweight decision | `DECISIONS.md` |
@@ -656,7 +656,7 @@ The default view should be **Today** or **Board**, depending on the user's mode:
 The first slice should stay narrow:
 
 1. Read `NOW.md`, `TODO.md`, `BACKLOG.md`, and
-   `ai_docs/____Tracking/implementation-ledger.md`.
+   `ai_docs/_ARCHIVE/tracking/implementation-ledger.md`.
 2. Display a Planning Workspace with Board and Today views.
 3. Support stable IDs for cards.
 4. Let the user move cards between Candidate, Planned, Do Today, In Progress,
@@ -749,4 +749,4 @@ reliable.
 - `TODO.md`
 - `BACKLOG.md`
 - `docs/context/current.md`
-- `ai_docs/____Tracking/implementation-ledger.md`
+- `ai_docs/_ARCHIVE/tracking/implementation-ledger.md`

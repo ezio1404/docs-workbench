@@ -44,7 +44,7 @@
 ## Source of truth
 
 - Decision row: `DECISIONS.md` 2026-07-06. Task card: `NEXT.md` P-g.
-- Product framing: `PAGE-VALUE-DISCUSSION-2026-06-28.md` (D12 spine).
+- Product framing: `ai_docs/discussions/2026-06-28-page-value-discussion.md` (D12 spine).
 
 ## Remaining risk / deferred
 

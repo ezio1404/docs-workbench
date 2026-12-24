@@ -14,7 +14,7 @@ Each layer catches different things. Don't skip layers.
 
 ## Unit Tests
 **Goal:** Test individual functions in isolation.
-**Location:** `tests/unit/`
+**Location:** `apps/api/tests/` (pytest) and `apps/cli/tests/`. The web app has no unit tests; `tsc --noEmit` is its `test` script.
 **When:** After each function or module is written.
 **Tools:** pytest / selected JS test runner (match your stack)
 
@@ -27,7 +27,7 @@ What to test:
 
 ## Integration Tests
 **Goal:** Test how components work together (API + DB, service + external API).
-**Location:** `tests/integration/`
+**Location:** `apps/api/tests/` (the API tests exercise routes end to end; there is no separate integration folder).
 **When:** After a feature's backend is complete.
 **Tools:** pytest with real DB / selected JS integration runner
 
@@ -47,7 +47,7 @@ What to test:
 
 ## E2E Tests (Playwright)
 **Goal:** Test the full user journey through the UI.
-**Location:** `tests/e2e/`
+**Location:** none yet. `tests/e2e/` does not exist and Playwright is not installed. Browser behavior is checked by hand with the CDP scripts in `tools/`.
 **When:** After a feature is complete end-to-end.
 **Tools:** Playwright
 
@@ -74,11 +74,11 @@ What to test:
 
 ## Security Tests
 **Goal:** Find vulnerabilities before they reach production.
-**Location:** `tests/security/`
+**Location:** none. `just security` runs `gitleaks` when it is installed.
 **When:** Before release and after risky backend changes.
 **Tools:** `just security`, `gitleaks`, dependency scanning, optional Burp Suite Pro CLI
 
 What to scan:
-- OWASP Top 10 (see `security-checklist.md`)
+- OWASP Top 10
 - All authenticated and unauthenticated endpoints
 - File upload endpoints (if any)

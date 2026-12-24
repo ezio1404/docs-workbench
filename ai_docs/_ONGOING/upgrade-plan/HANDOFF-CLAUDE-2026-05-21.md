@@ -240,7 +240,7 @@ After the slice:
 - Write a closeout under `ai_docs/performance/`.
 - Update `ai_docs/_ONGOING/upgrade-plan/HANDOFF.md`.
 - Update `TODO.md`, `NOW.md`, `docs/context/current.md`, and
-  `ai_docs/____Tracking/implementation-ledger.md` only if their current source
+  `ai_docs/_ARCHIVE/tracking/implementation-ledger.md` only if their current source
   of truth changes.
 
 ## Constraints

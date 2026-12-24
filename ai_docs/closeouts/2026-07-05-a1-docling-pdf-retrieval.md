@@ -20,7 +20,7 @@ extend retrieval to PDFs"):
    `POST /api/extract` has cached it, and drops out when the file changes
    (stale key). Citations from extracted docs carry `page` + `engine`
    ("docling"), filling the Citation fields that were nullable-by-design since
-   CITATION-SCHEMA-DECISION-2026-06-28.md.
+   ai_docs/discussions/2026-06-28-citation-schema-decision.md.
 
 ## Changed files
 
@@ -63,7 +63,7 @@ extend retrieval to PDFs"):
 
 ## Source of truth
 
-- `NEXT.md` (item 2 closed), `CITATION-SCHEMA-DECISION-2026-06-28.md`
+- `NEXT.md` (item 2 closed), `ai_docs/discussions/2026-06-28-citation-schema-decision.md`
   (schema fields now populated), `DECISIONS.md` 2026-07-05 row.
 
 ## Remaining risk

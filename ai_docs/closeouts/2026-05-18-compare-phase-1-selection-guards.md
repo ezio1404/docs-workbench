@@ -22,7 +22,7 @@ Status: Complete
 
 ## Source Of Truth
 
-- `docs/3-dev/compare-state-consolidation-plan.md`
+- `ai_docs/refactors/2026-05-18-compare-state-consolidation-plan.md`
 - `docs/2-architecture/adr/003-compare-selection-reducer-consolidation.md`
 - `docs/3-dev/ai-documentation-policy.md`
 

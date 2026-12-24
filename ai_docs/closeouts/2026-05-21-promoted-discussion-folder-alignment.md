@@ -18,7 +18,7 @@ Status: Complete
 - `ai_docs/discussions/_promoted/frontend-regression-happy-path-promotion.md` -
   promoted discussion note.
 - `docs/4-qa/frontend-regression-happy-paths.md` - updated promoted-from link.
-- `ai_docs/____Tracking/implementation-ledger.md` - updated discussion link.
+- `ai_docs/_ARCHIVE/tracking/implementation-ledger.md` - updated discussion link.
 - `ai_docs/discussions/README.md` - added `_promoted/` routing guidance.
 - `ai_docs/README.md` - aligned promotion routing guidance.
 - `ai_docs/closeouts/2026-05-21-frontend-regression-discussion-promotion.md` -

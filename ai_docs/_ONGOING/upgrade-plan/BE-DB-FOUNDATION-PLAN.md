@@ -234,7 +234,7 @@ Run the cheapest meaningful gates for each implementation slice:
 
 - Keep this file as the concise BE/DB foundation sequencing source.
 - Keep `BE-PLAN.md` and `DB-PLAN.md` as broader roadmaps.
-- Update `ai_docs/____Tracking/upgrade-plan-phase-ledger.md` only when a
+- Update `ai_docs/_ARCHIVE/tracking/upgrade-plan-phase-ledger.md` only when a
   top-level BE or DB phase starts, completes, or becomes unblocked.
 - Put later feature plans in separate files rather than expanding this
   foundation plan.

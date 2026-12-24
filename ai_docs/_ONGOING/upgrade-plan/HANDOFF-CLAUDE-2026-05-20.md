@@ -97,7 +97,7 @@ This is the work completed in the latest Codex pass:
   - `ai_docs/_ONGOING/upgrade-plan/FE-PLAN.md`
   - `ai_docs/_ONGOING/upgrade-plan/HANDOFF.md`
   - `ai_docs/_ONGOING/upgrade-plan/HANDOFF-CODEX-2026-05-20.md`
-  - `ai_docs/____Tracking/implementation-ledger.md`
+  - `ai_docs/_ARCHIVE/tracking/implementation-ledger.md`
   - `docs/context/current.md`
   - `NOW.md`
   - `TODO.md`
@@ -197,7 +197,7 @@ Do not describe Phase 4.1 as a latency improvement.
    - Write a closeout under `ai_docs/performance/`.
    - Update `HANDOFF.md`.
    - Update `TODO.md`, `NOW.md`, `docs/context/current.md`, and
-     `ai_docs/____Tracking/implementation-ledger.md` only if their current
+     `ai_docs/_ARCHIVE/tracking/implementation-ledger.md` only if their current
      source-of-truth state changed.
 
 ## Constraints

@@ -131,7 +131,7 @@ Sources: ZenNotes `README.md`, `guide.md`, `packages/app-core/src/lib/help.ts`
 ## 3. Docs Workbench today (for contrast)
 
 Grounded in `README.md`, `docs/1-product/prd.md`, `apps/api/docs_workbench_api/`,
-`apps/web/src/`, and `ai_docs/____Tracking/implementation-ledger.md`.
+`apps/web/src/`, and `ai_docs/_ARCHIVE/tracking/implementation-ledger.md`.
 
 Shipped: vault scan + folder picker; Reader workspace (Markdown/wiki syntax,
 tabs, outline, pagination, metadata); view-only PDF/DOCX/XLSX/CSV/HTML

@@ -20,7 +20,7 @@ in `apps/web/src/app/AppShell.tsx`, and four `useEffect`s in the same file
 The effects each own part of the same invariant — base ∈ sources, files ⊆
 sources, target name matches selected files, selection ⊆ limit — and re-fire
 on overlapping dependencies. The current shape produces user-visible bugs that
-are documented in `docs/3-dev/compare-state-consolidation-plan.md`:
+are documented in `ai_docs/refactors/2026-05-18-compare-state-consolidation-plan.md`:
 
 - empty selection silently auto-refills
 - target name freezes when filenames differ
@@ -143,7 +143,7 @@ actions so invariants cannot be partially applied.
 
 ## Implementation Notes (non-binding)
 
-- Land Phase 1 from `docs/3-dev/compare-state-consolidation-plan.md` first.
+- Land Phase 1 from `ai_docs/refactors/2026-05-18-compare-state-consolidation-plan.md` first.
   Phase 2 builds on the same files but is a separate PR.
 - Suggested order: introduce new actions alongside existing setters → migrate
   callers one effect at a time → delete setters and effects in a final

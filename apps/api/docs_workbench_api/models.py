@@ -236,7 +236,7 @@ class Citation(BaseModel):
     FTS/markdown fills path/heading*/line/snippet/source/engine/score/rank today;
     page (PDF/A-1), confidence (OCR/A-2), and version stay nullable until their
     producers land, so extending the set is additive, never breaking. Also the
-    future MCP/AI grounding contract (D13). See CITATION-SCHEMA-DECISION-2026-06-28.md.
+    future MCP/AI grounding contract (D13). See ai_docs/discussions/2026-06-28-citation-schema-decision.md.
     """
 
     path: str

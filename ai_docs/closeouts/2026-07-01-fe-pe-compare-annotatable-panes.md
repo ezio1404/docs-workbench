@@ -13,7 +13,7 @@ the main Reader page. Diff mode (BE-computed comparison) is unchanged; panes are
 **added**, not a replacement.
 
 Built on the spike's two recommendations (both accepted verbatim — see
-`COMPARE-ANNOTATABLE-PANES-DECISION-2026-07-01.md`):
+`ai_docs/discussions/2026-07-01-compare-annotatable-panes-decision.md`):
 
 - **Decision 1A** — forked a lean `useComparePaneMarks(doc)` instead of
   parametrizing the hot Reader `useMarksActions`. Save/delete target `doc.path`;

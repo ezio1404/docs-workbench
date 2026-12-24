@@ -2,7 +2,7 @@
 
 Date: 2026-06-13
 Status: Discussion (follow-up to ZenNotes-evolution Phase 4)
-Origin: `ai_docs/_ONGOING/zennotes-evolution/PHASE-4-cli-and-ripgrep.md` exit
+Origin: `ai_docs/_DONE/zennotes-evolution/PHASE-4-cli-and-ripgrep.md` exit
 criteria ("A follow-up discussion doc maps NotebookLM-style synthesis + canvas
 onto `dw` + Ask")
 

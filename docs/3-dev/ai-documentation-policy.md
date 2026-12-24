@@ -15,7 +15,7 @@ AI-assisted sessions.
 
 - Preserve session memory without turning `ai_docs/` into a transcript archive.
 - Keep durable facts discoverable by folder and source-of-truth document.
-- Keep `docs/context/current.md` short, current, and useful as a handoff.
+- Keep `NOW.md` short, current, and useful as a handoff.
 - Preserve historical docs. Do not reorganize or delete old records to adopt
   this policy.
 
@@ -41,9 +41,11 @@ full prompts, terminal logs, or implementation ledgers.
 |---|---|---|
 | `ai_docs/closeouts/` | Default session memory | Add one compact note for each meaningful AI/dev session. |
 | `ai_docs/discussions/` | Durable discussion guidance | Add one topic file when a conversation produces reusable product, workflow, or implementation guidance that is not itself a closeout or specialized artifact. |
-| `docs/context/current.md` | Rolling current truth | Update only when current focus, architecture, workflow, known issues, verification state, or source of truth changes. Do not append session history. |
-| `ai_docs/____Tracking/implementation-ledger.md` | Workstream status tracker | Update for plans, strategies, reviews, or implementation notes that need status tracking. Do not add every closeout. |
-| `ai_docs/validation-YYYY-MM-DD/` | Subagent validation pack | Use for evidence-checking runs produced by AI orchestration or subagents. Keep separate from saved opinion reviews. |
+| `NOW.md` | Current focus and session handoff | Update only when the current focus, known issues, verification state, or source of truth changes. Keep the current focus and the one before it; move anything older to `ai_docs/_ARCHIVE/living-state/`. Do not append session history. |
+| `ROADMAP.md` §3 and `NEXT.md` | Track status and the queue | Update the track's row in `ROADMAP.md` when a phase closes. Strike the item in `NEXT.md` when it ships. Do not keep a separate ledger. |
+| `ai_docs/_ARCHIVE/` | Retired files | Read-only history: old living-state files, the old ledgers, and the unused project scaffold. Never update them. |
+| `ai_docs/validation/` | Subagent validation pack | Use for evidence-checking runs produced by AI orchestration or subagents; date-prefix each file. Keep separate from saved opinion reviews. |
+| `ai_docs/_ONGOING/` and `ai_docs/_DONE/` | Track plans | A track's plan lives in `_ONGOING/<track>/` while it has open phases. Move the folder to `_DONE/<track>/` when the track closes. |
 | `docs/2-architecture/adr/` | Lasting architecture decisions | Use for architecture choices with durable consequences. |
 | `DECISIONS.md` | Lightweight accepted decisions | Use for durable decisions that are too small for an ADR. |
 
@@ -59,9 +61,9 @@ full prompts, terminal logs, or implementation ledgers.
 | Major refactor plan or result | `ai_docs/refactors/` | Use for structural changes that span modules or sessions. |
 | Performance investigation or performance source of truth | `ai_docs/performance/` | Use for measurements, tuning tracks, and performance decisions. |
 | Review findings | `ai_docs/reviews/` | Use for saved AI opinions, critiques, findings, and ratings from Codex, Claude Code, Gemini, or other chats. |
-| Subagent validation pack | `ai_docs/validation-YYYY-MM-DD/` | Use for validation evidence produced by AI orchestration. Keep it separate from reviews unless the artifact is primarily an opinion critique. |
+| Subagent validation pack | `ai_docs/validation/` | Use for validation evidence produced by AI orchestration. Keep it separate from reviews unless the artifact is primarily an opinion critique. |
 | Case study or completed workflow narrative | `ai_docs/case-studies/` | Use for durable lessons from a shipped behavior or incident. |
-| Workstream status | `ai_docs/____Tracking/implementation-ledger.md` | Update rows for tracked plans and implementation notes only. |
+| Workstream status | `ROADMAP.md` §3 | Update the track's row. Strike shipped items in `NEXT.md`. |
 | Lasting architecture choice | `docs/2-architecture/adr/` | Use the ADR folder instead of `ai_docs/`. |
 
 ## Closeout Template

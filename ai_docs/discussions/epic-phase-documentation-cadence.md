@@ -38,7 +38,7 @@ multi-session work loses evidence and handoff quality.
 
 | Unit | Document it when | Destination |
 |---|---|---|
-| Epic | The work has multiple phases, modules, or sessions. | One source-of-truth plan/status doc in the appropriate `ai_docs/` folder, or a status row in `ai_docs/____Tracking/implementation-ledger.md` when it is only a tracked workstream. |
+| Epic | The work has multiple phases, modules, or sessions. | One source-of-truth plan/status doc in the appropriate `ai_docs/` folder, or a status row in `ai_docs/_ARCHIVE/tracking/implementation-ledger.md` when it is only a tracked workstream. |
 | Phase | The phase starts, completes, is blocked, or changes scope. | A section in the epic doc, a phase summary, or a compact closeout. |
 | Meaningful session | The session changes code, docs, workflow, product state, architecture state, verification state, or a durable decision. | `ai_docs/closeouts/YYYY-MM-DD-short-title.md`. |
 | Checklist item | The item is just one step inside the phase. | Usually no separate doc; include it in the phase summary or epic status. |
@@ -65,7 +65,7 @@ Good epic source-of-truth examples include:
 - a refactor note under `ai_docs/refactors/`,
 - a performance track under `ai_docs/performance/`,
 - a case-study or completed workflow narrative under `ai_docs/case-studies/`,
-- a tracker row in `ai_docs/____Tracking/implementation-ledger.md` when the
+- a tracker row in `ai_docs/_ARCHIVE/tracking/implementation-ledger.md` when the
   work only needs status tracking.
 
 ## Phase Pattern

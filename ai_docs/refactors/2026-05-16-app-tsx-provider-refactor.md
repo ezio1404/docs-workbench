@@ -9,7 +9,7 @@ a 52-line composition root. The runtime shell now lives in
 `apps/web/src/app/AppShell.tsx`, while the major state domains live in feature
 providers under `apps/web/src/features/`.
 
-This finished Steps 1-10 from `docs/3-dev/refactor-app-tsx.md`. Step 11,
+This finished Steps 1-10 from `ai_docs/refactors/2026-05-16-app-tsx-refactor-plan.md`. Step 11,
 TanStack Query for `api.ts`, remains optional and deferred.
 
 ## Current File Split

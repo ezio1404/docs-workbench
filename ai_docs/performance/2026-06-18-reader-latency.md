@@ -3,7 +3,7 @@
 Date: 2026-06-18 (Asia/Manila)
 Status: Complete — Decision Gate A decided (render-side re-measured after a
 methodology correction; see "Correction" below)
-Plan: `ai_docs/_ONGOING/reader-perf/` (Phase 0)
+Plan: `ai_docs/_DONE/reader-perf/` (Phase 0)
 Evidence: `2026-06-18-reader-latency.raw.json` (source-mode run),
 `2026-06-18-reader-latency-preview-mode.raw.json` (preview-mode run, all metrics live)
 

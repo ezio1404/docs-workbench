@@ -1,0 +1,12 @@
+# LF everywhere, in the repository and in every checkout, whatever core.autocrlf says.
+# Reasons: the bash launchers break with CRLF, and the policy checks in tools/
+# match source text with "\n" (they fail on a CRLF checkout).
+* text=auto eol=lf
+
+# Windows-only scripts keep CRLF.
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+*.png binary
+*.pdf binary
+*.sqlite3 binary

@@ -4,7 +4,7 @@ A feature is **done** when ALL of the following are true:
 
 ## Code
 - [ ] Feature works as described in the user story
-- [ ] Code follows project coding standards (`docs/3-dev/coding-standards.md`)
+- [ ] Code follows project coding standards (`.agents/rules/coding/RULE.md`)
 - [ ] No hardcoded secrets or env values
 - [ ] PR has been reviewed (even if solo — self-review counts)
 

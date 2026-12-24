@@ -62,8 +62,8 @@ Full per-file, per-phase detail is in the workstream record (see Source of truth
 ## Source of truth
 
 - `docs/2-architecture/adr/010-unified-reader-editor-workspace.md` — the decision.
-- `ai_docs/_ONGOING/unify-reader-editor/` — phase plan (`README.md`) + per-phase
-  `CLOSEOUT-HANDOFF.md`; mirrored in `ai_docs/____Tracking/implementation-ledger.md`
+- `ai_docs/_DONE/unify-reader-editor/` — phase plan (`README.md`) + per-phase
+  `CLOSEOUT-HANDOFF.md`; mirrored in `ai_docs/_ARCHIVE/tracking/implementation-ledger.md`
   (row: Done).
 
 ## Remaining risk / follow-ups (non-blocking)

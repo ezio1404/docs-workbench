@@ -16,7 +16,7 @@ import { isTextContextDocument } from "@/lib/workbench";
 // focusReaderMark / setReaderRightPanelTab) — a pane saves in place. The doc is
 // an explicit arg instead of useReader().activeDocument, and marks come from the
 // pane's own MarksProvider. Decision 1A —
-// COMPARE-ANNOTATABLE-PANES-DECISION-2026-07-01.md.
+// ai_docs/discussions/2026-07-01-compare-annotatable-panes-decision.md.
 // ponytail: ~40 lines duplicated with useMarksActions; collapse into a
 // parametrized hook only if a second real divergence appears.
 export function useComparePaneMarks(doc: ReadResult | null) {

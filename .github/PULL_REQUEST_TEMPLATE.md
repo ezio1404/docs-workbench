@@ -17,7 +17,7 @@ Closes #<!-- issue number -->
 ### Code
 - [ ] Works as expected locally
 - [ ] No hardcoded secrets or env values
-- [ ] Follows coding standards (`docs/3-dev/coding-standards.md`)
+- [ ] Follows coding standards (`.agents/rules/coding/RULE.md`)
 
 ### Tests
 - [ ] Unit tests written and passing

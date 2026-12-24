@@ -51,7 +51,7 @@ Status: Complete
 - `NOW.md` - current focus and closing remarks.
 - `TODO.md` - no remaining active item for this focus.
 - `docs/context/current.md` - rolling handoff and verification state.
-- `docs/3-dev/compare-state-consolidation-plan.md` - Compare implementation
+- `ai_docs/refactors/2026-05-18-compare-state-consolidation-plan.md` - Compare implementation
   plan.
 - `docs/2-architecture/adr/003-compare-selection-reducer-consolidation.md` -
   accepted Compare architecture decision.

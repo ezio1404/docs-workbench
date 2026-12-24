@@ -27,7 +27,7 @@ Status: Complete
   `.agent/skills/ai-documentation-policy/SKILL.md`,
   `.agent/skills/docs-grounded-markdown/SKILL.md`,
   `docs/context/current.md`, `ai_docs/discussions/README.md`, existing
-  discussion notes, and `ai_docs/____Tracking/implementation-ledger.md`.
+  discussion notes, and `ai_docs/_ARCHIVE/tracking/implementation-ledger.md`.
 
 ## Source Of Truth
 

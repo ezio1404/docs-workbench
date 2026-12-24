@@ -6,7 +6,7 @@ can be read the same way.
 
 | Project | Repo | Role | Detail |
 |---|---|---|---|
-| **docs-workbench** | this repo | The product: a local knowledge workbench | [`ROADMAP.md`](ROADMAP.md) (tracks, next steps), [`NOW.md`](NOW.md) (focus) |
+| **docs-workbench** | this repo | The product: a local knowledge workbench | [`ROADMAP.md`](ROADMAP.md) (tracks, status), [`NEXT.md`](NEXT.md) (ordered queue), [`NOW.md`](NOW.md) (focus) |
 | **mydraw** | `~/personal/projects/test_projects/mydraw-board` | Our own whiteboard engine, replacing tldraw in the Board (in development) | its `docs/GOALS.md`, `docs/v7.1/FEATURES.md`, `docs/DISCUSSION-*.md` |
 
 The detail lives in each project's own files. This page holds only the goal,
@@ -33,7 +33,7 @@ be measured. Budgets are regression guards, not targets to chase.
 |---|---|---|---|
 | 1 | **No data loss** | Saves are conflict-checked (mtime as a string, 409 on conflict); Board autosave within ~1 s; nothing lost on crash | Holds (saves, Board v2 autosave + history) |
 | 2 | **Files stay files** | No lossy transform ever rewrites a `.md`; sidecars live next to the files, not instead of them | Holds |
-| 3 | **File switch** (tree click → content) | ≤ 100 ms in the build you use every day; aim for ZenNotes class (~15 ms) | Measured: prod ~45 ms, **dev ~750 ms** (the daily launchers run dev, see ROADMAP N2) |
+| 3 | **File switch** (tree click → content) | ≤ 100 ms in the build you use every day; aim for ZenNotes class (~15 ms) | Measured 2026-10 on WSL2: prod ~45 ms, **dev ~750 ms**. Measured 2026-12-23 on native Windows (p50, warm / cold): prod 24 / 89 ms, dev 62 / 148 ms ([audit](ai_docs/performance/2026-12-23-windows-native-switch-latency-audit.md)). The daily launchers run dev, see `NEXT.md` N2 |
 | 4 | **Scroll and motion** | 60 fps, no jank while reading | Holds (scroll-jank fix 2026-07-10) |
 | 5 | **Actions** (open tab, search, toggle mode) | < 100 ms (feels instant) | To measure |
 | 6 | **Board** | Pan at 60 fps with 4k shapes; mydraw must match or beat this before the swap | Measured: tldraw 60 fps at 4k |
@@ -43,7 +43,7 @@ be measured. Budgets are regression guards, not targets to chase.
 Before any product-level performance claim, rerun
 `tools/runtime-metrics-cdp-measure.cjs` on the real vault (open since 2026-05-20).
 
-## Roadmap (summary; full table in ROADMAP.md §4)
+## Roadmap (summary; the full ordered queue is NEXT.md)
 
 | When | docs-workbench | mydraw (owned by its sessions) |
 |---|---|---|

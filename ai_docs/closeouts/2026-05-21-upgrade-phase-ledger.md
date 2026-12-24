@@ -12,9 +12,9 @@ Status: Complete
 
 ## Changed Files
 
-- `ai_docs/____Tracking/upgrade-plan-phase-ledger.md` - new readable phase-count
+- `ai_docs/_ARCHIVE/tracking/upgrade-plan-phase-ledger.md` - new readable phase-count
   ledger.
-- `ai_docs/____Tracking/implementation-ledger.md` - added update rule and
+- `ai_docs/_ARCHIVE/tracking/implementation-ledger.md` - added update rule and
   workstream row pointing to the sibling ledger.
 - `docs/context/current.md` - added the phase-ledger update instruction.
 
@@ -27,7 +27,7 @@ Status: Complete
 ## Source Of Truth
 
 - `ai_docs/_ONGOING/upgrade-plan/HANDOFF.md`
-- `ai_docs/____Tracking/upgrade-plan-phase-ledger.md`
+- `ai_docs/_ARCHIVE/tracking/upgrade-plan-phase-ledger.md`
 - `docs/3-dev/ai-documentation-policy.md`
 
 ## Remaining Risk

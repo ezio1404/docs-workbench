@@ -22,9 +22,9 @@ Status: Complete
   work comes before the broader feature pack.
 - `ai_docs/_ONGOING/upgrade-plan/DB-PLAN.md` - added a pointer that foundation
   work comes before the broader schema roadmap.
-- `ai_docs/____Tracking/upgrade-plan-phase-ledger.md` - marked BE/DB next work
+- `ai_docs/_ARCHIVE/tracking/upgrade-plan-phase-ledger.md` - marked BE/DB next work
   as foundation Phase 0 planning, not implementation.
-- `ai_docs/____Tracking/implementation-ledger.md` - added the foundation plan
+- `ai_docs/_ARCHIVE/tracking/implementation-ledger.md` - added the foundation plan
   tracking row.
 - `NOW.md`, `TODO.md`, `docs/context/current.md` - aligned living state with the
   BE/DB foundation boundary.
@@ -37,7 +37,7 @@ Status: Complete
 
 - `ai_docs/_ONGOING/upgrade-plan/BE-DB-FOUNDATION-PLAN.md`
 - `ai_docs/_ONGOING/upgrade-plan/HANDOFF.md`
-- `ai_docs/____Tracking/upgrade-plan-phase-ledger.md`
+- `ai_docs/_ARCHIVE/tracking/upgrade-plan-phase-ledger.md`
 
 ## Remaining Risk
 

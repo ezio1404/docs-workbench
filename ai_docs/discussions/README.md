@@ -12,7 +12,8 @@ source-of-truth document that grounds the guidance.
 
 Discussion subfolders may group a long-running topic track. `UPGRADE/` holds
 architecture-upgrade discussions until one is promoted into a roadmap, phase
-plan, decision, or ADR.
+plan, decision, or ADR. `code-editors/` holds the CodeMirror 6 / Monaco / Ace
+evaluation behind ADR-005 and ADR-010.
 
 Use `_promotion-queue/` only for discussions that are ready to evaluate for
 roadmap promotion. Use `_promoted/` for discussions that have already landed in

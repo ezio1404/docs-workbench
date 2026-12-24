@@ -37,7 +37,7 @@ the vault:
    doesn't happen. User must manually click the Reader tab.
    `qa-ask-citation-click-result.png`. Likely the same underlying cross-route
    nav gap already tracked in [[fe-workspace-page-nav-gap]] /
-   GROUNDED-ASK-INTEGRATION-2026-06-28.md, not a new bug — but confirms it's
+   ai_docs/discussions/2026-06-28-grounded-ask-integration-decision.md, not a new bug — but confirms it's
    live in the shipped Ask UI, not just Search's "Open result" button.
 
 3. **[NOT A BUG, resolved] Ask "answer never rendered" was just slow, not

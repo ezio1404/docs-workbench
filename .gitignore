@@ -5,6 +5,7 @@ envs/.env.prod
 .env
 .env.*
 !envs/.env.example
+!ai_docs/_ARCHIVE/scaffold/envs/.env.example
 
 # Dependencies
 node_modules/

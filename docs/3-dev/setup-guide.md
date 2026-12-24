@@ -16,10 +16,8 @@ cd <project-name>
 
 ## 2. Environment Variables
 
-```bash
-cp envs/.env.example envs/.env.local
-# Fill in your values in .env.local
-```
+None. The app reads no `.env` file. Launcher options are plain environment
+variables, for example `WEB_HTTPS=1` (see below).
 
 ## 3. Install Dependencies
 

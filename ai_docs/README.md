@@ -10,7 +10,7 @@ This README is the short version.
 ## Purpose
 
 `ai_docs/` documents AI responses and results, bugs found, concerns, ideas,
-discussions, and case studies of difficult bugs. S xome discussions are promoted
+discussions, and case studies of difficult bugs. Some discussions are promoted
 into a roadmap. A roadmap is direction and sequencing; it does not start
 implementation until a specific phase is selected.
 
@@ -18,6 +18,8 @@ implementation until a specific phase is selected.
 
 | Bucket | What it holds |
 |---|---|
+| [`_ONGOING/`](./_ONGOING/) | Roadmaps and phase plans for tracks that still have open phases. One folder per track. |
+| [`_DONE/`](./_DONE/) | The same folders for closed tracks. Move a track here when its last phase closes; `ROADMAP.md` §3 holds the status. |
 | [`closeouts/`](./closeouts/) | AI response / session results. Default destination for meaningful work. |
 | [`bugs/`](./bugs/) | Durable bug records that need evidence or cross-session memory. |
 | [`concerns/`](./concerns/) | Unresolved risks and revisit-worthy tradeoffs that should not be buried in a closeout. |
@@ -26,9 +28,9 @@ implementation until a specific phase is selected.
 | [`refactors/`](./refactors/) | Major refactor plans and notes. |
 | [`performance/`](./performance/) | Performance investigations. |
 | [`reviews/`](./reviews/) | Saved AI opinions, critiques, ratings, and CPO/CTO/CFO passes from Codex, Claude Code, Gemini, or other chats. |
-| `validation-YYYY-MM-DD/` | Subagent validation packs and evidence-checking runs produced by AI orchestration. Keep these separate from opinion reviews. |
+| [`validation/`](./validation/) | Subagent validation packs and evidence-checking runs produced by AI orchestration, one dated file per report. Keep these separate from opinion reviews. |
 | [`handoffs/`](./handoffs/) | Multi-session continuation details. |
-| [`____Tracking/implementation-ledger.md`](./____Tracking/implementation-ledger.md) | Status layer over `ai_docs/` plans (Proposed / Accepted / In Progress / Applied / Partial / Parked / Rejected / Superseded). |
+| [`_ARCHIVE/`](./_ARCHIVE/README.md) | Retired files, read-only: old living-state files, the old ledgers, and the unused project scaffold. Track status is in the root `ROADMAP.md` §3. |
 
 Project-level decisions go to `DECISIONS.md`; lasting architecture decisions go
 to `docs/2-architecture/adr/`.
@@ -84,13 +86,13 @@ selected and narrowed into a phase plan. Make the trail visible:
    ai_docs/_ONGOING/<topic>/phase-01-<phase-name>-plan.md
    ```
 
-4. **In `NOW.md`** (Current Focus) and **`TODO.md`** (P1/P2/P3), reference the
+4. **In `NOW.md`** (Current Focus) and **`NEXT.md`** (the queue), reference the
    selected roadmap or phase plan, not the originating discussion. The roadmap
    is the bridge from durable discussion to execution.
 
-5. **After acceptance**, add a closeout in `closeouts/` and a row in
-   `____Tracking/implementation-ledger.md` linking discussion → roadmap →
-   phase plan → closeout when all four exist.
+5. **After acceptance**, add a closeout in `closeouts/` and update the track's
+   row in the root `ROADMAP.md` §3, linking the plan and the closeout. Move the
+   track folder to `_DONE/` when its last phase closes.
 
 ### Naming Vocabulary
 
@@ -114,12 +116,13 @@ direction and sequencing, call it a roadmap. Reserve `Blocked`, `Deferred`, and
   (closeouts, case studies, reviews, validation packs). Topic-only docs
   (strategies, durable discussions) may omit the date.
 - Preserve historical docs. Add new files instead of overwriting prior
-  artifacts; mark the older one Superseded in the ledger.
+  artifacts; mark the older one Superseded at its top.
 - One topic per file. Link related docs with relative paths.
 
 ## Out of scope
 
-- `__test/` style fixtures are not docs — they belong with the app or test
-  suite, not here.
+- Render fixtures are not docs. They live in `tests/fixtures/markdown-vault/`
+  (moved out of `ai_docs/__test/` on 2026-12-23); scan that folder as its own
+  vault to use them.
 - Do not log every fix or one-turn issue. The routing policy thresholds in
   `docs/3-dev/ai-documentation-policy.md` decide whether a file is warranted.

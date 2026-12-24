@@ -54,7 +54,7 @@ Closed NEXT.md's A-2 ("OCR fallback for images/scanned PDFs"). The gate said
 ## Source of truth
 
 - `NEXT.md` (A-2 closed; Phase A done except optional A-3), `DECISIONS.md`
-  2026-07-05 A-2 row, `CITATION-SCHEMA-DECISION-2026-06-28.md` (last
+  2026-07-05 A-2 row, `ai_docs/discussions/2026-06-28-citation-schema-decision.md` (last
   citation field now populated).
 
 ## Remaining risk

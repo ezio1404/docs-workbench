@@ -12,7 +12,7 @@ type Scope = "vault" | "folder" | "document" | "notebook";
 // answer has addressable, rankable passages. Click a citation → `onOpen` opens
 // that doc in the Reader (reuses the reader tab-open). "Use as context" feeds the
 // retrieved passages into the next agent run so the answer is grounded + cites
-// them (Option 2, GROUNDED-ASK-INTEGRATION-2026-06-28.md).
+// them (Option 2, ai_docs/discussions/2026-06-28-grounded-ask-integration-decision.md).
 export function AskSourcesPanel({
   vaultId,
   defaultQuery,

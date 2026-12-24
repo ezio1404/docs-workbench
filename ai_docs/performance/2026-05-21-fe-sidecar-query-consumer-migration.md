@@ -62,7 +62,7 @@ resurrecting invalidated sidecars.
 
 - Plan: [`../_ONGOING/upgrade-plan/FE-PLAN.md`](../_ONGOING/upgrade-plan/FE-PLAN.md) Phase 6.
 - Long-form status: [`../_ONGOING/upgrade-plan/HANDOFF.md`](../_ONGOING/upgrade-plan/HANDOFF.md).
-- Phase ledger: [`../____Tracking/upgrade-plan-phase-ledger.md`](../____Tracking/upgrade-plan-phase-ledger.md).
+- Phase ledger: [`../_ARCHIVE/tracking/upgrade-plan-phase-ledger.md`](../_ARCHIVE/tracking/upgrade-plan-phase-ledger.md).
 
 ## Remaining Risk
 

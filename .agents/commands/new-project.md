@@ -24,4 +24,4 @@ Non-interactive example:
 1. Ask CPO questions before CTO questions.
 2. Run the bash command with the collected answers.
 3. Tell the user to fill in `docs/1-product/prd.md` before feature work.
-4. Point the user to `AGENTS.md`, `CLAUDE.md`, `CODEX.md`, and `GEMINI.md`.
+4. Point the user to `AGENTS.md`, `CLAUDE.md`, and `GEMINI.md` (Codex reads `AGENTS.md` directly).

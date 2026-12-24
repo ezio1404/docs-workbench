@@ -13,7 +13,7 @@ Audience: Claude Code / local agent taking over the BE upgrade-plan workstream.
 3. `.agent/rules/repo-hygiene/RULE.md`
 4. `ai_docs/_ONGOING/upgrade-plan/HANDOFF.md` (authoritative running state)
 5. `ai_docs/_ONGOING/upgrade-plan/BE-PLAN.md`
-6. `ai_docs/____Tracking/upgrade-plan-phase-ledger.md`
+6. `ai_docs/_ARCHIVE/tracking/upgrade-plan-phase-ledger.md`
 
 ---
 

@@ -83,4 +83,4 @@ Stop and report back to the user (do not proceed) if:
 
 ## Output expected from your run
 
-A new closeout at the appropriate `ai_docs/performance/<date>-<short-title>.md` path, an updated row in `ai_docs/____Tracking/implementation-ledger.md`, and an updated `HANDOFF.md` status table in this folder. No new top-level docs unless the AI documentation policy says so.
+A new closeout at the appropriate `ai_docs/performance/<date>-<short-title>.md` path, an updated row in `ai_docs/_ARCHIVE/tracking/implementation-ledger.md`, and an updated `HANDOFF.md` status table in this folder. No new top-level docs unless the AI documentation policy says so.

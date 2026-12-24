@@ -4,7 +4,7 @@
   "title": "what cnayou say?",
   "scope": "reader",
   "paths": [
-    "_ONGOING/zennotes-evolution/PHASE-4-cli-and-ripgrep.md"
+    "_DONE/zennotes-evolution/PHASE-4-cli-and-ripgrep.md"
   ],
   "created_at": "2026-07-02T07:24:42Z",
   "updated_at": "2026-07-02T07:26:10Z",
@@ -18,7 +18,7 @@
       "current_section": null,
       "detail": null,
       "included_paths": [
-        "_ONGOING/zennotes-evolution/PHASE-4-cli-and-ripgrep.md"
+        "_DONE/zennotes-evolution/PHASE-4-cli-and-ripgrep.md"
       ],
       "exit_code": null,
       "duration_ms": null
@@ -32,7 +32,7 @@
       "current_section": null,
       "detail": "exit 0, 24.3s",
       "included_paths": [
-        "_ONGOING/zennotes-evolution/PHASE-4-cli-and-ripgrep.md"
+        "_DONE/zennotes-evolution/PHASE-4-cli-and-ripgrep.md"
       ],
       "exit_code": 0,
       "duration_ms": 24272
@@ -46,7 +46,7 @@
       "current_section": null,
       "detail": null,
       "included_paths": [
-        "_ONGOING/zennotes-evolution/PHASE-4-cli-and-ripgrep.md"
+        "_DONE/zennotes-evolution/PHASE-4-cli-and-ripgrep.md"
       ],
       "exit_code": null,
       "duration_ms": null
@@ -60,7 +60,7 @@
       "current_section": null,
       "detail": "exit 0, 50.7s, 24,365 tokens",
       "included_paths": [
-        "_ONGOING/zennotes-evolution/PHASE-4-cli-and-ripgrep.md"
+        "_DONE/zennotes-evolution/PHASE-4-cli-and-ripgrep.md"
       ],
       "exit_code": 0,
       "duration_ms": 50717

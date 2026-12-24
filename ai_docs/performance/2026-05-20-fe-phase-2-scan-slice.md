@@ -26,7 +26,7 @@ Status: Complete
   bundle evidence.
 - `ai_docs/_ONGOING/upgrade-plan/HANDOFF-CODEX.md` - updated operational
   continuation state.
-- `ai_docs/____Tracking/implementation-ledger.md` - updated the upgrade-plan
+- `ai_docs/_ARCHIVE/tracking/implementation-ledger.md` - updated the upgrade-plan
   workstream row.
 - `docs/context/current.md` - updated current truth and verification row.
 - `TODO.md` - marked the scan decision item complete and recorded the next FE
