@@ -15,9 +15,9 @@ const policyPaths = [
   "apps/web/src/routes/routePreload.ts",
 ];
 const source = policyPaths
-  .map((relativePath) => fs.readFileSync(path.join(root, relativePath), "utf8"))
+  .map((relativePath) => fs.readFileSync(path.join(root, relativePath), "utf8").replace(/\r\n/g, "\n"))
   .join("\n");
-const readerPrefetchHook = fs.readFileSync(path.join(root, "apps/web/src/features/reader/useReaderPrefetch.ts"), "utf8");
+const readerPrefetchHook = fs.readFileSync(path.join(root, "apps/web/src/features/reader/useReaderPrefetch.ts"), "utf8").replace(/\r\n/g, "\n");
 
 const forbidden = [
   "VISIBLE_TREE_PREFETCH_LIMIT",

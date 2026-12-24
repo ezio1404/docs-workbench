@@ -1,11 +1,11 @@
 {
   "annotation_schema": "airead.annotations.v1",
-  "doc": "document-type-support/readonly-document-type-filter.md",
+  "doc": "discussions/document-type-support/readonly-document-type-filter.md",
   "doc_sha": "ccfedca518c0f56d2bd08f0221787cd1edeaf321edfa6eacd7d906566e851fad",
   "annotations": [
     {
       "id": "a25b7a09d60a4a26915b9870e17918a6",
-      "path": "document-type-support/readonly-document-type-filter.md",
+      "path": "discussions/document-type-support/readonly-document-type-filter.md",
       "comment": "asd",
       "selected_text": "should be referenced, not turned into top-level documents.\nOCR and extraction artifacts should stay machine-readable and traceable.\nEditing source documents is out of scope.",
       "start_offset": 682,

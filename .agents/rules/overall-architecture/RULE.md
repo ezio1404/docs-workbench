@@ -12,7 +12,7 @@ folder only with a reason recorded in `DECISIONS.md`.
 
 - `apps/`: the product. `api` (FastAPI), `web` (React), `cli`, `desktop` (Electron).
   Each app keeps its own tests (`apps/api/tests`, `apps/cli/tests`).
-- `tools/`: verification and measurement scripts.
+- `tools/`: verification and measurement scripts, indexed in `tools/README.md`.
 - `tests/fixtures/`: fixtures shared across apps.
 - `docs/`: product, architecture, development, and QA docs.
 - `ai_docs/`: records of AI-assisted work. `ai_docs/_ARCHIVE/` holds retired files.

@@ -11,7 +11,8 @@ on disk stay the source of truth.
 **AI tools:** all
 
 **Project docs:** [goals](GOALS.md) · [current focus](NOW.md) ·
-[roadmap](ROADMAP.md) · [decisions](DECISIONS.md) · [changelog](CHANGELOG.md)
+[what is next](NEXT.md) · [roadmap](ROADMAP.md) · [decisions](DECISIONS.md) ·
+[changelog](CHANGELOG.md)
 
 ## Start Here
 

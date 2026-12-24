@@ -16,7 +16,7 @@ Each layer catches different things. Don't skip layers.
 **Goal:** Test individual functions in isolation.
 **Location:** `apps/api/tests/` (pytest) and `apps/cli/tests/`. The web app has no unit tests; `tsc --noEmit` is its `test` script.
 **When:** After each function or module is written.
-**Tools:** pytest / selected JS test runner (match your stack)
+**Tools:** pytest
 
 What to test:
 - Happy path
@@ -29,7 +29,7 @@ What to test:
 **Goal:** Test how components work together (API + DB, service + external API).
 **Location:** `apps/api/tests/` (the API tests exercise routes end to end; there is no separate integration folder).
 **When:** After a feature's backend is complete.
-**Tools:** pytest with real DB / selected JS integration runner
+**Tools:** pytest, against a temporary vault on disk
 
 What to test:
 - Full request → response cycles

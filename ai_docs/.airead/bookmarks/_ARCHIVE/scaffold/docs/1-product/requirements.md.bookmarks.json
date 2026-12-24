@@ -1,11 +1,11 @@
 {
   "bookmark_schema": "airead.bookmarks.v1",
-  "doc": "1-product/requirements.md",
+  "doc": "_ARCHIVE/scaffold/docs/1-product/requirements.md",
   "doc_sha": "abd6b79ab38d686880baea9b6dbf6238cc6a819f2868fa6ca70bab3c818f5511",
   "bookmarks": [
     {
       "id": "1dcf8ab6be174200a806ef6e80cbce9f",
-      "path": "1-product/requirements.md",
+      "path": "_ARCHIVE/scaffold/docs/1-product/requirements.md",
       "message": "asd",
       "color": "yellow",
       "selected_text": "<!-- e.g., User can register with email and password -->\nMust\n\nFR-02\n\nMust\n\nFR-03",

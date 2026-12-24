@@ -136,13 +136,13 @@ Moved to [`NEXT.md`](NEXT.md#explicitly-not-now) on 2026-12-23.
 | [`docs/context/current.md`](ai_docs/_ARCHIVE/living-state/docs-context-current.md) (2026-06-25) | Old | Session handoff | Four months behind | Archived 2026-12-23. `NOW.md` is the handoff |
 | `ai_docs/_ARCHIVE/tracking/2026-06-18-roadmap-status-snapshot.md` | Old | Status snapshot | Superseded on 2026-06-21 | Overtaken; archived 2026-12-23 |
 | `ai_docs/_ARCHIVE/tracking/upgrade-plan-phase-ledger.md` (2026-06-19) | Old | BE/DB foundation complete | True; no Phase A/B/D progress recorded | Archived 2026-12-23. Status is §3 of this file |
-| `ai_docs/_ONGOING/local-knowledge-workbench-roadmap.md` (2026-06-12) | Old | 9 phases, "Roadmap" | Phases 1, 2, 3, 7 shipped; 4, 5, 6 partly | Stale status; direction still valid |
-| `ai_docs/_ONGOING/upgrade-plan/README.md` (2026-06-12) | Old | "FE in progress; BE/DB are planning artifacts" | BE foundation and Phase A shipped | Stale |
+| `ai_docs/_ONGOING/local-knowledge-workbench-roadmap.md` (2026-06-12) | Old | 9 phases, "Roadmap" | Phases 1, 2, 3, 7 shipped; 4, 5, 6 partly | Direction still valid. Status note added 2026-12-23 |
+| `ai_docs/_ONGOING/upgrade-plan/README.md` (2026-06-12) | Old | "FE in progress; BE/DB are planning artifacts" | BE foundation and Phase A shipped | Status note added 2026-12-23 |
 | `upgrade-plan/{FE,BE,DB}-PLAN.md` | Old | Item definitions (A-3, B-7…, C, D, P7, P8, DB P3/P4) | Still the definitions; no inline status | Open (reference) |
 | `upgrade-plan/BE-DB-FOUNDATION-PLAN.md` | Old | Foundation plan | Complete 2026-06-19 | Done |
 | `upgrade-plan/HANDOFF*.md`, `AUDIT-2026-05-20-*`, `PHASE-6-STATUS-*` | Old | Session handoffs (May) | History | Done |
 | `ai_docs/_DONE/`: `zennotes-evolution/`, `zennotes-polish/`, `unify-reader-editor/` | Old | Closed | Closed | Done (moved from `_ONGOING/` 2026-12-23) |
-| `metadata-model/MASTER-PLAN.md` | Old | Status line: "Phase 5 done" | Phase 6 done 2026-06-15 | Stale status line |
+| `metadata-model/MASTER-PLAN.md` | Old | Status line: "Phase 5 done" | Phase 6 done 2026-06-15 | Status note added 2026-12-23 |
 | `reader-perf/` | Old | Gate A: fetch-bound; Electron in-process read is the only lever left | October study found the dev build and re-renders dominate the felt cost | Done; partly overtaken |
 | `ai_docs/discussions/2026-05-17-path-to-4-and-5-per-dimension.md` | Old | Dimension roadmap (Search, Test, Docs lanes) | Search-1…3, Quality-1…4, Docs-1 done; Test-1, Test-5, Docs-2 not re-checked since 2026-05-18 | Stale: re-check before use |
 | `ai_docs/discussions/2026-06-28-page-value-discussion.md` | New | P-a…P-g | All shipped | Done |

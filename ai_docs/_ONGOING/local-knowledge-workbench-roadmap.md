@@ -5,6 +5,10 @@ Status: Roadmap
 Promoted from:
 `ai_docs/discussions/_promoted/2026-06-08-local-knowledge-workbench-direction.md`
 
+Status check 2026-12-23: this is the north-star direction, not the status
+roadmap. Phases 1, 2, 3 and 7 shipped; 4, 5 and 6 are partly done. Status and
+order now live in `ROADMAP.md` §3.2 and `NEXT.md`. The direction below still holds.
+
 ## Roadmap Thesis
 
 Docs Workbench should remain a local-first docs reader, but the next direction is

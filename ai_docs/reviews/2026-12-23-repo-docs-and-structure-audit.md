@@ -90,25 +90,24 @@ itself as a generated scaffold.
 
 ## 5. Still open
 
-- **Policy checks fail on a Windows checkout.**
-  `tools/reader-prefetch-policy-check.cjs` matches source text with `\n`, and
-  `core.autocrlf=true` checks files out with CRLF. `.gitattributes` now forces
-  LF, which fixes new checkouts. This working copy keeps CRLF until its files
-  are checked out again.
+- **Fixed: policy checks failed on a Windows checkout.**
+  `tools/reader-prefetch-policy-check.cjs` matched source text with `\n` while
+  `core.autocrlf=true` checked files out with CRLF. The static checks now
+  normalize line endings, and `.gitattributes` forces LF on new checkouts.
 - **Repo skills are not discovered on Windows.** `.claude/skills` and
   `.claude/commands` are symlinks in git. With `core.symlinks=false` they check
   out as text files, so Claude Code does not load the six shared skills or six
   commands. Fix: Windows Developer Mode, `git config core.symlinks true`, check
-  the two paths out again.
-- **19 of the 25 scripts in `tools/` are wired into no script or recipe.** They
-  are flat files with long prefixes (13 `reader-*`, 6 `board-*`).
+  the two paths out again. Tested 2026-12-23: this account cannot create
+  symlinks without it.
+- **17 of the 25 scripts in `tools/` are run by hand.** All are browser checks
+  or measurements that need a running app. They are now indexed in
+  `tools/README.md`; the two static checks that nothing ran are part of
+  `smoke:prefetch`.
 - **The archive is inside the docs vault.** Scaffold text will appear in the
   app's tree and search results when `ai_docs/` is the open folder.
-- **Orphaned sidecars.** Two from earlier moves
-  (`ai_docs/.airead/bookmarks/validation-2026-05-17/…`,
-  `ai_docs/.airead/annotations/document-type-support/…`) and one from this
-  pass (`docs/.airead/bookmarks/1-product/requirements.md.bookmarks.json`).
-  Kept, as the app data is to be preserved.
+- **Fixed: orphaned sidecars.** Two from earlier moves and one from this pass
+  were moved next to their documents. None is orphaned now.
 - **Bare mentions of retired names in dated notes** (`BACKLOG.md`, `TODO.md`,
   `docs/context/current.md`, `RULES.md`) were left as written. Every Markdown
   link was rewritten; no link broke.
@@ -116,12 +115,12 @@ itself as a generated scaffold.
   closeouts that nothing reads back. Not changed.
 - **Six launcher scripts in the repo root.** Left for `NEXT.md` N2, which
   changes them.
+- **Fixed: a build cache was tracked.** `apps/web/tsconfig.tsbuildinfo` is no
+  longer in git and `*.tsbuildinfo` is ignored.
 
 ## 6. Recommended order
 
 1. Add one CI workflow: API tests, web `lint` and `build`.
 2. Check this working copy out again so the LF rule and the symlinks take effect.
 3. Choose a licence.
-4. Group `tools/` by area and give each script a `just` recipe, or archive the
-   ones that only proved a finished phase.
-5. Refresh the documents still marked Stale in `ROADMAP.md` §6.
+4. Refresh the documents still marked Stale in `ROADMAP.md` §6.

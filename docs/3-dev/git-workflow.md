@@ -1,27 +1,22 @@
 # Git Workflow
 
----
-
 ## Branches
+
+`main` is the only long-lived branch. There is no `dev` or `stg` branch.
 
 | Branch | Purpose |
 |--------|---------|
-| `main` | Production-ready code only |
-| `stg` | Staging — mirrors what's going to prod |
-| `dev` | Integration branch for features |
-| `feat/description` | New feature |
-| `fix/description` | Bug fix |
-| `chore/description` | Non-functional changes (deps, config) |
-| `docs/description` | Documentation only |
+| `main` | The working product |
+| `feat/short-description` | New feature |
+| `fix/short-description` | Bug fix |
+| `docs/short-description` | Documentation only |
+| `chore/short-description` | Config, tooling, repo upkeep |
 
-**Branch from:** `dev`
-**Merge to:** `dev` → `stg` → `main`
-
----
+Branch from `main`, merge back to `main`, and delete the branch afterwards.
 
 ## Commit Messages
 
-Format: `type(scope): short description`
+Format: `type(scope): short description`. The scope is optional.
 
 | Type | When |
 |------|------|
@@ -33,29 +28,46 @@ Format: `type(scope): short description`
 | `chore` | Dependencies, config, tooling |
 | `security` | Security-related fix |
 
-**Examples:**
+Examples from this repo:
+
 ```
-feat(auth): add JWT token refresh endpoint
-fix(ocr): handle empty image input gracefully
-test(user): add integration tests for registration flow
-security(api): sanitize file upload input
+feat(board): Phase 5 — Board as a workspace tab inside AppShell
+docs(roadmap): refresh ROADMAP.md for 2026-10
+chore(docs): reorganize docs, archive stale and scaffold files
 ```
 
----
+When a file is both moved and heavily edited, commit the move first and the
+edit second. Git then records a rename and `git log --follow` keeps working.
 
-## Pull Requests
+## Before Merging
 
-- PRs go from `feat/*` → `dev`
-- Use the PR template (`.github/PULL_REQUEST_TEMPLATE.md`)
-- All CI checks must pass before merge
-- Self-review is acceptable for solo projects — be honest
-
----
-
-## Tags & Versioning
-
-Use semantic versioning: `MAJOR.MINOR.PATCH`
+There is no CI. Run the checks yourself:
 
 ```bash
-git tag -a v1.0.0 -m "First release"
+pnpm run lint            # API py_compile, web line caps and tsc
+pnpm run test:unit       # API pytest, web tsc (the CLI tests run from apps/cli)
+pnpm run smoke           # static policy checks, API import, web build
+```
+
+Use the pull request template (`.github/PULL_REQUEST_TEMPLATE.md`).
+
+## Line Endings
+
+`.gitattributes` stores and checks out every text file with LF. `.cmd` and
+`.ps1` files are CRLF. Do not override this with `core.autocrlf`.
+
+## Rules For Agents
+
+- Commit and push only when the owner asks.
+- Do not run `git reset --hard`, `git checkout --` or `rm -rf` unless the owner
+  asks for it.
+- Retire files with `git mv` into `ai_docs/_ARCHIVE/`. Do not delete them.
+
+## Tags And Versioning
+
+No release has been tagged and every package is at `0.0.0`. When the first
+release is cut, use semantic versioning (`MAJOR.MINOR.PATCH`):
+
+```bash
+git tag -a v0.1.0 -m "First release"
 ```

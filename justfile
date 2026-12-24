@@ -4,7 +4,7 @@ default:
   @just --list
 
 setup:
-  @if [ -f pyproject.toml ]; then if command -v uv >/dev/null 2>&1; then uv sync; else echo "uv is the default Python package manager for this template. Install uv, then run: uv sync"; fi; fi
+  @if [ -f pyproject.toml ]; then if command -v uv >/dev/null 2>&1; then uv sync; else echo "uv is the default Python package manager for this project. Install uv, then run: uv sync"; fi; fi
   @if [ -f package.json ]; then if command -v pnpm >/dev/null 2>&1; then pnpm install; else echo "pnpm is the default Node package manager for this project. Install pnpm, then run: pnpm install"; fi; fi
   @if [ ! -f pyproject.toml ] && [ ! -f package.json ]; then echo "No pyproject.toml or package.json found. Add stack tooling, then update justfile."; fi
 
@@ -15,10 +15,7 @@ lint:
 unit:
   pnpm run test:unit
 
-integration:
-  pnpm run test:integration
-
-test: unit integration
+test: unit
 
 e2e:
   @if [ -f package.json ]; then pnpm run test:e2e --if-present; else echo "No package.json found; skipping Playwright."; fi

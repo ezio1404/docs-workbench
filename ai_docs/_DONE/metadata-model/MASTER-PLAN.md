@@ -1,6 +1,10 @@
 # Open Metadata Model — Provenance-Tagged Property Bag with Typed Lenses
 
 Date: 2026-06-15
+Status check 2026-12-23: the track is closed. Phase 6 (faceted filtering) landed
+2026-06-15; see `ai_docs/closeouts/2026-06-15-metadata-model-phase-6-faceted-filtering.md`.
+The status paragraph below stops at Phase 5.
+
 Status: **Phase 5 done — tags are edges: Connections panel shows `shared_tag` edges and About-panel tag chips link to their edge expansion (web).**
 Phase 0 paper ratified 2026-06-14 (owner green-lit the recommended defaults: both
 endpoint forms, conservative inference, YAML with regex fast-path). Phase 1

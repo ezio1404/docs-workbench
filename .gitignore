@@ -1,10 +1,7 @@
 # Environment files — never commit real values
-envs/.env.local
-envs/.env.stg
-envs/.env.prod
 .env
 .env.*
-!envs/.env.example
+# The archived scaffold example holds placeholders only.
 !ai_docs/_ARCHIVE/scaffold/envs/.env.example
 
 # Dependencies
@@ -29,7 +26,6 @@ test-results/
 .coverage
 htmlcov/
 coverage/
-tests/security/reports/
 .turbo/
 apps/*/.turbo/
 

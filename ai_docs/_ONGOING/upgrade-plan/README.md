@@ -3,6 +3,11 @@
 Date: 2026-05-19 (Asia/Manila)
 Status: **Accepted / FE in progress.** Not an ADR. FE implementation status lives in `HANDOFF.md` and per-slice closeouts; BE and DB plans remain planning artifacts. The plans below quote primary source from the working tree and the cgp_1–7 discussion files; any contradiction with `docs/1-product/prd.md`, `docs/2-architecture/system-design.md`, or `.agent/rules/overall-architecture/RULE.md` is resolved in favor of those files until an ADR overturns them.
 
+Status check 2026-12-23: the status line above is out of date. The BE foundation
+(P0 and Phase 1) shipped 2026-06-19, FE is at 7 of 9 phases, and DB is at 2 of 4
+with P3 and P4 gated on evidence. Current status is `ROADMAP.md` §3.1 and §3.2;
+the plan files here remain the item definitions.
+
 ## Why this folder exists
 
 The user asked for a detailed plan that combines every cgp_X.md note under `ai_docs/discussions/UPGRADE/` into three concrete plans separated by concern: **Frontend (FE)**, **Backend (BE)**, and **Database (DB)**. The cgp series spans seven critiques and proposals; this folder collapses them into one coherent direction, with explicit phasing, file-level seams, contracts, risks, and acceptance gates per area.

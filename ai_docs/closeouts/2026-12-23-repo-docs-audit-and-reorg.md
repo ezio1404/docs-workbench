@@ -1,17 +1,20 @@
 # Repo docs audit, reorganization and archive closeout
 
 Date: 2026-12-23 (Asia/Manila)
-Status: Complete (uncommitted; moves are staged as renames)
+Status: Complete. Passes 1 and 2 are commits `5e9909d` and `8756f3e` on branch
+`chore/docs-archive-reorg`. Pass 3 is committed on the same branch (2026-12-24).
 
 ## Scope
 
-Two passes in one session. Findings:
+Three passes in one session. Findings:
 [`../reviews/2026-12-23-repo-docs-and-structure-audit.md`](../reviews/2026-12-23-repo-docs-and-structure-audit.md).
 
 1. **Reorganize.** Misplaced files moved to where the routing policy puts them.
 2. **Archive.** The owner chose to archive, not delete: stale status files and
    the unused project scaffold moved into `ai_docs/_ARCHIVE/`, and the living
    set reduced to `GOALS.md`, `ROADMAP.md`, `NEXT.md`, `NOW.md`.
+3. **Housekeeping.** Checks that failed on Windows, dead config lines,
+   orphaned app sidecars, an index for `tools/`.
 
 Nothing was deleted. The `.airead` app data stays tracked. Out of scope:
 launcher scripts, `tools/` layout, CI, licence, the `ai_docs` bucket list.
@@ -75,6 +78,27 @@ Full old-path to new-path table: [`../_ARCHIVE/README.md`](../_ARCHIVE/README.md
   `apps/web/src/components/AskSourcesPanel.tsx`,
   `apps/web/src/features/compare/useComparePaneMarks.ts`.
 
+## Pass 3: housekeeping
+
+| Item | Change |
+|---|---|
+| Static checks in `tools/` | Six scripts now normalize line endings when they read source, so they give the same result on a CRLF checkout. `reader-prefetch-policy-check.cjs` was failing on Windows for that reason only |
+| `smoke:prefetch` | Two static checks that nothing ran are now part of it: `reader-marks-prefetch-concurrency-policy-check.cjs` and `reader-cache-query-bridge-check.cjs` |
+| `tools/README.md` (new) | Index of all 25 scripts: what each checks, what runs it, what must be running, and the default ports, which differ between scripts |
+| Bash launchers and `justfile` | Working copy converted to LF, as `.gitattributes` requires. No content change |
+| `package.json`, `justfile` | Removed `test:integration`, which only printed a message, and the `integration` recipe. `just test` now runs `unit` |
+| `.gitignore` | Removed rules for `envs/` and `tests/security/reports/`, which no longer exist. `.env` and `.env.*` are still ignored |
+| Three orphaned `.airead` sidecars | Moved next to their documents and the path inside each updated. No sidecar now points at a missing document |
+| `docs/3-dev/git-workflow.md` | Rewritten to match the repo: `main` only, no CI, real commit examples, line endings, the agent rules |
+| `docs/4-qa/test-plan.md` | Two template "Tools" lines corrected |
+| `README.md` | Link to `NEXT.md` added |
+| `apps/web/tsconfig.tsbuildinfo` | A build cache that was tracked. Removed from git and ignored (`*.tsbuildinfo`); the file stays on disk |
+| Three documents marked Stale in `ROADMAP.md` §6 | Dated status note added to `_ONGOING/upgrade-plan/README.md`, `_ONGOING/local-knowledge-workbench-roadmap.md` and `_DONE/metadata-model/MASTER-PLAN.md`; §6 verdicts updated |
+
+Looked at and left alone: the six root launchers (`NEXT.md` N2 changes them),
+undated files in `ai_docs/discussions/` (the naming rule allows them),
+`apps/desktop/probe.cjs` (wired as `probe:wslg`), the small `ai_docs` buckets.
+
 ## Verification
 
 - Reference check over every Markdown file, before and after each pass: no
@@ -84,12 +108,13 @@ Full old-path to new-path table: [`../_ARCHIVE/README.md`](../_ARCHIVE/README.md
   left as written.
 - `pnpm --filter @docs-workbench/web lint` (line caps and `tsc --noEmit`): passed.
 - `py_compile` on `models.py` and a `tomllib` parse of `pyproject.toml`: passed.
-- `pnpm run smoke:prefetch`: **fails**, and did before this session. The check
-  matches source with `\n` and this checkout has CRLF. The file it reads is
-  identical to `HEAD`, and the check passes once line endings are normalized.
+- `pnpm run smoke:prefetch`: failed before this session on a CRLF checkout.
+  After pass 3 all six static checks pass.
+- `bash -n` on the four bash launchers after the LF conversion: passed.
 - Not run: the API tests (no `uv` or pytest on this machine), `vite build`,
   `just` (not installed).
-- `git status`: 96 renames, 69 modified, 6 added, nothing deleted.
+- `git status` before the first commit: 96 renames, 69 modified, 6 added,
+  nothing deleted.
 
 ## Source Of Truth
 
@@ -99,8 +124,11 @@ Full old-path to new-path table: [`../_ARCHIVE/README.md`](../_ARCHIVE/README.md
 ## Remaining Risk
 
 - `justfile` and the `norecursedirs` setting are untested here.
-- This working copy keeps CRLF until its files are checked out again; until
-  then the policy checks fail and the bash launchers hold CRLF.
+- Most files in this working copy still have CRLF until they are checked out
+  again. Nothing known depends on it now.
+- `.claude/skills` and `.claude/commands` are still text files on this
+  machine. This account cannot create symlinks (tested); Windows Developer
+  Mode is needed.
 - The archive sits inside the docs vault, so scaffold text shows up in the
   app's tree and search when `ai_docs/` is open.
 - `ai_docs/.airead/index/search.sqlite3` still indexes the old paths until the
@@ -108,7 +136,8 @@ Full old-path to new-path table: [`../_ARCHIVE/README.md`](../_ARCHIVE/README.md
 - The render fixtures are no longer in the `ai_docs` vault; scan
   `tests/fixtures/markdown-vault/` to use them.
 - One bookmark on `docs/1-product/acceptance-criteria.md` quotes a line that
-  changed, and the bookmark sidecar for `docs/1-product/requirements.md` is
-  orphaned.
+  changed.
+- The re-attached sidecars carry the document hash from when they were made;
+  two of the three documents have changed since.
 - The `Citation` docstring change alters one `description` string in the
   OpenAPI schema.
