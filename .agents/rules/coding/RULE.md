@@ -34,3 +34,36 @@ IMPORTANT: SAFETY FIRST
 
 # Good to have
 - Refactor after smoke testing is approved
+
+# Project specifics
+
+Merged 2026-12-23 from `docs/3-dev/coding-standards.md`, which is now archived at
+`ai_docs/_ARCHIVE/scaffold/docs/3-dev/coding-standards.md`. Only the parts that
+describe this codebase were carried over.
+
+## General
+- Fail loudly: raise errors explicitly, do not swallow exceptions.
+- No dead code: delete it, git history has it.
+- No hardcoded secrets.
+- Comment the why, not the what. A TODO states its reason.
+- Return early to avoid deep nesting.
+
+## Python
+- Type hints on all functions.
+- Use `uv` for package management.
+
+## TypeScript
+- Strict mode (`apps/web/tsconfig.json`).
+- Prefer `const` over `let`, never `var`.
+
+## React frontend
+- Keep domain state in `apps/web/src/features/**/*Provider.tsx` with reducers
+  or focused provider actions; components should render state and raise events.
+- Do not add new top-level component `useEffect` blocks for cross-workspace
+  state sync. Move sync behavior into the owning provider or a focused hook.
+- Use `apps/web/src/lib/openapiClient.ts` for JSON API calls. Public endpoint
+  helpers may stay in `apps/web/src/lib/api.ts`, but they should delegate to
+  the generated OpenAPI client types instead of building raw `fetch()` URLs.
+- Regenerate `apps/web/src/lib/generated/api-types.ts` from the running API
+  with `pnpm --dir apps/web run typegen:api` when backend routes or schemas
+  change.
