@@ -15,6 +15,16 @@ IMPORTANT: SAFETY FIRST
 - Practice principles, discipline, methodologies and philosophy
 
 
+## No god files (added 2026-12-23)
+- No god files: one file has one job. A file that mixes routing, state,
+  data access, and rendering (or controller, service, and repository) must be split.
+- Modularize: build features from small composable units, and prefer
+  composition (hooks, higher-order components, small components, small
+  services) over growing an existing file.
+- Do not raise a line cap to fit a file. `tools/check-web-file-lines.cjs`
+  enforces the caps; when a file reaches its cap, split it.
+- New code must not add to a file that is already over its cap; extract first.
+
 ## Fe 
 - States must have proper UI
   - loading, empty, and waiting
