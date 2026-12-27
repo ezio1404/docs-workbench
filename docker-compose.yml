@@ -1,0 +1,23 @@
+# Use ./docs-workbench.sh full. One service: the app keeps its data in files, so there is no database here.
+services:
+  app:
+    build:
+      context: .
+      args:
+        # Unset: with Docling. Set but empty (DW_API_EXTRAS=): a small image that reads Markdown only.
+        API_EXTRAS: ${DW_API_EXTRAS-docling}
+    container_name: docs-workbench-app
+    # Your user and your home folder at the same path: the folders you scanned keep their paths, the app's state
+    # (~/.local/share/docs-workbench) is shared with lite mode, and the Ask agents run with your logins.
+    # This gives the container the same access your terminal has.
+    user: "${DW_UID:-1000}:${DW_GID:-1000}"
+    environment:
+      HOME: ${HOME}
+      PATH: /opt/venv/bin:${DW_PATH:-${PATH}}
+    volumes:
+      - ${HOME}:${HOME}
+      - /mnt/c:/mnt/c
+    ports:
+      # Loopback only: the app has no login; never expose it to the LAN.
+      - "127.0.0.1:${DW_PORT:-8788}:8788"
+    restart: unless-stopped

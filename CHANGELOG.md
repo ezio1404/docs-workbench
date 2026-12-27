@@ -10,6 +10,9 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `./docs-workbench.sh`: run the built app in the background on one port
+  (http://localhost:8788), on your machine (`lite`) or in Docker (`full`), with
+  `stop`, `restart`, `status` and `logs`.
 - Board: autosave with SQLite history, pages, vector PDF export, citation cards
   to and from Reader/Search/Ask/Compare, and tree drag-drop. It is now a
   workspace tab.

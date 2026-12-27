@@ -59,6 +59,35 @@ Production-like web preview:
 This builds `apps/web` and then runs Vite preview at
 `http://127.0.0.1:4173`.
 
+## Daily Use: The Built App
+
+`./docs-workbench-run` above is the development setup. For everyday reading, run
+the built app. It serves the API and the page on one port and stays running in
+the background:
+
+```bash
+./docs-workbench.sh lite     # recommended: the app on your machine
+./docs-workbench.sh full     # the app in Docker (builds the image)
+./docs-workbench.sh restart  # load your latest code
+./docs-workbench.sh logs     # also: stop, status
+```
+
+Both open http://localhost:8788 and share the same data. Run one at a time; the
+script checks. The port is separate from development (`5173`, `8787`), so
+`./docs-workbench-run` can run next to it.
+
+Two settings, read from the environment or from a `.env` file at the repo root:
+`DW_PORT` (default `8788`) and `DW_API_EXTRAS` (default `docling`; full mode only).
+
+| | lite | full |
+|---|---|---|
+| App runs | On your machine (`apps/api/.venv`, installed on first run) | In a container, as your user, with your home folder and `/mnt/c` mounted at the same paths |
+| After code changes | `restart` rebuilds the page only if it changed | `restart` rebuilds the image |
+| Folders you can scan | Any | Under your home folder or `/mnt/c` |
+| PDF, Office and scanned files | If your venv has the `docling` extra | Yes, on CPU; the image is about 6 GB. With `DW_API_EXTRAS=` it is about 300 MB and reads Markdown only |
+| Select folder dialog, open in editor, Board PDF export | Yes | No: type the folder path; Board export falls back to browser print |
+| Ask agents (`claude`, `codex`) | Run natively | Use your host binaries through the mount; can break after a host CLI or OS upgrade |
+
 Optional native desktop shell (Electron, additive — the browser flow stays
 first-class):
 
