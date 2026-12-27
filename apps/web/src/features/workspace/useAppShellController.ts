@@ -41,7 +41,8 @@ import type { CompactUrlState } from "@/lib/urlState";
 import type { Annotation, Bookmark, CompareMode, DocumentSummary, PathEntry, SearchMatch } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { isViewOnlyDocument, type AIContextMode, type WorkspacePage } from "@/lib/workbench";
-import { selectReaderIntent, syncReaderActivePath } from "@/features/reader/readerSelectionStore";
+import { syncReaderActivePath } from "@/features/reader/readerSelectionStore";
+import { useLatestOpenPerFrame } from "@/features/reader/useLatestOpenPerFrame";
 
 declare global {
   interface Window {
@@ -252,17 +253,9 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
 
   const { prefetchDocument, prefetchTreeDocument } = useReaderPrefetch({ assetsByPath, documentsByPath, readerPagination }); // Static smoke policy: "reader-pagination", "adjacent-reader-tab", "visible-reader-library".
 
-  // Latest-ref pattern (as in useExplorerActions): openReaderTab depends on
-  // activeDocument, so a dep-based callback would change identity on every
-  // file switch and re-render every memo(TreeItems) row it is passed to.
-  const openReaderTabRef = useRef(openReaderTab);
-  openReaderTabRef.current = openReaderTab;
-  const openReaderTabWithIntent = useCallback((path: string, options: { pin?: boolean } = {}) => {
-    // Store update re-renders only the two affected tree rows; no flushSync
-    // of the whole shell (openDocument sets pendingReaderPath synchronously).
-    selectReaderIntent(path);
-    openReaderTabRef.current(path, options);
-  }, []);
+  // Highlight at once, open at most one document per frame (the latest), with
+  // a stable identity for the memo(TreeItems) rows. See useLatestOpenPerFrame.
+  const openReaderTabWithIntent = useLatestOpenPerFrame(openReaderTab);
 
   // Pinned "open for good" gesture (tree/tab double-click) promotes a
   // provisional preview tab to permanent; see openReaderTabWithIntent.

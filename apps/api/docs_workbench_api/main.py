@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, Response
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 
@@ -927,12 +927,20 @@ def indexing(vault: VaultDep) -> IndexingStatus:
         raise vault_error(exc) from exc
 
 
+def _record_recent_quietly(vault: Vault, path: str) -> None:
+    try:
+        record_recent(vault, path)
+    except OSError:
+        pass
+
+
 @app.get("/api/read", response_model=ReadResult)
 def read(
     vault: VaultDep,
     response: Response,
     path: str = Query(..., min_length=1),
     if_none_match: Annotated[str | None, Header(alias="If-None-Match")] = None,
+    background: BackgroundTasks = None,  # type: ignore[assignment]  # None only when called as a plain function
 ) -> ReadResult | Response:
     started_at = time.perf_counter()
     try:
@@ -947,10 +955,12 @@ def read(
         result = vault.read(path, source=source, stat=status)
         set_reader_cache_headers(response, etag)
         set_server_timing(response, "read", started_at)
-        try:
-            record_recent(vault, path)
-        except OSError:
-            pass
+        # After the response: on NTFS this write was about 90% of the request
+        # (ai_docs/performance/2026-12-23-windows-native-switch-latency-audit.md).
+        if background is None:
+            _record_recent_quietly(vault, path)
+        else:
+            background.add_task(_record_recent_quietly, vault, path)
         return result
     except VaultError as exc:
         raise vault_error(exc) from exc

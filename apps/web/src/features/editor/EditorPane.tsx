@@ -204,7 +204,13 @@ export const EditorPane = memo(function EditorPane({
     viewRef.current = view;
     callbacksRef.current.onViewChange(path, view);
     return () => {
-      if (debounceRef.current !== null) window.clearTimeout(debounceRef.current);
+      if (debounceRef.current !== null) {
+        // Edited just before the switch: report it now, or the tab looks saved.
+        window.clearTimeout(debounceRef.current);
+        debounceRef.current = null;
+        const cursorLine = view.state.doc.lineAt(view.state.selection.main.head).number;
+        callbacksRef.current.onDocChanged(path, view.state.doc.toString(), cursorLine);
+      }
       callbacksRef.current.onViewChange(path, null);
       viewRef.current = null;
       view.destroy();

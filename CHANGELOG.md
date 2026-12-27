@@ -60,6 +60,9 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 - Reader-to-Search handoff now defaults to current-document scope.
 
 ### Fixed
+- Clicking quickly through files no longer leaves the page behind the clicks: only
+  the latest file opens, and Preview no longer builds a hidden editor.
+- Unsaved edits are kept when you switch to another file and back.
 - Compare folder/file selection now preserves intentional empty selections and
   avoids stale base-source or selected-file combinations.
 - Search-result handoff now preserves the active hit highlight in Reader.

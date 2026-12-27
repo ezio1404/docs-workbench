@@ -14,8 +14,10 @@ import { cn } from "@/lib/utils";
 //  - Split   : CM6 source + a live rendered preview (in-edit feedback).
 //  - Preview : the real Reader surface (annotations/bookmarks/outline anchor
 //              here and re-validate on save) — passed in as `preview`.
-// The CM6 pane stays mounted (hidden) in Preview so unsaved edits survive a
-// mode toggle. In Editor/Split the pane fills the reader body's scroll region
+// Reading builds no editor: the editor tab (a file-content fetch) and the CM6
+// view start on the first Editor/Split use of a document. From then on the pane
+// stays mounted (hidden) in Preview, so unsaved edits survive a mode toggle.
+// In Editor/Split the pane fills the reader body's scroll region
 // (min-h-0 flex-1) so CM6 scrolls internally; in Preview the surface flows and
 // the reader body scrolls instead. The mode switch + Save button + conflict
 // dialog live in the Reader header (EditableDocumentToolbar); this body reads
@@ -64,12 +66,19 @@ export function EditableDocumentBody({
   modeRef.current = mode;
   const previewRef = useRef<HTMLDivElement | null>(null);
 
+  // The editor is wanted outside Preview, and in Preview once this document
+  // has been edited or shown in Editor/Split (state adjusted while rendering).
+  const tab = tabs.find((item) => item.path === path);
+  const [editedPath, setEditedPath] = useState<string | null>(null);
+  if (mode !== "preview" && editedPath !== path) setEditedPath(path);
+  const wantsEditor = mode !== "preview" || editedPath === path || Boolean(tab?.dirty);
+
   // Open (and activate) the editor tab for the active document. No seed: the
   // fetch path carries the precision-safe mtime token (ReadResult.mtime_ns is a
   // rounded number, unsafe as the save concurrency token).
   useEffect(() => {
-    openEditorTab(path);
-  }, [openEditorTab, path]);
+    if (wantsEditor) openEditorTab(path);
+  }, [openEditorTab, path, wantsEditor]);
 
   // Seed the live split preview when entering Split or switching documents;
   // keystrokes stream in through handleDocChanged below.
@@ -189,8 +198,7 @@ export function EditableDocumentBody({
     };
   }, [getSession, headings, mode, path, setActiveHeadingKey]);
 
-  const tab = tabs.find((item) => item.path === path);
-  const session = getSession(path);
+  const session = wantsEditor ? getSession(path) : undefined;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
@@ -209,7 +217,7 @@ export function EditableDocumentBody({
         )}
       >
         <div className={cn("flex min-h-0 min-w-0 flex-col", mode === "split" ? "flex-1" : "w-full")}>
-          {session ? (
+          {!wantsEditor ? null : session ? (
             <EditorPane
               active={mode !== "preview"}
               initialContent={session.initialContent}

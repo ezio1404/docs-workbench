@@ -34,6 +34,7 @@ flags:
 |---|---|---|---|
 | `reader-*-cdp-check.cjs`, `router-url-compat-cdp-check.cjs`, `*-cdp-measure.cjs` | `http://127.0.0.1:5173` | 9333 | `--url`, `--cdp`, `--fixture`, or `APP_URL`, `CDP_URL`, `FIXTURE_PATH` |
 | `reader-stress-click-cdp.cjs` | `http://127.0.0.1:4173` | 9222 | `--url`, `--cdp`, `--vault`, `--clicks` |
+| `reader-rapid-switch-cdp-measure.cjs` | `http://localhost:8788` (the built app) | 9222 | `--url`, `--cdp`, `--vault` (required) |
 | `reader-render-scope-cdp.cjs`, `board-*-cdp-check.cjs` | `http://127.0.0.1:5173` | 9222 | None. Fixed in the file |
 
 ### Reader and router
@@ -46,6 +47,7 @@ flags:
 | `reader-sidecar-deferred-cdp-check.cjs` | Content is visible before annotations and bookmarks arrive |
 | `reader-rapid-click-cdp-check.cjs` | Fast clicks end on the last file, with no hook-order errors |
 | `reader-stress-click-cdp.cjs` | Click storms: hangs, settle time, stale overwrites, pending requests |
+| `reader-rapid-switch-cdp-measure.cjs` | Whether the page keeps up with 10 clicks a second; `--throttle 4` slows the CPU, `--app zn` drives ZenNotes, `--rapid-only` is the short run |
 | `reader-render-scope-cdp.cjs` | Which React components re-render on a warm click |
 | `router-url-compat-cdp-check.cjs` | Old URLs still open the right page and tab |
 

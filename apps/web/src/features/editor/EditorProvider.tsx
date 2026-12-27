@@ -329,7 +329,10 @@ export function EditorProvider({ children }: { children: ReactNode }) {
 
   const registerView = useCallback((path: string, view: EditorView | null) => {
     const session = sessionsRef.current.get(path);
-    if (session) session.view = view;
+    if (!session) return;
+    // A file switch destroys the view: keep its text, or unsaved edits are lost.
+    if (!view && session.view) session.initialContent = session.view.state.doc.toString();
+    session.view = view;
   }, []);
 
   const scrollToLine = useCallback((path: string, line: number) => {
