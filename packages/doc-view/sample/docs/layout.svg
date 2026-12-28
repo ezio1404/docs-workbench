@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="170" viewBox="0 0 640 170" font-family="system-ui, sans-serif" font-size="15">
+  <rect width="640" height="170" fill="#faf9f5"/>
+  <g fill="#ffffff" stroke="#145f80" stroke-width="1.5">
+    <rect x="20" y="35" width="210" height="100" rx="8"/>
+    <rect x="410" y="35" width="210" height="100" rx="8"/>
+  </g>
+  <g fill="#262b36" text-anchor="middle">
+    <text x="125" y="80" font-weight="600">Your page</text>
+    <text x="125" y="104">Svelte, Vue, React, plain</text>
+    <text x="515" y="80" font-weight="600">doc-view</text>
+    <text x="515" y="104">draws the document</text>
+    <text x="320" y="58" font-size="13">Markdown, highlights</text>
+    <text x="320" y="128" font-size="13">clicks, selections</text>
+  </g>
+  <g stroke="#145f80" stroke-width="1.5" fill="none">
+    <path d="M238 70h158m-8-5 8 5-8 5"/>
+    <path d="M402 106H244m8-5-8 5 8 5"/>
+  </g>
+</svg>

@@ -1,5 +1,6 @@
 packages:
   - "apps/*"
+  - "packages/*"
 
 # pnpm 10 reads build-script allowlist from here, not package.json.
 # Electron's postinstall downloads its platform binary; without this it is skipped.

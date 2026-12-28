@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>doc-view sample</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <header class="bar">
+      <h1>doc-view</h1>
+      <label class="field">
+        <span>Document</span>
+        <select id="document"></select>
+      </label>
+      <label class="button">
+        Open a file
+        <input id="file" type="file" accept=".md,.markdown,.txt" />
+      </label>
+      <fieldset id="hosts" class="segments">
+        <legend>Page built with</legend>
+      </fieldset>
+      <label class="check"><input id="dark" type="checkbox" /> Dark</label>
+    </header>
+
+    <main class="columns">
+      <div class="reading">
+        <div id="stage"></div>
+        <form id="note-form" class="note-form" hidden>
+          <blockquote id="note-quote"></blockquote>
+          <label class="field">
+            <span>Comment</span>
+            <input id="note-comment" type="text" autocomplete="off" placeholder="Optional" />
+          </label>
+          <button type="submit" class="button primary">Highlight</button>
+          <button type="button" id="note-cancel" class="button">Cancel</button>
+        </form>
+      </div>
+
+      <aside>
+        <section>
+          <h2>Highlights</h2>
+          <ul id="notes"></ul>
+          <p class="hint">Saved in this browser only. Your files are not changed.</p>
+          <p id="status" class="hint" role="status"></p>
+        </section>
+        <section>
+          <h2>Outline</h2>
+          <ul id="outline"></ul>
+        </section>
+      </aside>
+
+      <section class="code">
+        <h2 id="code-title"></h2>
+        <div id="code"></div>
+      </section>
+    </main>
+    <script type="module" src="/sample/main.ts"></script>
+  </body>
+</html>

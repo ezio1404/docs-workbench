@@ -20,6 +20,14 @@ nothing older. It is also the session handoff.
 - Docs were reorganized 2026-12-23. The queue is `NEXT.md`, track status is
   `ROADMAP.md`, and retired files are in `ai_docs/_ARCHIVE/`.
 
+## Handoff (2026-12-28)
+
+- The owner wants to rewrite the standalone app with other tools. The stack is
+  not decided. First question: build the small Tauri + Rust + Svelte trial?
+  Until then the queue above stands.
+- `packages/doc-view` works and is committed on branch `feat/doc-view`.
+- Start from `ai_docs/closeouts/2026-12-28-rewrite-options-and-next-start.md`.
+
 ## Previous Focus (2026-10-21)
 
 - Board v2 Phases 0–5 are done (Board is a workspace tab inside AppShell).

@@ -1,0 +1,30 @@
+{
+  "name": "@docs-workbench/doc-view",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "files": ["dist"],
+  "exports": {
+    ".": "./dist/doc-view.js",
+    "./doc-view.css": "./dist/doc-view.css"
+  },
+  "scripts": {
+    "sample": "vite --host 127.0.0.1 --port 5190",
+    "build": "vite build",
+    "lint": "tsc --noEmit",
+    "check": "vite build --logLevel warn && node check.mjs"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^6.2.4",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-vue": "^6.0.0",
+    "postcss": "^8.4.49",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "svelte": "^5.0.0",
+    "typescript": "^5.7.2",
+    "vite": "^6.3.0",
+    "vue": "^3.5.0"
+  }
+}

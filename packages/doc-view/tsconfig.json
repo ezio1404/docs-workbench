@@ -1,0 +1,9 @@
+{
+  "extends": "../../apps/web/tsconfig.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": { "@/*": ["../../apps/web/src/*"] },
+    "types": ["vite/client", "svelte"]
+  },
+  "include": ["src", "sample", "check"]
+}

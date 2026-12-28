@@ -1,0 +1,64 @@
+/* What the document needs from a reset, inside the element only. The extra class makes it win over a
+   host's plain element rules (`table {}`, `h1 {}`); the document rules that load after it win over this. */
+doc-view {
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  display: block;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+doc-view[theme="dark"] {
+  color-scheme: dark;
+}
+
+doc-view .markdown-body :where(*, *::before, *::after) {
+  background: none;
+  border: 0 solid hsl(var(--border));
+  box-sizing: border-box;
+  color: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+
+doc-view .markdown-body :where(p, pre, ol, ul, li, table, th, td, figure, blockquote) {
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  margin: 0;
+  padding: 0;
+}
+
+doc-view .markdown-body :where(code) {
+  font-weight: inherit;
+}
+
+doc-view .markdown-body :where(h1, h2, h3) {
+  padding: 0;
+}
+
+doc-view .markdown-body :where(h4, h5, h6) {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.25;
+  margin: 1rem 0 0.4rem;
+  padding: 0;
+}
+
+doc-view .markdown-body :where(ol) {
+  list-style: decimal;
+  margin: 0.55rem 0 0.8rem 1.1rem;
+  padding-left: 1.15rem;
+}
+
+doc-view .markdown-body :where(button) {
+  font: inherit;
+  margin: 0;
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+}
+
+doc-view .doc-view-empty {
+  color: hsl(var(--muted-foreground));
+}

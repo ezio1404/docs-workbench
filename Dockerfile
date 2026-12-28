@@ -11,6 +11,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/api/package.json apps/api/
 COPY apps/desktop/package.json apps/desktop/
 COPY apps/web/package.json apps/web/
+COPY packages/doc-view/package.json packages/doc-view/
 RUN pnpm install --frozen-lockfile --filter @docs-workbench/web...
 COPY apps/web apps/web
 RUN pnpm --dir apps/web run build

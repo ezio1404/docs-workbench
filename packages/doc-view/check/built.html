@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="UTF-8" />
+<title>doc-view check: the built file on a page with its own styles</title>
+<link rel="stylesheet" href="/dist/doc-view.css" />
+<div id="calm"></div>
+<pre id="result"></pre>
+<script>
+  // Properties set before the script has loaded must still count.
+  const content = "# Title\n\nText with `code`.\n\n1. one\n\n| a | b |\n|---|---|\n| c | d |\n\n```js\nlet a = 1;\n```\n";
+  const early = document.createElement("doc-view");
+  early.doc = { content, path: "a.md" };
+  document.getElementById("calm").append(early);
+</script>
+<script src="/dist/doc-view.js"></script>
+<script>
+  const PROPERTIES = ["display", "color", "backgroundColor", "fontSize", "fontWeight", "margin", "padding", "border", "textTransform", "listStyleType", "letterSpacing"];
+  const looks = () =>
+    [...early.querySelectorAll("h1, p, code, ol, li, table, th, td, pre, button")].map((item) => {
+      const style = getComputedStyle(item);
+      return item.tagName + ": " + PROPERTIES.map((name) => name + "=" + style[name]).join("; ");
+    });
+  setTimeout(() => {
+    const failures = [];
+    if (!early.querySelector("h1")) failures.push("built file: early property was lost");
+    const before = looks();
+    const hostile = document.createElement("style");
+    hostile.textContent = `
+      :root { --background: 0 100% 50%; --foreground: 120 100% 50%; --border: 300 100% 50%; }
+      h1 { font-size: 90px; text-transform: uppercase; color: red; margin: 50px; letter-spacing: 9px; }
+      p, li { margin: 40px; color: red; font-weight: 900; }
+      ol { list-style: none; padding: 0; margin: 0; }
+      table, th, td { border: 5px solid red; padding: 30px; background: red; color: red; text-transform: uppercase; }
+      button { padding: 30px; background: red; border: 9px solid red; text-transform: uppercase; }
+      code, pre { background: red; color: red; font-size: 40px; padding: 30px; }`;
+    document.head.append(hostile);
+    looks().forEach((now, index) => now !== before[index] && failures.push(`host styles changed it. was ${before[index]} | now ${now}`));
+    document.getElementById("result").textContent = `RESULT ${JSON.stringify(failures)}`;
+  }, 100);
+</script>
