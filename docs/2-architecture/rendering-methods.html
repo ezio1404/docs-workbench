@@ -1,0 +1,1310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Methods and libraries for rendering, parsing, highlighting and annotation in docs-workbench, prepared for refactoring and porting.">
+<title>Reference: rendering, parsing and annotation methods (2026-12-27)</title>
+<link rel="stylesheet" href="rendering-methods.css">
+</head>
+<body>
+<header>
+<h1>Reference: rendering, parsing and annotation methods (2026-12-27)</h1>
+<p><strong>Status: reference only. No app code was changed. Problems are recorded here, not fixed.</strong> Line numbers match commit <code>2ecfeb8</code>.</p>
+<nav aria-label="Contents"><a href="#answers">Answers</a> <a href="#format">How to read this file</a> <a href="#flow">Flow</a> <a href="#libraries">Libraries</a> <a href="#methods">Methods</a> <a href="#contracts">Contracts</a> <a href="#defects">Problems found</a> <a href="#order">Refactor order</a> <a href="#decisions">Open decisions</a></nav>
+</header>
+<main>
+<section id="questions"><h2>What was asked</h2>
+<blockquote>I want you to make a list of methods that is used for rendering, parsing, libraries and others like for annotation, highlight and such</blockquote>
+<blockquote>Let's prepare for refactoring and porting. List them in HTML CSS for AI to read, not md</blockquote>
+<blockquote>Do not edit if you found something, just document it</blockquote></section>
+
+<section id="answers"><h2>Answers</h2>
+<ol>
+<li>This file lists 251 methods and 19 libraries. Small private helpers in the API files are left out.</li>
+<li>One browser function renders all Markdown: <a href="#m-index-renderMarkdownWithMetadata"><code>renderMarkdownWithMetadata</code></a>. The API only parses frontmatter, headings and wiki links.</li>
+<li>Highlights are painted into the rendered page as <code>mark</code> elements. They are found again by text position plus 72 characters of context on each side.</li>
+<li>168 methods can move with little change. The hard parts are the ones that need a browser: Mermaid, the marks, the editor and the file viewers.</li>
+<li>11 problems were found, 5 of them confirmed by a test. Decide on <a href="#defect-anchor-space">anchor-space</a> and <a href="#defect-heading-order">heading-order</a> before porting, or the port will copy them.</li>
+</ol></section>
+
+<section id="format"><h2>How to read this file</h2>
+<p>Each method is one <code>tr</code> with an <code>id</code> and these attributes: <code>data-name</code>, <code>data-file</code>, <code>data-line</code>, <code>data-runtime</code>, <code>data-port</code>, <code>data-libs</code>, and <code>data-duplicate-of</code> when a copy exists. Problems are <code>article[data-kind="defect"]</code>. Paths start at the repo root.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Values"><table><thead><tr><th scope=col>Value</th><th scope=col>Attribute</th><th scope=col>Meaning</th></tr></thead><tbody><tr><th scope=row>pure</th><td>data-runtime</td><td>No DOM and no React. The function can run in Node or a worker, though its file may import browser code</td></tr><tr><th scope=row>dom</th><td>data-runtime</td><td>Needs a browser DOM</td></tr><tr><th scope=row>react</th><td>data-runtime</td><td>React component or hook</td></tr><tr><th scope=row>python</th><td>data-runtime</td><td>Runs in the API</td></tr><tr><th scope=row>keep</th><td>data-port</td><td>Move as it is</td></tr><tr><th scope=row>adapt</th><td>data-port</td><td>Tied to a library or browser feature; the target decides how</td></tr><tr><th scope=row>split</th><td>data-port</td><td>Does several jobs; separate them first</td></tr><tr><th scope=row>merge</th><td>data-port</td><td>A copy or near-copy exists; keep one</td></tr><tr><th scope=row>fix</th><td>data-port</td><td>Carries a problem listed below</td></tr><tr><th scope=row>drop</th><td>data-port</td><td>Unused; do not port</td></tr></tbody></table></div>
+</section>
+
+<section id="flow"><h2>Flow</h2>
+<pre>
+file on disk
+  |  API: parser_for -> MarkdownParser        frontmatter, body, headings, renderer
+  v
+GET document  (content without frontmatter, headings with raw file lines)
+  |  browser: renderMarkdownWithMetadata
+  |    1 preprocessMarkdownLinks   [[wiki]] and links with spaces
+  |    2 markdown-it + own rules   headings, links, images, code, tables, tasks
+  |    3 DOMPurify                 security boundary
+  |    4 applyBionicReading        optional
+  |    5 cache (30 entries)
+  v
+&lt;article class="markdown-body"&gt;  via dangerouslySetInnerHTML
+  |-- useDiagramRendering          Mermaid SVG into data-diagram-output
+  |-- applyReaderHighlights        annotations, bookmarks, search hit, selection
+  '-- useMarkdownClick             copy, image, internal link
+
+select text -> captureSelection -> POST -> .airead sidecar JSON -> repaint
+save file   -> revalidate_annotations (raw Markdown, see anchor-space)
+
+PDF, DOCX, XLSX, CSV, HTML
+  |-- to look at:  raw file -> viewer component in the browser
+  '-- to search:   DoclingParser -> extraction cache -> SQLite FTS5
+</pre></section>
+
+<section id="libraries"><h2>Libraries</h2>
+<p>Versions are the installed ones. <code>markitdown</code> and <code>sentence-transformers</code> are optional extras in the API project, but nothing imports them and they are not installed.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Libraries"><table><thead><tr><th scope="col">Library</th><th scope="col">Version</th><th scope="col">Licence</th><th scope="col">Used for</th><th scope="col">Main file</th><th scope="col">When porting</th></tr></thead><tbody>
+<tr data-library="markdown-it" data-version="14.1.1" data-license="MIT"><th scope="row">markdown-it</th><td>14.1.1</td><td>MIT</td><td>Markdown to HTML</td><td><a class="src" href="../../apps/web/src/lib/markdown/index.ts">apps/web/src/lib/markdown/index.ts</a></td><td>Easy to port: there are implementations in other languages, but the custom rules must be rewritten.</td></tr>
+<tr data-library="dompurify" data-version="3.4.3" data-license="MPL-2.0 OR Apache-2.0"><th scope="row">dompurify</th><td>3.4.3</td><td>MPL-2.0 OR Apache-2.0</td><td>Cleans HTML</td><td><a class="src" href="../../apps/web/src/lib/markdown/index.ts">apps/web/src/lib/markdown/index.ts</a></td><td>Needs a DOM. On a server it needs jsdom or another sanitizer.</td></tr>
+<tr data-library="highlight.js" data-version="11.11.1" data-license="BSD-3-Clause"><th scope="row">highlight.js</th><td>11.11.1</td><td>BSD-3-Clause</td><td>Colours in code blocks</td><td><a class="src" href="../../apps/web/src/lib/markdown/index.ts">apps/web/src/lib/markdown/index.ts</a></td><td>Common languages only.</td></tr>
+<tr data-library="mermaid" data-version="11.15.0" data-license="MIT"><th scope="row">mermaid</th><td>11.15.0</td><td>MIT</td><td>Diagrams</td><td><a class="src" href="../../apps/web/src/features/reader/useDiagramRendering.ts">apps/web/src/features/reader/useDiagramRendering.ts</a></td><td>Needs a browser. Loaded on first use.</td></tr>
+<tr data-library="codemirror and @codemirror/*" data-version="6.x" data-license="MIT"><th scope="row">codemirror and @codemirror/*</th><td>6.x</td><td>MIT</td><td>Source editor</td><td><a class="src" href="../../apps/web/src/features/editor/EditorPane.tsx">apps/web/src/features/editor/EditorPane.tsx</a></td><td>Browser only.</td></tr>
+<tr data-library="pdfjs-dist" data-version="5.7.284" data-license="Apache-2.0"><th scope="row">pdfjs-dist</th><td>5.7.284</td><td>Apache-2.0</td><td>PDF pages</td><td><a class="src" href="../../apps/web/src/components/view-only/PdfViewer.tsx">apps/web/src/components/view-only/PdfViewer.tsx</a></td><td>Worker file must be served with the app.</td></tr>
+<tr data-library="docx-preview" data-version="0.3.7" data-license="Apache-2.0"><th scope="row">docx-preview</th><td>0.3.7</td><td>Apache-2.0</td><td>Word files</td><td><a class="src" href="../../apps/web/src/components/view-only/DocxViewer.tsx">apps/web/src/components/view-only/DocxViewer.tsx</a></td><td>Browser only.</td></tr>
+<tr data-library="xlsx (SheetJS)" data-version="0.18.5" data-license="Apache-2.0"><th scope="row">xlsx (SheetJS)</th><td>0.18.5</td><td>Apache-2.0</td><td>Excel and CSV</td><td><a class="src" href="../../apps/web/src/components/view-only/SpreadsheetViewer.tsx">apps/web/src/components/view-only/SpreadsheetViewer.tsx</a></td><td>The npm package is an old release. From general knowledge, later SheetJS releases fixed security problems; check before opening untrusted files.</td></tr>
+<tr data-library="tldraw" data-version="5.5.2" data-license="tldraw licence (custom)"><th scope="row">tldraw</th><td>5.5.2</td><td>tldraw licence (custom)</td><td>Board and its SVG export</td><td><a class="src" href="../../apps/web/src/features/board/boardExport.ts">apps/web/src/features/board/boardExport.ts</a></td><td>Needs a licence key in production. mydraw is planned to replace it (GOALS.md).</td></tr>
+<tr data-library="react, react-dom" data-version="19.2.6" data-license="MIT"><th scope="row">react, react-dom</th><td>19.2.6</td><td>MIT</td><td>User interface</td><td><a class="src" href="../../apps/web/package.json">apps/web/package.json</a></td><td>React 19 rewrites innerHTML for a new {__html} object.</td></tr>
+<tr data-library="@tanstack/react-query" data-version="5.100.11" data-license="MIT"><th scope="row">@tanstack/react-query</th><td>5.100.11</td><td>MIT</td><td>Loading and caching</td><td><a class="src" href="../../apps/web/src/features/marks/MarksProvider.tsx">apps/web/src/features/marks/MarksProvider.tsx</a></td><td></td></tr>
+<tr data-library="zustand" data-version="5.0.15" data-license="MIT"><th scope="row">zustand</th><td>5.0.15</td><td>MIT</td><td>Fast-changing state</td><td><a class="src" href="../../apps/web/src/features/reader/readerHeadingStore.ts">apps/web/src/features/reader/readerHeadingStore.ts</a></td><td></td></tr>
+<tr data-library="FastAPI, Pydantic" data-version="0.136.1, 2.13.4" data-license="MIT"><th scope="row">FastAPI, Pydantic</th><td>0.136.1, 2.13.4</td><td>MIT</td><td>HTTP API and data models</td><td><a class="src" href="../../apps/api/docs_workbench_api/main.py">apps/api/docs_workbench_api/main.py</a></td><td></td></tr>
+<tr data-library="PyYAML" data-version="6.0.3" data-license="MIT"><th scope="row">PyYAML</th><td>6.0.3</td><td>MIT</td><td>Frontmatter</td><td><a class="src" href="../../apps/api/docs_workbench_api/metadata.py">apps/api/docs_workbench_api/metadata.py</a></td><td></td></tr>
+<tr data-library="docling (with rapidocr 3.8.1)" data-version="2.95.0" data-license="MIT (rapidocr Apache-2.0)"><th scope="row">docling (with rapidocr 3.8.1)</th><td>2.95.0</td><td>MIT (rapidocr Apache-2.0)</td><td>Text extraction and OCR</td><td><a class="src" href="../../apps/api/docs_workbench_api/extraction/docling_parser.py">apps/api/docs_workbench_api/extraction/docling_parser.py</a></td><td>Optional, large.</td></tr>
+<tr data-library="SQLite FTS5" data-version="3.49.1" data-license="Public domain"><th scope="row">SQLite FTS5</th><td>3.49.1</td><td>Public domain</td><td>Search index</td><td><a class="src" href="../../apps/api/docs_workbench_api/search_index.py">apps/api/docs_workbench_api/search_index.py</a></td><td>From the Python standard library.</td></tr>
+<tr data-library="ripgrep" data-version="14.1.0" data-license="MIT OR Unlicense"><th scope="row">ripgrep</th><td>14.1.0</td><td>MIT OR Unlicense</td><td>Exact search</td><td><a class="src" href="../../apps/api/docs_workbench_api/rg_search.py">apps/api/docs_workbench_api/rg_search.py</a></td><td>External program; optional.</td></tr>
+<tr data-library="difflib" data-version="standard library" data-license="PSF"><th scope="row">difflib</th><td>standard library</td><td>PSF</td><td>Diffs</td><td><a class="src" href="../../apps/api/docs_workbench_api/vault.py">apps/api/docs_workbench_api/vault.py</a></td><td></td></tr>
+<tr data-library="Chromium" data-version="external program" data-license="BSD-style"><th scope="row">Chromium</th><td>external program</td><td>BSD-style</td><td>Board PDF export</td><td><a class="src" href="../../apps/api/docs_workbench_api/board_pdf.py">apps/api/docs_workbench_api/board_pdf.py</a></td><td>Optional; the browser&#x27;s print dialog is the fallback.</td></tr>
+</tbody></table></div></section>
+
+<section id="methods"><h2>Methods</h2>
+<nav aria-label="Method groups"><a href="#md-render">Markdown to HTML (browser)</a> <a href="#md-shared">Shared Markdown helpers</a> <a href="#diagrams">Mermaid diagrams</a> <a href="#highlights">Text selection and highlight painting</a> <a href="#marks-client">Annotations and bookmarks (browser state)</a> <a href="#marks-api">Annotations and bookmarks (API and storage)</a> <a href="#parse-api">Markdown and metadata parsing (API)</a> <a href="#files">PDF, Word, spreadsheet and HTML viewers</a> <a href="#extract">Text extraction and OCR (API)</a> <a href="#search">Search, retrieval and result highlights</a> <a href="#editor">Source editor and split preview</a> <a href="#compare">Compare, Ask replies and export</a> <a href="#unused">Server-side Markdown renderer (unused)</a></nav>
+<section id="md-render" data-kind="methods">
+<h3>Markdown to HTML (browser)</h3>
+<p>The one renderer behind Reader, Split preview, Search preview, Compare and Ask replies.</p>
+<p class="files">Files: <code>apps/web/src/lib/markdown/index.ts</code> (933 lines), <code>apps/web/src/lib/markdown/bionic.ts</code> (60 lines), <code>apps/web/src/features/reader/useReaderMarkdownRender.ts</code> (84 lines)</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Markdown to HTML (browser)"><table>
+<thead><tr><th scope="col">Method</th><th scope="col">Runs in</th><th scope="col">Port</th><th scope="col">Takes and returns</th><th scope="col">What it does</th><th scope="col">Keep in mind</th></tr></thead>
+<tbody>
+<tr id="m-index-renderMarkdownWithMetadata" data-name="renderMarkdownWithMetadata" data-file="apps/web/src/lib/markdown/index.ts" data-line="869" data-runtime="dom" data-port="keep" data-libs="markdown-it, dompurify, highlight.js">
+<th scope="row"><code>renderMarkdownWithMetadata</code><span class="loc">index.ts:869</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">content, obsidian, headings, context, options -&gt; {html, key, cacheHit, durationMs}</td><td>Main entry. Order: cache lookup, preprocessMarkdownLinks, markdown.render, sanitizeHtml, applyBionicReading, cache store. <span class="libs">Uses markdown-it, dompurify, highlight.js.</span></td><td>Sanitize after rendering, always. Bionic runs after sanitizing. LRU cache of 30 entries, in module scope.</td></tr>
+<tr id="m-index-renderMarkdown" data-name="renderMarkdown" data-file="apps/web/src/lib/markdown/index.ts" data-line="924" data-runtime="dom" data-port="keep" data-libs="">
+<th scope="row"><code>renderMarkdown</code><span class="loc">index.ts:924</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">same input -&gt; html string</td><td>Wrapper that returns only the HTML.</td><td></td></tr>
+<tr id="m-index-preRenderMarkdown" data-name="preRenderMarkdown" data-file="apps/web/src/lib/markdown/index.ts" data-line="914" data-runtime="dom" data-port="merge" data-libs="">
+<th scope="row"><code>preRenderMarkdown</code><span class="loc">index.ts:914</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag merge">merge</span></td>
+<td class="io">same as renderMarkdownWithMetadata</td><td>Alias, used by prefetch to warm the cache.</td><td>Same function under another name; one export is enough.</td></tr>
+<tr id="m-index-configureMarkdown" data-name="configureMarkdown" data-file="apps/web/src/lib/markdown/index.ts" data-line="752" data-runtime="pure" data-port="split" data-libs="markdown-it">
+<th scope="row"><code>configureMarkdown</code><span class="loc">index.ts:752</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag split">split</span></td>
+<td class="io">() -&gt; MarkdownIt</td><td>Creates the instance and overrides rules for heading_open, paragraph_open, link_open, link_close, image, fence, code_block and the table tags. <span class="libs">Uses markdown-it.</span></td><td>html:false, linkify:false, typographer:false, breaks:false. Raw HTML in a document is shown as text.</td></tr>
+<tr id="m-index-sanitizeHtml" data-name="sanitizeHtml" data-file="apps/web/src/lib/markdown/index.ts" data-line="742" data-runtime="dom" data-port="keep" data-libs="dompurify">
+<th scope="row"><code>sanitizeHtml</code><span class="loc">index.ts:742</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">html -&gt; safe html</td><td>DOMPurify with a short list of extra attributes. Allows input; forbids iframe, script and style. <span class="libs">Uses dompurify.</span></td><td>Security boundary. data-* and aria-* pass by DOMPurify default, and the DOM contract depends on that.</td></tr>
+<tr id="m-index-preprocessMarkdownLinks" data-name="preprocessMarkdownLinks" data-file="apps/web/src/lib/markdown/index.ts" data-line="712" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>preprocessMarkdownLinks</code><span class="loc">index.ts:712</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">content, obsidian -&gt; content</td><td>Line pass before parsing. Skips fenced blocks, then rewrites wiki links and lenient links.</td><td>Tracks the fence marker character and length.</td></tr>
+<tr id="m-index-transformOutsideInlineCode" data-name="transformOutsideInlineCode" data-file="apps/web/src/lib/markdown/index.ts" data-line="685" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>transformOutsideInlineCode</code><span class="loc">index.ts:685</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">line, transform -&gt; line</td><td>Applies a transform only outside inline code spans.</td><td></td></tr>
+<tr id="m-index-rewriteObsidianLinks" data-name="rewriteObsidianLinks" data-file="apps/web/src/lib/markdown/index.ts" data-line="569" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>rewriteObsidianLinks</code><span class="loc">index.ts:569</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">text -&gt; text</td><td>[[target]] becomes obsidian:target, ![[target]] becomes obsidian-embed:target, as normal Markdown links.</td><td>Only when the document renderer is obsidian.</td></tr>
+<tr id="m-index-obsidianDisplay" data-name="obsidianDisplay" data-file="apps/web/src/lib/markdown/index.ts" data-line="560" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>obsidianDisplay</code><span class="loc">index.ts:560</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">raw target -&gt; label</td><td>Label for a wiki link (alias or target).</td><td></td></tr>
+<tr id="m-index-parseObsidianTarget" data-name="parseObsidianTarget" data-file="apps/web/src/lib/markdown/index.ts" data-line="385" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>parseObsidianTarget</code><span class="loc">index.ts:385</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">raw target -&gt; {path, heading}</td><td>Splits a wiki link into file and heading.</td><td></td></tr>
+<tr id="m-index-rewriteLenientMarkdownLinks" data-name="rewriteLenientMarkdownLinks" data-file="apps/web/src/lib/markdown/index.ts" data-line="642" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>rewriteLenientMarkdownLinks</code><span class="loc">index.ts:642</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">text -&gt; text</td><td>Accepts links whose path has spaces or brackets by wrapping the destination in angle brackets.</td><td>Not CommonMark. Vault files rely on it.</td></tr>
+<tr id="m-index-rewriteLenientReferenceDefinition" data-name="rewriteLenientReferenceDefinition" data-file="apps/web/src/lib/markdown/index.ts" data-line="679" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>rewriteLenientReferenceDefinition</code><span class="loc">index.ts:679</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">line -&gt; line</td><td>Same leniency for [id]: path definitions.</td><td></td></tr>
+<tr id="m-index-lenientMarkdownDestination" data-name="lenientMarkdownDestination" data-file="apps/web/src/lib/markdown/index.ts" data-line="628" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>lenientMarkdownDestination</code><span class="loc">index.ts:628</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">destination -&gt; destination</td><td>Decides whether a destination needs angle brackets.</td><td></td></tr>
+<tr id="m-index-angleDestination" data-name="angleDestination" data-file="apps/web/src/lib/markdown/index.ts" data-line="624" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>angleDestination</code><span class="loc">index.ts:624</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">value -&gt; &lt;value&gt;</td><td>Wraps and escapes a destination.</td><td></td></tr>
+<tr id="m-index-splitDestinationAndTitle" data-name="splitDestinationAndTitle" data-file="apps/web/src/lib/markdown/index.ts" data-line="617" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>splitDestinationAndTitle</code><span class="loc">index.ts:617</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">raw -&gt; destination, title</td><td>Separates a quoted title from the path.</td><td></td></tr>
+<tr id="m-index-matchingBracketIndex" data-name="matchingBracketIndex" data-file="apps/web/src/lib/markdown/index.ts" data-line="577" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>matchingBracketIndex</code><span class="loc">index.ts:577</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">text, index -&gt; index</td><td>Finds the closing square bracket.</td><td></td></tr>
+<tr id="m-index-matchingParenIndex" data-name="matchingParenIndex" data-file="apps/web/src/lib/markdown/index.ts" data-line="597" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>matchingParenIndex</code><span class="loc">index.ts:597</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">text, index -&gt; index</td><td>Finds the closing parenthesis.</td><td></td></tr>
+<tr id="m-index-escapeMarkdownLabel" data-name="escapeMarkdownLabel" data-file="apps/web/src/lib/markdown/index.ts" data-line="565" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>escapeMarkdownLabel</code><span class="loc">index.ts:565</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">text -&gt; text</td><td>Escapes a link label.</td><td></td></tr>
+<tr id="m-index-splitHrefTarget" data-name="splitHrefTarget" data-file="apps/web/src/lib/markdown/index.ts" data-line="375" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>splitHrefTarget</code><span class="loc">index.ts:375</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">href -&gt; {path, heading}</td><td>Splits a normal link at the hash.</td><td></td></tr>
+<tr id="m-index-linkOpenFor" data-name="linkOpenFor" data-file="apps/web/src/lib/markdown/index.ts" data-line="487" data-runtime="pure" data-port="adapt" data-libs="">
+<th scope="row"><code>linkOpenFor</code><span class="loc">index.ts:487</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag adapt">adapt</span></td>
+<td class="io">href, context -&gt; {open, close}</td><td>Chooses external link, internal document link or unresolved span.</td><td>Needs documentsByPath. External: http, https, mailto, tel.</td></tr>
+<tr id="m-index-renderInternalLinkOpen" data-name="renderInternalLinkOpen" data-file="apps/web/src/lib/markdown/index.ts" data-line="473" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>renderInternalLinkOpen</code><span class="loc">index.ts:473</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">path, heading -&gt; html</td><td>Emits the internal link with data-doc-path.</td><td>See the DOM contract.</td></tr>
+<tr id="m-index-renderUnresolvedReferenceOpen" data-name="renderUnresolvedReferenceOpen" data-file="apps/web/src/lib/markdown/index.ts" data-line="480" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>renderUnresolvedReferenceOpen</code><span class="loc">index.ts:480</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">target, kind -&gt; html</td><td>Emits a visible &#x27;not found&#x27; marker.</td><td></td></tr>
+<tr id="m-index-imageHtmlFor" data-name="imageHtmlFor" data-file="apps/web/src/lib/markdown/index.ts" data-line="527" data-runtime="pure" data-port="adapt" data-libs="">
+<th scope="row"><code>imageHtmlFor</code><span class="loc">index.ts:527</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag adapt">adapt</span></td>
+<td class="io">src, alt, context -&gt; html</td><td>Image, embedded file or unresolved marker. Vault images become an API asset URL.</td><td>Calls assetUrl from lib/api; inject that function when porting.</td></tr>
+<tr id="m-index-renderImageButton" data-name="renderImageButton" data-file="apps/web/src/lib/markdown/index.ts" data-line="463" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>renderImageButton</code><span class="loc">index.ts:463</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">src, alt, label -&gt; html</td><td>Image inside a button, for the lightbox.</td><td></td></tr>
+<tr id="m-index-resolveAssetPath" data-name="resolveAssetPath" data-file="apps/web/src/lib/markdown/index.ts" data-line="428" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>resolveAssetPath</code><span class="loc">index.ts:428</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">path, context -&gt; path or null</td><td>Exact candidates first, then a match by file name.</td><td>Same algorithm as resolveDocumentPath over assetsByPath; one generic function can serve both.</td></tr>
+<tr id="m-index-highlightCodeHtml" data-name="highlightCodeHtml" data-file="apps/web/src/lib/markdown/index.ts" data-line="99" data-runtime="pure" data-port="keep" data-libs="highlight.js">
+<th scope="row"><code>highlightCodeHtml</code><span class="loc">index.ts:99</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">code, language -&gt; html</td><td>Token colours for fenced code, using the common language set. Unknown languages fall back to escaped text. <span class="libs">Uses highlight.js.</span></td><td>Colours come from --syntax-* variables, so a theme change needs no re-render.</td></tr>
+<tr id="m-index-codeBlockHtml" data-name="codeBlockHtml" data-file="apps/web/src/lib/markdown/index.ts" data-line="110" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>codeBlockHtml</code><span class="loc">index.ts:110</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">code, language -&gt; html</td><td>Code container with a copy button.</td><td></td></tr>
+<tr id="m-index-markdownCopyButton" data-name="markdownCopyButton" data-file="apps/web/src/lib/markdown/index.ts" data-line="89" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>markdownCopyButton</code><span class="loc">index.ts:89</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">kind, label -&gt; html</td><td>Copy button for code and tables.</td><td>Must contain no text: button text would shift annotation offsets.</td></tr>
+<tr id="m-index-diagramBlockHtml" data-name="diagramBlockHtml" data-file="apps/web/src/lib/markdown/index.ts" data-line="166" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>diagramBlockHtml</code><span class="loc">index.ts:166</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">source, definition, options -&gt; html</td><td>Placeholder for a Mermaid block. The diagram is drawn later in the DOM.</td><td>Status starts at pending when it should draw on load.</td></tr>
+<tr id="m-index-diagramDefinitionForLanguage" data-name="diagramDefinitionForLanguage" data-file="apps/web/src/lib/markdown/index.ts" data-line="125" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>diagramDefinitionForLanguage</code><span class="loc">index.ts:125</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">language -&gt; definition or null</td><td>Only mermaid is known.</td><td></td></tr>
+<tr id="m-index-shouldRenderDiagram" data-name="shouldRenderDiagram" data-file="apps/web/src/lib/markdown/index.ts" data-line="131" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>shouldRenderDiagram</code><span class="loc">index.ts:131</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">options -&gt; boolean</td><td>Option check.</td><td></td></tr>
+<tr id="m-index-shouldShowDiagramControls" data-name="shouldShowDiagramControls" data-file="apps/web/src/lib/markdown/index.ts" data-line="135" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>shouldShowDiagramControls</code><span class="loc">index.ts:135</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">options -&gt; boolean</td><td>Option check.</td><td></td></tr>
+<tr id="m-index-diagramModeButton" data-name="diagramModeButton" data-file="apps/web/src/lib/markdown/index.ts" data-line="140" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>diagramModeButton</code><span class="loc">index.ts:140</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">mode, active, label -&gt; html</td><td>Diagram/Code toggle button.</td><td>Its label is a CSS ::before, so it adds no text.</td></tr>
+<tr id="m-index-diagramZoomControls" data-name="diagramZoomControls" data-file="apps/web/src/lib/markdown/index.ts" data-line="148" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>diagramZoomControls</code><span class="loc">index.ts:148</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">label -&gt; html</td><td>Zoom buttons.</td><td></td></tr>
+<tr id="m-index-markReadonlyTaskListItems" data-name="markReadonlyTaskListItems" data-file="apps/web/src/lib/markdown/index.ts" data-line="217" data-runtime="pure" data-port="keep" data-libs="markdown-it core rule">
+<th scope="row"><code>markReadonlyTaskListItems</code><span class="loc">index.ts:217</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">state -&gt; void</td><td>Finds [ ] and [x] list items after inline parsing. <span class="libs">Uses markdown-it core rule.</span></td><td></td></tr>
+<tr id="m-index-isTaskListInline" data-name="isTaskListInline" data-file="apps/web/src/lib/markdown/index.ts" data-line="196" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>isTaskListInline</code><span class="loc">index.ts:196</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">tokens, index -&gt; boolean</td><td>Helper for task lists.</td><td></td></tr>
+<tr id="m-index-taskListMeta" data-name="taskListMeta" data-file="apps/web/src/lib/markdown/index.ts" data-line="192" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>taskListMeta</code><span class="loc">index.ts:192</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">token -&gt; meta</td><td>Helper for task lists.</td><td></td></tr>
+<tr id="m-index-stripTaskListMarker" data-name="stripTaskListMarker" data-file="apps/web/src/lib/markdown/index.ts" data-line="200" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>stripTaskListMarker</code><span class="loc">index.ts:200</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">token, length -&gt; void</td><td>Removes the marker text.</td><td></td></tr>
+<tr id="m-index-taskListCheckboxHtml" data-name="taskListCheckboxHtml" data-file="apps/web/src/lib/markdown/index.ts" data-line="187" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>taskListCheckboxHtml</code><span class="loc">index.ts:187</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">checked -&gt; html</td><td>Disabled checkbox.</td><td>Read only.</td></tr>
+<tr id="m-index-escapeHtml" data-name="escapeHtml" data-file="apps/web/src/lib/markdown/index.ts" data-line="55" data-runtime="pure" data-port="merge" data-libs="">
+<th scope="row"><code>escapeHtml</code><span class="loc">index.ts:55</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag merge">merge</span></td>
+<td class="io">text -&gt; text</td><td>HTML escape.</td><td>Another copy lives in features/board/boardExport.ts.</td></tr>
+<tr id="m-index-escapeAttribute" data-name="escapeAttribute" data-file="apps/web/src/lib/markdown/index.ts" data-line="64" data-runtime="pure" data-port="merge" data-libs="">
+<th scope="row"><code>escapeAttribute</code><span class="loc">index.ts:64</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag merge">merge</span></td>
+<td class="io">text -&gt; text</td><td>Attribute escape.</td><td></td></tr>
+<tr id="m-index-plainTextFromHtml" data-name="plainTextFromHtml" data-file="apps/web/src/lib/markdown/index.ts" data-line="85" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>plainTextFromHtml</code><span class="loc">index.ts:85</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">html -&gt; text</td><td>Strips tags and decodes entities.</td><td></td></tr>
+<tr id="m-index-renderCacheKey" data-name="renderCacheKey" data-file="apps/web/src/lib/markdown/index.ts" data-line="854" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>renderCacheKey</code><span class="loc">index.ts:854</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">inputs -&gt; key</td><td>Render cache key.</td><td>Leaves out documentsByPath and assetsByPath: a link to a file added later can stay unresolved until the entry is evicted.</td></tr>
+<tr id="m-index-headingsCachePart" data-name="headingsCachePart" data-file="apps/web/src/lib/markdown/index.ts" data-line="850" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>headingsCachePart</code><span class="loc">index.ts:850</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">headings -&gt; text</td><td>Heading part of the key.</td><td></td></tr>
+<tr id="m-index-stableHash" data-name="stableHash" data-file="apps/web/src/lib/markdown/index.ts" data-line="841" data-runtime="pure" data-port="merge" data-libs="">
+<th scope="row"><code>stableHash</code><span class="loc">index.ts:841</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag merge">merge</span></td>
+<td class="io">text -&gt; base36</td><td>FNV-1a hash.</td><td>Same algorithm as stableSourceHash and _js_fnv1a.</td></tr>
+<tr id="m-index-nowMs" data-name="nowMs" data-file="apps/web/src/lib/markdown/index.ts" data-line="837" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>nowMs</code><span class="loc">index.ts:837</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">() -&gt; number</td><td>Clock that also works without performance.now.</td><td></td></tr>
+<tr id="m-bionic-applyBionicReading" data-name="applyBionicReading" data-file="apps/web/src/lib/markdown/bionic.ts" data-line="25" data-runtime="dom" data-port="keep" data-libs="DOMParser">
+<th scope="row"><code>applyBionicReading</code><span class="loc">bionic.ts:25</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">html -&gt; html</td><td>Bolds the first part of each word (about 40%). Optional setting. <span class="libs">Uses DOMParser.</span></td><td>Skips code, pre, kbd and samp. Does not change the text, so offsets stay valid.</td></tr>
+<tr id="m-bionic-boldLength" data-name="boldLength" data-file="apps/web/src/lib/markdown/bionic.ts" data-line="12" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>boldLength</code><span class="loc">bionic.ts:12</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">length -&gt; number</td><td>Letters to bold.</td><td></td></tr>
+<tr id="m-bionic-inSkippedElement" data-name="inSkippedElement" data-file="apps/web/src/lib/markdown/bionic.ts" data-line="16" data-runtime="dom" data-port="keep" data-libs="">
+<th scope="row"><code>inSkippedElement</code><span class="loc">bionic.ts:16</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">node -&gt; boolean</td><td>Skips code-like parents.</td><td></td></tr>
+<tr id="m-useReaderMarkdownRender-useReaderMarkdownRender" data-name="useReaderMarkdownRender" data-file="apps/web/src/features/reader/useReaderMarkdownRender.ts" data-line="21" data-runtime="react" data-port="keep" data-libs="">
+<th scope="row"><code>useReaderMarkdownRender</code><span class="loc">useReaderMarkdownRender.ts:21</span></th>
+<td><span class="tag">react</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">document, context, options -&gt; html</td><td>Memoized render for the Reader, plus timing events.</td><td>Returns an empty string for text and view-only files.</td></tr>
+</tbody></table></div>
+</section>
+<section id="md-shared" data-kind="methods">
+<h3>Shared Markdown helpers</h3>
+<p>Kept apart from index.ts so light code can import them without markdown-it, DOMPurify and highlight.js. Every function here also exists in index.ts: see <a href="#defect-dup-helpers">dup-helpers</a>. Keep this copy.</p>
+<p class="files">Files: <code>apps/web/src/lib/markdown/shared.ts</code> (242 lines)</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Shared Markdown helpers"><table>
+<thead><tr><th scope="col">Method</th><th scope="col">Runs in</th><th scope="col">Port</th><th scope="col">Takes and returns</th><th scope="col">What it does</th><th scope="col">Keep in mind</th></tr></thead>
+<tbody>
+<tr id="m-shared-hasMermaidFence" data-name="hasMermaidFence" data-file="apps/web/src/lib/markdown/shared.ts" data-line="40" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>hasMermaidFence</code><span class="loc">shared.ts:40</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">content -&gt; boolean</td><td>Fast test before loading Mermaid.</td><td></td></tr>
+<tr id="m-shared-hasFenceMatching" data-name="hasFenceMatching" data-file="apps/web/src/lib/markdown/shared.ts" data-line="21" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>hasFenceMatching</code><span class="loc">shared.ts:21</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">content, pattern -&gt; boolean</td><td>Fence scan with a given info pattern.</td><td></td></tr>
+<tr id="m-shared-handleMarkdownCopyClick" data-name="handleMarkdownCopyClick" data-file="apps/web/src/lib/markdown/shared.ts" data-line="110" data-runtime="dom" data-port="merge" data-libs="Clipboard API" data-duplicate-of="apps/web/src/lib/markdown/index.ts:285">
+<th scope="row"><code>handleMarkdownCopyClick</code><span class="loc">shared.ts:110</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag merge">merge</span></td>
+<td class="io">click event -&gt; boolean</td><td>Copies a code block or a table. Returns true when it handled the click. <span class="libs">Uses Clipboard API.</span></td><td>Call it first in every click handler. Copy at <code>index.ts:285</code>.</td></tr>
+<tr id="m-shared-copyTextForButton" data-name="copyTextForButton" data-file="apps/web/src/lib/markdown/shared.ts" data-line="82" data-runtime="dom" data-port="merge" data-libs="" data-duplicate-of="apps/web/src/lib/markdown/index.ts:257">
+<th scope="row"><code>copyTextForButton</code><span class="loc">shared.ts:82</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag merge">merge</span></td>
+<td class="io">button -&gt; text</td><td>Text to copy.</td><td>Copy at <code>index.ts:257</code>.</td></tr>
+<tr id="m-shared-setCopyButtonState" data-name="setCopyButtonState" data-file="apps/web/src/lib/markdown/shared.ts" data-line="95" data-runtime="dom" data-port="merge" data-libs="" data-duplicate-of="apps/web/src/lib/markdown/index.ts:270">
+<th scope="row"><code>setCopyButtonState</code><span class="loc">shared.ts:95</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag merge">merge</span></td>
+<td class="io">button, state -&gt; void</td><td>Shows copied or error.</td><td>Copy at <code>index.ts:270</code>.</td></tr>
+<tr id="m-shared-tableMarkdownForClipboard" data-name="tableMarkdownForClipboard" data-file="apps/web/src/lib/markdown/shared.ts" data-line="69" data-runtime="dom" data-port="merge" data-libs="" data-duplicate-of="apps/web/src/lib/markdown/index.ts:244">
+<th scope="row"><code>tableMarkdownForClipboard</code><span class="loc">shared.ts:69</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag merge">merge</span></td>
+<td class="io">table -&gt; Markdown</td><td>Turns a rendered table back into Markdown.</td><td>Copy at <code>index.ts:244</code>.</td></tr>
+<tr id="m-shared-escapeMarkdownTableCell" data-name="escapeMarkdownTableCell" data-file="apps/web/src/lib/markdown/shared.ts" data-line="65" data-runtime="pure" data-port="merge" data-libs="" data-duplicate-of="apps/web/src/lib/markdown/index.ts:240">
+<th scope="row"><code>escapeMarkdownTableCell</code><span class="loc">shared.ts:65</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag merge">merge</span></td>
+<td class="io">text -&gt; text</td><td>Escapes a cell.</td><td>Copy at <code>index.ts:240</code>.</td></tr>
+<tr id="m-shared-normalizeCellText" data-name="normalizeCellText" data-file="apps/web/src/lib/markdown/shared.ts" data-line="61" data-runtime="pure" data-port="merge" data-libs="" data-duplicate-of="apps/web/src/lib/markdown/index.ts:236">
+<th scope="row"><code>normalizeCellText</code><span class="loc">shared.ts:61</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag merge">merge</span></td>
+<td class="io">text -&gt; text</td><td>Collapses whitespace.</td><td>Copy at <code>index.ts:236</code>.</td></tr>
+<tr id="m-shared-resolveDocumentPath" data-name="resolveDocumentPath" data-file="apps/web/src/lib/markdown/shared.ts" data-line="212" data-runtime="pure" data-port="merge" data-libs="" data-duplicate-of="apps/web/src/lib/markdown/index.ts:404">
+<th scope="row"><code>resolveDocumentPath</code><span class="loc">shared.ts:212</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag merge">merge</span></td>
+<td class="io">path, context -&gt; path or null</td><td>Exact path, then added extensions, then a match by file name.</td><td>The file-name match takes the first hit in object order. The API resolver uses the shortest path, so the two can disagree. Copy at <code>index.ts:404</code>.</td></tr>
+<tr id="m-shared-candidateVaultPaths" data-name="candidateVaultPaths" data-file="apps/web/src/lib/markdown/shared.ts" data-line="166" data-runtime="pure" data-port="merge" data-libs="" data-duplicate-of="apps/web/src/lib/markdown/index.ts:335">
+<th scope="row"><code>candidateVaultPaths</code><span class="loc">shared.ts:166</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag merge">merge</span></td>
+<td class="io">path, current -&gt; paths</td><td>Relative to the current folder, then to the vault root.</td><td>Copy at <code>index.ts:335</code>.</td></tr>
+<tr id="m-shared-pathTargetVariants" data-name="pathTargetVariants" data-file="apps/web/src/lib/markdown/shared.ts" data-line="175" data-runtime="pure" data-port="merge" data-libs="" data-duplicate-of="apps/web/src/lib/markdown/index.ts:347">
+<th scope="row"><code>pathTargetVariants</code><span class="loc">shared.ts:175</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag merge">merge</span></td>
+<td class="io">path -&gt; variants</td><td>Decoded and cleaned spellings.</td><td>Copy at <code>index.ts:347</code>.</td></tr>
+<tr id="m-shared-fuzzyPathTargetVariants" data-name="fuzzyPathTargetVariants" data-file="apps/web/src/lib/markdown/shared.ts" data-line="189" data-runtime="pure" data-port="merge" data-libs="" data-duplicate-of="apps/web/src/lib/markdown/index.ts:361">
+<th scope="row"><code>fuzzyPathTargetVariants</code><span class="loc">shared.ts:189</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag merge">merge</span></td>
+<td class="io">path -&gt; variants</td><td>Variants for the file-name match.</td><td>Copy at <code>index.ts:361</code>.</td></tr>
+<tr id="m-shared-candidatesWithDocumentExtensions" data-name="candidatesWithDocumentExtensions" data-file="apps/web/src/lib/markdown/shared.ts" data-line="194" data-runtime="pure" data-port="merge" data-libs="" data-duplicate-of="apps/web/src/lib/markdown/index.ts:366">
+<th scope="row"><code>candidatesWithDocumentExtensions</code><span class="loc">shared.ts:194</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag merge">merge</span></td>
+<td class="io">paths -&gt; paths</td><td>Adds .md, .txt, .pdf, .docx, .xlsx and .csv.</td><td>html and htm are missing here, although the API supports them. Copy at <code>index.ts:366</code>.</td></tr>
+<tr id="m-shared-normalizeVaultPath" data-name="normalizeVaultPath" data-file="apps/web/src/lib/markdown/shared.ts" data-line="141" data-runtime="pure" data-port="merge" data-libs="" data-duplicate-of="apps/web/src/lib/markdown/index.ts:316">
+<th scope="row"><code>normalizeVaultPath</code><span class="loc">shared.ts:141</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag merge">merge</span></td>
+<td class="io">path -&gt; path</td><td>Resolves . and .. inside the vault.</td><td>Copy at <code>index.ts:316</code>.</td></tr>
+<tr id="m-shared-pathExtension" data-name="pathExtension" data-file="apps/web/src/lib/markdown/shared.ts" data-line="130" data-runtime="pure" data-port="merge" data-libs="" data-duplicate-of="apps/web/src/lib/markdown/index.ts:305">
+<th scope="row"><code>pathExtension</code><span class="loc">shared.ts:130</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag merge">merge</span></td>
+<td class="io">path -&gt; ext</td><td>File extension.</td><td>Copy at <code>index.ts:305</code>.</td></tr>
+<tr id="m-shared-stripExtension" data-name="stripExtension" data-file="apps/web/src/lib/markdown/shared.ts" data-line="136" data-runtime="pure" data-port="merge" data-libs="" data-duplicate-of="apps/web/src/lib/markdown/index.ts:311">
+<th scope="row"><code>stripExtension</code><span class="loc">shared.ts:136</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag merge">merge</span></td>
+<td class="io">path -&gt; path</td><td>Removes the extension.</td><td>Copy at <code>index.ts:311</code>.</td></tr>
+<tr id="m-shared-folderPath" data-name="folderPath" data-file="apps/web/src/lib/markdown/shared.ts" data-line="160" data-runtime="pure" data-port="merge" data-libs="" data-duplicate-of="apps/web/src/lib/markdown/index.ts:457">
+<th scope="row"><code>folderPath</code><span class="loc">shared.ts:160</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag merge">merge</span></td>
+<td class="io">path -&gt; folder</td><td>Parent folder. A different folderPath also exists in lib/workbench.ts.</td><td>Copy at <code>index.ts:457</code>.</td></tr>
+<tr id="m-shared-uniqueValues" data-name="uniqueValues" data-file="apps/web/src/lib/markdown/shared.ts" data-line="156" data-runtime="pure" data-port="merge" data-libs="" data-duplicate-of="apps/web/src/lib/markdown/index.ts:331">
+<th scope="row"><code>uniqueValues</code><span class="loc">shared.ts:156</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag merge">merge</span></td>
+<td class="io">list -&gt; list</td><td>Removes duplicates.</td><td>Copy at <code>index.ts:331</code>.</td></tr>
+<tr id="m-shared-safeDecodeUri" data-name="safeDecodeUri" data-file="apps/web/src/lib/markdown/shared.ts" data-line="53" data-runtime="pure" data-port="merge" data-libs="" data-duplicate-of="apps/web/src/lib/markdown/index.ts:77">
+<th scope="row"><code>safeDecodeUri</code><span class="loc">shared.ts:53</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag merge">merge</span></td>
+<td class="io">text -&gt; text</td><td>decodeURIComponent that never throws.</td><td>Copy at <code>index.ts:77</code>.</td></tr>
+<tr id="m-shared-decodeHtmlEntities" data-name="decodeHtmlEntities" data-file="apps/web/src/lib/markdown/shared.ts" data-line="44" data-runtime="pure" data-port="merge" data-libs="" data-duplicate-of="apps/web/src/lib/markdown/index.ts:68">
+<th scope="row"><code>decodeHtmlEntities</code><span class="loc">shared.ts:44</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag merge">merge</span></td>
+<td class="io">text -&gt; text</td><td>Decodes entities.</td><td>Copy at <code>index.ts:68</code>.</td></tr>
+<tr id="m-shared-slugifyTitle" data-name="slugifyTitle" data-file="apps/web/src/lib/markdown/shared.ts" data-line="203" data-runtime="pure" data-port="merge" data-libs="" data-duplicate-of="apps/web/src/lib/markdown/index.ts:395">
+<th scope="row"><code>slugifyTitle</code><span class="loc">shared.ts:203</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag merge">merge</span></td>
+<td class="io">title -&gt; slug</td><td>Heading slug.</td><td>Must match slugify in the API. Copy at <code>index.ts:395</code>.</td></tr>
+<tr id="m-shared-headingKey" data-name="headingKey" data-file="apps/web/src/lib/markdown/shared.ts" data-line="236" data-runtime="pure" data-port="merge" data-libs="" data-duplicate-of="apps/web/src/lib/markdown/index.ts:449">
+<th scope="row"><code>headingKey</code><span class="loc">shared.ts:236</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag merge">merge</span></td>
+<td class="io">heading -&gt; line-slug</td><td>Identity of a heading.</td><td>Built from line and slug. Used by the outline, scroll tracking and URLs. Copy at <code>index.ts:449</code>.</td></tr>
+<tr id="m-shared-headingDomId" data-name="headingDomId" data-file="apps/web/src/lib/markdown/shared.ts" data-line="240" data-runtime="pure" data-port="merge" data-libs="" data-duplicate-of="apps/web/src/lib/markdown/index.ts:453">
+<th scope="row"><code>headingDomId</code><span class="loc">shared.ts:240</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag merge">merge</span></td>
+<td class="io">heading -&gt; DOM id</td><td>heading- plus the key.</td><td>Copy at <code>index.ts:453</code>.</td></tr>
+</tbody></table></div>
+</section>
+<section id="diagrams" data-kind="methods">
+<h3>Mermaid diagrams</h3>
+<p>Drawn in the DOM after the HTML is committed. Mermaid loads on first use.</p>
+<p class="files">Files: <code>apps/web/src/features/reader/useDiagramRendering.ts</code> (679 lines)</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Mermaid diagrams"><table>
+<thead><tr><th scope="col">Method</th><th scope="col">Runs in</th><th scope="col">Port</th><th scope="col">Takes and returns</th><th scope="col">What it does</th><th scope="col">Keep in mind</th></tr></thead>
+<tbody>
+<tr id="m-useDiagramRendering-useDiagramRendering" data-name="useDiagramRendering" data-file="apps/web/src/features/reader/useDiagramRendering.ts" data-line="577" data-runtime="react" data-port="split" data-libs="mermaid, MutationObserver">
+<th scope="row"><code>useDiagramRendering</code><span class="loc">useDiagramRendering.ts:577</span></th>
+<td><span class="tag">react</span></td><td><span class="tag split">split</span></td>
+<td class="io">root ref, enabled, renderKey -&gt; click handler</td><td>Hook that finds blocks, draws them and restores them after React rewrites the HTML. <span class="libs">Uses mermaid, MutationObserver.</span></td><td>Restore must run before paint. Waiting for the next frame made the page jump while scrolling.</td></tr>
+<tr id="m-useDiagramRendering-runDiagramPass" data-name="runDiagramPass" data-file="apps/web/src/features/reader/useDiagramRendering.ts" data-line="565" data-runtime="dom" data-port="adapt" data-libs="">
+<th scope="row"><code>runDiagramPass</code><span class="loc">useDiagramRendering.ts:565</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag adapt">adapt</span></td>
+<td class="io">root, modes, render -&gt; void</td><td>Goes through every data-diagram-block.</td><td></td></tr>
+<tr id="m-useDiagramRendering-renderDiagramNode" data-name="renderDiagramNode" data-file="apps/web/src/features/reader/useDiagramRendering.ts" data-line="377" data-runtime="dom" data-port="adapt" data-libs="mermaid">
+<th scope="row"><code>renderDiagramNode</code><span class="loc">useDiagramRendering.ts:377</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag adapt">adapt</span></td>
+<td class="io">node, modes, cancelled -&gt; Promise</td><td>Draws one block, or mounts it from the cache. <span class="libs">Uses mermaid.</span></td><td>A run id on the node stops an old result from landing.</td></tr>
+<tr id="m-useDiagramRendering-restoreRenderedDiagram" data-name="restoreRenderedDiagram" data-file="apps/web/src/features/reader/useDiagramRendering.ts" data-line="351" data-runtime="dom" data-port="adapt" data-libs="">
+<th scope="row"><code>restoreRenderedDiagram</code><span class="loc">useDiagramRendering.ts:351</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag adapt">adapt</span></td>
+<td class="io">node, modes -&gt; boolean</td><td>Synchronous restore from the cache.</td><td></td></tr>
+<tr id="m-useDiagramRendering-renderMermaidSvg" data-name="renderMermaidSvg" data-file="apps/web/src/features/reader/useDiagramRendering.ts" data-line="342" data-runtime="dom" data-port="adapt" data-libs="mermaid">
+<th scope="row"><code>renderMermaidSvg</code><span class="loc">useDiagramRendering.ts:342</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag adapt">adapt</span></td>
+<td class="io">source -&gt; svg text</td><td>Calls mermaid.render with the current theme. <span class="libs">Uses mermaid.</span></td><td></td></tr>
+<tr id="m-useDiagramRendering-loadMermaid" data-name="loadMermaid" data-file="apps/web/src/features/reader/useDiagramRendering.ts" data-line="57" data-runtime="dom" data-port="adapt" data-libs="mermaid">
+<th scope="row"><code>loadMermaid</code><span class="loc">useDiagramRendering.ts:57</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag adapt">adapt</span></td>
+<td class="io">() -&gt; Promise</td><td>Loads the library once. <span class="libs">Uses mermaid.</span></td><td>securityLevel strict, htmlLabels false.</td></tr>
+<tr id="m-useDiagramRendering-mermaidTheme" data-name="mermaidTheme" data-file="apps/web/src/features/reader/useDiagramRendering.ts" data-line="53" data-runtime="dom" data-port="adapt" data-libs="">
+<th scope="row"><code>mermaidTheme</code><span class="loc">useDiagramRendering.ts:53</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag adapt">adapt</span></td>
+<td class="io">() -&gt; dark or neutral</td><td>Reads the dark class on the root element.</td><td>Colours are baked into the SVG, so the theme is part of the cache key.</td></tr>
+<tr id="m-useDiagramRendering-sanitizedMermaidDiagram" data-name="sanitizedMermaidDiagram" data-file="apps/web/src/features/reader/useDiagramRendering.ts" data-line="181" data-runtime="dom" data-port="keep" data-libs="DOMParser, XMLSerializer">
+<th scope="row"><code>sanitizedMermaidDiagram</code><span class="loc">useDiagramRendering.ts:181</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">svg -&gt; {html, alt, orientation}</td><td>Parses, cleans and normalizes the SVG. <span class="libs">Uses DOMParser, XMLSerializer.</span></td><td></td></tr>
+<tr id="m-useDiagramRendering-parseMermaidSvg" data-name="parseMermaidSvg" data-file="apps/web/src/features/reader/useDiagramRendering.ts" data-line="168" data-runtime="dom" data-port="keep" data-libs="DOMParser">
+<th scope="row"><code>parseMermaidSvg</code><span class="loc">useDiagramRendering.ts:168</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">svg -&gt; element</td><td>Strict XML first, then the HTML parser. <span class="libs">Uses DOMParser.</span></td><td>Both are needed: Mermaid emits markup that strict XML rejects.</td></tr>
+<tr id="m-useDiagramRendering-stripUnsafeSvgContent" data-name="stripUnsafeSvgContent" data-file="apps/web/src/features/reader/useDiagramRendering.ts" data-line="128" data-runtime="dom" data-port="keep" data-libs="">
+<th scope="row"><code>stripUnsafeSvgContent</code><span class="loc">useDiagramRendering.ts:128</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">svg -&gt; void</td><td>Removes unsafe tags, on* attributes and external links.</td><td>Security boundary. Diagrams do not pass through DOMPurify.</td></tr>
+<tr id="m-useDiagramRendering-sanitizeCssText" data-name="sanitizeCssText" data-file="apps/web/src/features/reader/useDiagramRendering.ts" data-line="120" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>sanitizeCssText</code><span class="loc">useDiagramRendering.ts:120</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">css -&gt; css</td><td>Removes @import and external url().</td><td>Keep url(#id): removing it turned every node black.</td></tr>
+<tr id="m-useDiagramRendering-svgAspectRatio" data-name="svgAspectRatio" data-file="apps/web/src/features/reader/useDiagramRendering.ts" data-line="100" data-runtime="dom" data-port="keep" data-libs="">
+<th scope="row"><code>svgAspectRatio</code><span class="loc">useDiagramRendering.ts:100</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">svg -&gt; number</td><td>Height divided by width.</td><td></td></tr>
+<tr id="m-useDiagramRendering-parseSvgLength" data-name="parseSvgLength" data-file="apps/web/src/features/reader/useDiagramRendering.ts" data-line="93" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>parseSvgLength</code><span class="loc">useDiagramRendering.ts:93</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">text -&gt; number</td><td>Parses an SVG length.</td><td></td></tr>
+<tr id="m-useDiagramRendering-mountDiagramOutput" data-name="mountDiagramOutput" data-file="apps/web/src/features/reader/useDiagramRendering.ts" data-line="304" data-runtime="dom" data-port="adapt" data-libs="">
+<th scope="row"><code>mountDiagramOutput</code><span class="loc">useDiagramRendering.ts:304</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag adapt">adapt</span></td>
+<td class="io">output, diagram, key -&gt; void</td><td>Puts the SVG in the page.</td><td></td></tr>
+<tr id="m-useDiagramRendering-buildDiagramSvgWrapper" data-name="buildDiagramSvgWrapper" data-file="apps/web/src/features/reader/useDiagramRendering.ts" data-line="276" data-runtime="dom" data-port="adapt" data-libs="">
+<th scope="row"><code>buildDiagramSvgWrapper</code><span class="loc">useDiagramRendering.ts:276</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag adapt">adapt</span></td>
+<td class="io">diagram -&gt; element</td><td>Pan wrapper.</td><td></td></tr>
+<tr id="m-useDiagramRendering-reserveDiagramHeight" data-name="reserveDiagramHeight" data-file="apps/web/src/features/reader/useDiagramRendering.ts" data-line="289" data-runtime="dom" data-port="keep" data-libs="">
+<th scope="row"><code>reserveDiagramHeight</code><span class="loc">useDiagramRendering.ts:289</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">node, key -&gt; void</td><td>Reserves the last known height.</td><td>Prevents layout jumps.</td></tr>
+<tr id="m-useDiagramRendering-captureDiagramHeight" data-name="captureDiagramHeight" data-file="apps/web/src/features/reader/useDiagramRendering.ts" data-line="296" data-runtime="dom" data-port="keep" data-libs="">
+<th scope="row"><code>captureDiagramHeight</code><span class="loc">useDiagramRendering.ts:296</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">node, key -&gt; void</td><td>Remembers the height.</td><td></td></tr>
+<tr id="m-useDiagramRendering-attachPanInteraction" data-name="attachPanInteraction" data-file="apps/web/src/features/reader/useDiagramRendering.ts" data-line="234" data-runtime="dom" data-port="adapt" data-libs="Pointer Events">
+<th scope="row"><code>attachPanInteraction</code><span class="loc">useDiagramRendering.ts:234</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag adapt">adapt</span></td>
+<td class="io">viewport, pan, state -&gt; cleanup</td><td>Drag to pan. <span class="libs">Uses Pointer Events.</span></td><td></td></tr>
+<tr id="m-useDiagramRendering-applyPanTransform" data-name="applyPanTransform" data-file="apps/web/src/features/reader/useDiagramRendering.ts" data-line="222" data-runtime="dom" data-port="keep" data-libs="">
+<th scope="row"><code>applyPanTransform</code><span class="loc">useDiagramRendering.ts:222</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">pan, state -&gt; void</td><td>Writes the transform.</td><td></td></tr>
+<tr id="m-useDiagramRendering-applyZoom" data-name="applyZoom" data-file="apps/web/src/features/reader/useDiagramRendering.ts" data-line="436" data-runtime="dom" data-port="keep" data-libs="">
+<th scope="row"><code>applyZoom</code><span class="loc">useDiagramRendering.ts:436</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">node, direction -&gt; void</td><td>Zoom step.</td><td></td></tr>
+<tr id="m-useDiagramRendering-openDiagramModal" data-name="openDiagramModal" data-file="apps/web/src/features/reader/useDiagramRendering.ts" data-line="452" data-runtime="dom" data-port="adapt" data-libs="">
+<th scope="row"><code>openDiagramModal</code><span class="loc">useDiagramRendering.ts:452</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag adapt">adapt</span></td>
+<td class="io">node -&gt; void</td><td>Full-screen view, built by hand in the DOM.</td><td>Does not use the shared Dialog component.</td></tr>
+<tr id="m-useDiagramRendering-setDiagramSourceMode" data-name="setDiagramSourceMode" data-file="apps/web/src/features/reader/useDiagramRendering.ts" data-line="331" data-runtime="dom" data-port="keep" data-libs="">
+<th scope="row"><code>setDiagramSourceMode</code><span class="loc">useDiagramRendering.ts:331</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">node, modes -&gt; void</td><td>Shows the source.</td><td></td></tr>
+<tr id="m-useDiagramRendering-setDiagramError" data-name="setDiagramError" data-file="apps/web/src/features/reader/useDiagramRendering.ts" data-line="315" data-runtime="dom" data-port="keep" data-libs="">
+<th scope="row"><code>setDiagramError</code><span class="loc">useDiagramRendering.ts:315</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">node, output, message -&gt; void</td><td>Error state.</td><td></td></tr>
+<tr id="m-useDiagramRendering-setActiveMode" data-name="setActiveMode" data-file="apps/web/src/features/reader/useDiagramRendering.ts" data-line="203" data-runtime="dom" data-port="keep" data-libs="">
+<th scope="row"><code>setActiveMode</code><span class="loc">useDiagramRendering.ts:203</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">node, mode -&gt; void</td><td>Updates the toggle.</td><td></td></tr>
+<tr id="m-useDiagramRendering-updateZoomLabel" data-name="updateZoomLabel" data-file="apps/web/src/features/reader/useDiagramRendering.ts" data-line="226" data-runtime="dom" data-port="keep" data-libs="">
+<th scope="row"><code>updateZoomLabel</code><span class="loc">useDiagramRendering.ts:226</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">node, scale -&gt; void</td><td>Zoom label.</td><td></td></tr>
+<tr id="m-useDiagramRendering-formatZoom" data-name="formatZoom" data-file="apps/web/src/features/reader/useDiagramRendering.ts" data-line="218" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>formatZoom</code><span class="loc">useDiagramRendering.ts:218</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">scale -&gt; text</td><td>Percent text.</td><td></td></tr>
+<tr id="m-useDiagramRendering-clampScale" data-name="clampScale" data-file="apps/web/src/features/reader/useDiagramRendering.ts" data-line="209" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>clampScale</code><span class="loc">useDiagramRendering.ts:209</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">scale, min, max -&gt; number</td><td>Limits the zoom.</td><td></td></tr>
+<tr id="m-useDiagramRendering-viewStateForKey" data-name="viewStateForKey" data-file="apps/web/src/features/reader/useDiagramRendering.ts" data-line="214" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>viewStateForKey</code><span class="loc">useDiagramRendering.ts:214</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">key -&gt; state</td><td>Pan and zoom per diagram, kept in module scope.</td><td></td></tr>
+<tr id="m-useDiagramRendering-diagramSource" data-name="diagramSource" data-file="apps/web/src/features/reader/useDiagramRendering.ts" data-line="322" data-runtime="dom" data-port="keep" data-libs="">
+<th scope="row"><code>diagramSource</code><span class="loc">useDiagramRendering.ts:322</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">node -&gt; text</td><td>Reads the source from the DOM.</td><td></td></tr>
+<tr id="m-useDiagramRendering-diagramCacheKey" data-name="diagramCacheKey" data-file="apps/web/src/features/reader/useDiagramRendering.ts" data-line="326" data-runtime="dom" data-port="keep" data-libs="">
+<th scope="row"><code>diagramCacheKey</code><span class="loc">useDiagramRendering.ts:326</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">node -&gt; key</td><td>Key for a node.</td><td></td></tr>
+<tr id="m-useDiagramRendering-cacheKey" data-name="cacheKey" data-file="apps/web/src/features/reader/useDiagramRendering.ts" data-line="84" data-runtime="dom" data-port="keep" data-libs="">
+<th scope="row"><code>cacheKey</code><span class="loc">useDiagramRendering.ts:84</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">source -&gt; key</td><td>Theme, length and hash.</td><td>renderedDiagramCache has no size limit.</td></tr>
+<tr id="m-useDiagramRendering-stableSourceHash" data-name="stableSourceHash" data-file="apps/web/src/features/reader/useDiagramRendering.ts" data-line="73" data-runtime="pure" data-port="merge" data-libs="">
+<th scope="row"><code>stableSourceHash</code><span class="loc">useDiagramRendering.ts:73</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag merge">merge</span></td>
+<td class="io">text -&gt; base36</td><td>FNV-1a hash.</td><td>Copy of stableHash.</td></tr>
+<tr id="m-useDiagramRendering-nextRenderId" data-name="nextRenderId" data-file="apps/web/src/features/reader/useDiagramRendering.ts" data-line="68" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>nextRenderId</code><span class="loc">useDiagramRendering.ts:68</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">() -&gt; id</td><td>Unique id for Mermaid.</td><td></td></tr>
+<tr id="m-useDiagramRendering-errorMessage" data-name="errorMessage" data-file="apps/web/src/features/reader/useDiagramRendering.ts" data-line="88" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>errorMessage</code><span class="loc">useDiagramRendering.ts:88</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">error -&gt; text</td><td>Readable message.</td><td></td></tr>
+</tbody></table></div>
+</section>
+<section id="highlights" data-kind="methods">
+<h3>Text selection and highlight painting</h3>
+<p>Turns a selection into a stored anchor, and stored anchors back into mark elements. Offsets count characters of the rendered text (root.textContent), not the Markdown source.</p>
+<p class="files">Files: <code>apps/web/src/components/reader/readerMarks.ts</code> (493 lines), <code>apps/web/src/components/reader/ReaderDocumentSurface.tsx</code> (499 lines), <code>apps/web/src/features/reader/useReaderHighlightObserver.ts</code> (43 lines), <code>apps/web/src/features/reader/useReadonlyHighlights.ts</code> (44 lines)</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Text selection and highlight painting"><table>
+<thead><tr><th scope="col">Method</th><th scope="col">Runs in</th><th scope="col">Port</th><th scope="col">Takes and returns</th><th scope="col">What it does</th><th scope="col">Keep in mind</th></tr></thead>
+<tbody>
+<tr id="m-readerMarks-captureSelection" data-name="captureSelection" data-file="apps/web/src/components/reader/readerMarks.ts" data-line="148" data-runtime="dom" data-port="keep" data-libs="Selection API">
+<th scope="row"><code>captureSelection</code><span class="loc">readerMarks.ts:148</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">root, headings -&gt; ReaderSelection or null</td><td>Builds selected_text, start and end offset, prefix, suffix and heading from the current selection. <span class="libs">Uses Selection API.</span></td><td>Prefix and suffix are 72 characters each.</td></tr>
+<tr id="m-readerMarks-textOffsetForNode" data-name="textOffsetForNode" data-file="apps/web/src/components/reader/readerMarks.ts" data-line="104" data-runtime="dom" data-port="keep" data-libs="">
+<th scope="row"><code>textOffsetForNode</code><span class="loc">readerMarks.ts:104</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">root, node, offset -&gt; number</td><td>DOM position to text offset.</td><td></td></tr>
+<tr id="m-readerMarks-nodeTextLength" data-name="nodeTextLength" data-file="apps/web/src/components/reader/readerMarks.ts" data-line="75" data-runtime="dom" data-port="keep" data-libs="">
+<th scope="row"><code>nodeTextLength</code><span class="loc">readerMarks.ts:75</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">node -&gt; number</td><td>Text length of a node.</td><td></td></tr>
+<tr id="m-readerMarks-headingForOffset" data-name="headingForOffset" data-file="apps/web/src/components/reader/readerMarks.ts" data-line="135" data-runtime="dom" data-port="keep" data-libs="">
+<th scope="row"><code>headingForOffset</code><span class="loc">readerMarks.ts:135</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">root, headings, offset -&gt; heading</td><td>Last heading before the offset.</td><td>Depends on data-heading-key, so <a href="#defect-heading-order">heading-order</a> affects it.</td></tr>
+<tr id="m-readerMarks-trimTextRange" data-name="trimTextRange" data-file="apps/web/src/components/reader/readerMarks.ts" data-line="90" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>trimTextRange</code><span class="loc">readerMarks.ts:90</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">text, start, end -&gt; range</td><td>Trims whitespace at both ends.</td><td></td></tr>
+<tr id="m-readerMarks-containsSelectionNode" data-name="containsSelectionNode" data-file="apps/web/src/components/reader/readerMarks.ts" data-line="79" data-runtime="dom" data-port="keep" data-libs="">
+<th scope="row"><code>containsSelectionNode</code><span class="loc">readerMarks.ts:79</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">root, node -&gt; boolean</td><td>Is the node inside the root.</td><td></td></tr>
+<tr id="m-readerMarks-hasSelectionInRoot" data-name="hasSelectionInRoot" data-file="apps/web/src/components/reader/readerMarks.ts" data-line="83" data-runtime="dom" data-port="keep" data-libs="">
+<th scope="row"><code>hasSelectionInRoot</code><span class="loc">readerMarks.ts:83</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">root -&gt; boolean</td><td>Is something selected now.</td><td>Never repaint during a selection: it destroys the selection.</td></tr>
+<tr id="m-readerMarks-restoreNativeSelection" data-name="restoreNativeSelection" data-file="apps/web/src/components/reader/readerMarks.ts" data-line="211" data-runtime="dom" data-port="keep" data-libs="">
+<th scope="row"><code>restoreNativeSelection</code><span class="loc">readerMarks.ts:211</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">getRoot, selection -&gt; void</td><td>Selects the same text again after the menu opens.</td><td>Tries three times because a repaint can clear it.</td></tr>
+<tr id="m-readerMarks-readerHighlights" data-name="readerHighlights" data-file="apps/web/src/components/reader/readerMarks.ts" data-line="441" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>readerHighlights</code><span class="loc">readerMarks.ts:441</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">annotations, bookmarks, active, selection, search -&gt; highlights</td><td>One common shape for the four kinds: annotation, bookmark, search, selection.</td><td></td></tr>
+<tr id="m-readerMarks-annotationHighlight" data-name="annotationHighlight" data-file="apps/web/src/components/reader/readerMarks.ts" data-line="358" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>annotationHighlight</code><span class="loc">readerMarks.ts:358</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">annotation -&gt; highlight</td><td>Mapper.</td><td></td></tr>
+<tr id="m-readerMarks-bookmarkHighlight" data-name="bookmarkHighlight" data-file="apps/web/src/components/reader/readerMarks.ts" data-line="373" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>bookmarkHighlight</code><span class="loc">readerMarks.ts:373</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">bookmark -&gt; highlight</td><td>Mapper.</td><td></td></tr>
+<tr id="m-readerMarks-selectionHighlight" data-name="selectionHighlight" data-file="apps/web/src/components/reader/readerMarks.ts" data-line="388" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>selectionHighlight</code><span class="loc">readerMarks.ts:388</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">selection -&gt; highlight</td><td>Mapper.</td><td></td></tr>
+<tr id="m-readerMarks-searchHighlight" data-name="searchHighlight" data-file="apps/web/src/components/reader/readerMarks.ts" data-line="402" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>searchHighlight</code><span class="loc">readerMarks.ts:402</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">search hit -&gt; highlight</td><td>Mapper.</td><td></td></tr>
+<tr id="m-readerMarks-applyReaderHighlights" data-name="applyReaderHighlights" data-file="apps/web/src/components/reader/readerMarks.ts" data-line="467" data-runtime="dom" data-port="adapt" data-libs="">
+<th scope="row"><code>applyReaderHighlights</code><span class="loc">readerMarks.ts:467</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag adapt">adapt</span></td>
+<td class="io">root, marks -&gt; painted ids</td><td>Clears all marks, resolves every anchor, then paints from the end of the text to the start.</td><td>Painting backwards keeps earlier offsets valid. Full repaint every time.</td></tr>
+<tr id="m-readerMarks-resolveHighlightRange" data-name="resolveHighlightRange" data-file="apps/web/src/components/reader/readerMarks.ts" data-line="283" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>resolveHighlightRange</code><span class="loc">readerMarks.ts:283</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">text, highlight -&gt; range or null</td><td>Uses the offsets when the text still matches. Otherwise searches for the text and scores each hit by prefix, suffix and distance.</td><td>This fallback hides <a href="#defect-anchor-space">anchor-space</a>. Keep it. Search hits always use it, ignoring case.</td></tr>
+<tr id="m-readerMarks-textRangesForTextOffsets" data-name="textRangesForTextOffsets" data-file="apps/web/src/components/reader/readerMarks.ts" data-line="247" data-runtime="dom" data-port="keep" data-libs="TreeWalker, Range">
+<th scope="row"><code>textRangesForTextOffsets</code><span class="loc">readerMarks.ts:247</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">root, start, end -&gt; ranges</td><td>One range per text node. <span class="libs">Uses TreeWalker, Range.</span></td><td></td></tr>
+<tr id="m-readerMarks-drawTextRange" data-name="drawTextRange" data-file="apps/web/src/components/reader/readerMarks.ts" data-line="340" data-runtime="dom" data-port="adapt" data-libs="">
+<th scope="row"><code>drawTextRange</code><span class="loc">readerMarks.ts:340</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag adapt">adapt</span></td>
+<td class="io">root, text, highlight, start, end -&gt; boolean</td><td>Wraps each range in a mark element.</td><td>Changes the DOM that React owns; that is why the observer exists. The CSS Custom Highlight API is a candidate replacement, but marks are also click and focus targets.</td></tr>
+<tr id="m-readerMarks-clearReaderHighlights" data-name="clearReaderHighlights" data-file="apps/web/src/components/reader/readerMarks.ts" data-line="233" data-runtime="dom" data-port="adapt" data-libs="">
+<th scope="row"><code>clearReaderHighlights</code><span class="loc">readerMarks.ts:233</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag adapt">adapt</span></td>
+<td class="io">root -&gt; void</td><td>Unwraps marks and joins text nodes.</td><td></td></tr>
+<tr id="m-readerMarks-applyHighlightMetadata" data-name="applyHighlightMetadata" data-file="apps/web/src/components/reader/readerMarks.ts" data-line="316" data-runtime="dom" data-port="keep" data-libs="">
+<th scope="row"><code>applyHighlightMetadata</code><span class="loc">readerMarks.ts:316</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">element, highlight -&gt; void</td><td>Classes, data attributes, title and tabindex.</td><td>Annotations and bookmarks can take focus; search and selection cannot.</td></tr>
+<tr id="m-readerMarks-hasPaintedHighlightIds" data-name="hasPaintedHighlightIds" data-file="apps/web/src/components/reader/readerMarks.ts" data-line="457" data-runtime="dom" data-port="keep" data-libs="">
+<th scope="row"><code>hasPaintedHighlightIds</code><span class="loc">readerMarks.ts:457</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">root, ids -&gt; boolean</td><td>Are all expected marks present.</td><td></td></tr>
+<tr id="m-readerMarks-highlightSignaturePart" data-name="highlightSignaturePart" data-file="apps/web/src/components/reader/readerMarks.ts" data-line="426" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>highlightSignaturePart</code><span class="loc">readerMarks.ts:426</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">highlight -&gt; text</td><td>Change detection.</td><td></td></tr>
+<tr id="m-readerMarks-textFingerprint" data-name="textFingerprint" data-file="apps/web/src/components/reader/readerMarks.ts" data-line="416" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>textFingerprint</code><span class="loc">readerMarks.ts:416</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">text -&gt; text</td><td>Cheap hash from 32 samples.</td><td>Can miss a small edit of the same length. Not for storage.</td></tr>
+<tr id="m-readerMarks-bookmarkColorClass" data-name="bookmarkColorClass" data-file="apps/web/src/components/reader/readerMarks.ts" data-line="179" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>bookmarkColorClass</code><span class="loc">readerMarks.ts:179</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">colour -&gt; class</td><td>yellow, green, blue, pink, purple.</td><td>The API keeps the same list.</td></tr>
+<tr id="m-readerMarks-bookmarkSwatchClass" data-name="bookmarkSwatchClass" data-file="apps/web/src/components/reader/readerMarks.ts" data-line="187" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>bookmarkSwatchClass</code><span class="loc">readerMarks.ts:187</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">colour -&gt; class</td><td>Swatch class.</td><td></td></tr>
+<tr id="m-readerMarks-bookmarkCardActiveClass" data-name="bookmarkCardActiveClass" data-file="apps/web/src/components/reader/readerMarks.ts" data-line="195" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>bookmarkCardActiveClass</code><span class="loc">readerMarks.ts:195</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">colour -&gt; class</td><td>Card class.</td><td></td></tr>
+<tr id="m-readerMarks-contextMenuPosition" data-name="contextMenuPosition" data-file="apps/web/src/components/reader/readerMarks.ts" data-line="203" data-runtime="dom" data-port="keep" data-libs="">
+<th scope="row"><code>contextMenuPosition</code><span class="loc">readerMarks.ts:203</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">event -&gt; {x, y}</td><td>Keeps the menu on screen.</td><td></td></tr>
+<tr id="m-readerMarks-compactCount" data-name="compactCount" data-file="apps/web/src/components/reader/readerMarks.ts" data-line="67" data-runtime="pure" data-port="merge" data-libs="">
+<th scope="row"><code>compactCount</code><span class="loc">readerMarks.ts:67</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag merge">merge</span></td>
+<td class="io">number -&gt; text</td><td>Badge text. Also defined in lib/workbench.ts.</td><td></td></tr>
+<tr id="m-readerMarks-compactAnnotationText" data-name="compactAnnotationText" data-file="apps/web/src/components/reader/readerMarks.ts" data-line="71" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>compactAnnotationText</code><span class="loc">readerMarks.ts:71</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">text -&gt; text</td><td>Short text for cards.</td><td></td></tr>
+<tr id="m-ReaderDocumentSurface-Reader" data-name="Reader" data-file="apps/web/src/components/reader/ReaderDocumentSurface.tsx" data-line="42" data-runtime="react" data-port="split" data-libs="">
+<th scope="row"><code>Reader</code><span class="loc">ReaderDocumentSurface.tsx:42</span></th>
+<td><span class="tag">react</span></td><td><span class="tag split">split</span></td>
+<td class="io">document, marks, callbacks -&gt; JSX</td><td>Picks the viewer, renders the HTML, and owns selection, menus and repaint timing.</td><td>499 lines against a cap of 500: extract before adding. The {__html} object must be memoized, because React 19 rewrites the DOM for a new object.</td></tr>
+<tr id="m-useReaderHighlightObserver-useReaderHighlightObserver" data-name="useReaderHighlightObserver" data-file="apps/web/src/features/reader/useReaderHighlightObserver.ts" data-line="19" data-runtime="react" data-port="keep" data-libs="MutationObserver">
+<th scope="row"><code>useReaderHighlightObserver</code><span class="loc">useReaderHighlightObserver.ts:19</span></th>
+<td><span class="tag">react</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">root ref, enabled, ids ref, repaint -&gt; void</td><td>Repaints when marks disappear after a React commit. <span class="libs">Uses MutationObserver.</span></td><td>Reacts only when an expected id is missing, or it would loop.</td></tr>
+<tr id="m-useReadonlyHighlights-useReadonlyHighlights" data-name="useReadonlyHighlights" data-file="apps/web/src/features/reader/useReadonlyHighlights.ts" data-line="23" data-runtime="react" data-port="keep" data-libs="">
+<th scope="row"><code>useReadonlyHighlights</code><span class="loc">useReadonlyHighlights.ts:23</span></th>
+<td><span class="tag">react</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">root ref, marks, renderKey -&gt; void</td><td>Paints marks in the Split preview, without create actions.</td><td></td></tr>
+</tbody></table></div>
+</section>
+<section id="marks-client" data-kind="methods">
+<h3>Annotations and bookmarks (browser state)</h3>
+
+<p class="files">Files: <code>apps/web/src/features/marks/MarksProvider.tsx</code> (478 lines), <code>apps/web/src/features/marks/useMarksActions.ts</code> (200 lines), <code>apps/web/src/features/marks/useMarkNavigation.ts</code> (274 lines), <code>apps/web/src/features/reader/markdownClick.ts</code> (83 lines), <code>apps/web/src/features/reader/useReaderScroll.ts</code> (126 lines)</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Annotations and bookmarks (browser state)"><table>
+<thead><tr><th scope="col">Method</th><th scope="col">Runs in</th><th scope="col">Port</th><th scope="col">Takes and returns</th><th scope="col">What it does</th><th scope="col">Keep in mind</th></tr></thead>
+<tbody>
+<tr id="m-MarksProvider-MarksProvider" data-name="MarksProvider" data-file="apps/web/src/features/marks/MarksProvider.tsx" data-line="234" data-runtime="react" data-port="split" data-libs="TanStack Query">
+<th scope="row"><code>MarksProvider</code><span class="loc">MarksProvider.tsx:234</span></th>
+<td><span class="tag">react</span></td><td><span class="tag split">split</span></td>
+<td class="io">children -&gt; context</td><td>Holds marks, the active mark and drafts, and loads them for the open file. <span class="libs">Uses TanStack Query.</span></td><td>Two similar flows, annotations and bookmarks, run side by side.</td></tr>
+<tr id="m-MarksProvider-marksReducer" data-name="marksReducer" data-file="apps/web/src/features/marks/MarksProvider.tsx" data-line="136" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>marksReducer</code><span class="loc">MarksProvider.tsx:136</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">state, action -&gt; state</td><td>State transitions.</td><td></td></tr>
+<tr id="m-useMarksActions-useMarksActions" data-name="useMarksActions" data-file="apps/web/src/features/marks/useMarksActions.ts" data-line="38" data-runtime="react" data-port="adapt" data-libs="">
+<th scope="row"><code>useMarksActions</code><span class="loc">useMarksActions.ts:38</span></th>
+<td><span class="tag">react</span></td><td><span class="tag adapt">adapt</span></td>
+<td class="io">bindings -&gt; actions</td><td>Create, update, resolve and delete, each through the API.</td><td>Sends no document_version, so the API&#x27;s version check is skipped on create.</td></tr>
+<tr id="m-useMarkNavigation-useMarkNavigation" data-name="useMarkNavigation" data-file="apps/web/src/features/marks/useMarkNavigation.ts" data-line="58" data-runtime="react" data-port="split" data-libs="">
+<th scope="row"><code>useMarkNavigation</code><span class="loc">useMarkNavigation.ts:58</span></th>
+<td><span class="tag">react</span></td><td><span class="tag split">split</span></td>
+<td class="io">bindings -&gt; navigation</td><td>Scrolls to a heading, annotation or bookmark, across files and modes.</td><td>Retries for up to 30 frames until the target exists.</td></tr>
+<tr id="m-markdownClick-useMarkdownClick" data-name="useMarkdownClick" data-file="apps/web/src/features/reader/markdownClick.ts" data-line="17" data-runtime="react" data-port="keep" data-libs="">
+<th scope="row"><code>useMarkdownClick</code><span class="loc">markdownClick.ts:17</span></th>
+<td><span class="tag">react</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">bindings -&gt; click handler</td><td>Copy, image lightbox and internal links.</td><td>Order matters: copy, image, link.</td></tr>
+<tr id="m-useReaderScroll-useReaderScroll" data-name="useReaderScroll" data-file="apps/web/src/features/reader/useReaderScroll.ts" data-line="25" data-runtime="react" data-port="keep" data-libs="">
+<th scope="row"><code>useReaderScroll</code><span class="loc">useReaderScroll.ts:25</span></th>
+<td><span class="tag">react</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">bindings -&gt; scroll handler</td><td>Remembers the scroll position and tracks the active heading.</td><td>Active heading: the last one within 96 px of the top.</td></tr>
+</tbody></table></div>
+</section>
+<section id="marks-api" data-kind="methods">
+<h3>Annotations and bookmarks (API and storage)</h3>
+<p>JSON sidecar files in the vault. The document itself is never changed.</p>
+<p class="files">Files: <code>apps/api/docs_workbench_api/annotations.py</code> (271 lines), <code>apps/api/docs_workbench_api/bookmarks.py</code> (205 lines)</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Annotations and bookmarks (API and storage)"><table>
+<thead><tr><th scope="col">Method</th><th scope="col">Runs in</th><th scope="col">Port</th><th scope="col">Takes and returns</th><th scope="col">What it does</th><th scope="col">Keep in mind</th></tr></thead>
+<tbody>
+<tr id="m-annotations-create_annotation" data-name="create_annotation" data-file="apps/api/docs_workbench_api/annotations.py" data-line="204" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>create_annotation</code><span class="loc">annotations.py:204</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">vault, request -&gt; list</td><td>Validates and appends an annotation.</td><td>A given but outdated document_version is a 409.</td></tr>
+<tr id="m-annotations-patch_annotation" data-name="patch_annotation" data-file="apps/api/docs_workbench_api/annotations.py" data-line="233" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>patch_annotation</code><span class="loc">annotations.py:233</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">vault, path, id, request -&gt; list</td><td>Edits or resolves.</td><td></td></tr>
+<tr id="m-annotations-delete_annotation" data-name="delete_annotation" data-file="apps/api/docs_workbench_api/annotations.py" data-line="261" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>delete_annotation</code><span class="loc">annotations.py:261</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">vault, path, id, version -&gt; list</td><td>Deletes.</td><td></td></tr>
+<tr id="m-annotations-read_annotations" data-name="read_annotations" data-file="apps/api/docs_workbench_api/annotations.py" data-line="200" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>read_annotations</code><span class="loc">annotations.py:200</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">vault, path -&gt; list</td><td>Marks of one file.</td><td></td></tr>
+<tr id="m-annotations-read_vault_annotations" data-name="read_vault_annotations" data-file="apps/api/docs_workbench_api/annotations.py" data-line="173" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>read_vault_annotations</code><span class="loc">annotations.py:173</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">vault, paths -&gt; list</td><td>Marks of all files. Feeds Ask.</td><td></td></tr>
+<tr id="m-annotations-read_annotation_data" data-name="read_annotation_data" data-file="apps/api/docs_workbench_api/annotations.py" data-line="62" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>read_annotation_data</code><span class="loc">annotations.py:62</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">vault, path -&gt; dict</td><td>Reads and validates the sidecar.</td><td></td></tr>
+<tr id="m-annotations-write_annotation_data" data-name="write_annotation_data" data-file="apps/api/docs_workbench_api/annotations.py" data-line="103" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>write_annotation_data</code><span class="loc">annotations.py:103</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">vault, path, data -&gt; list</td><td>Writes the sidecar.</td><td>Writes in place, not through a temporary file.</td></tr>
+<tr id="m-annotations-validate_offsets" data-name="validate_offsets" data-file="apps/api/docs_workbench_api/annotations.py" data-line="116" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>validate_offsets</code><span class="loc">annotations.py:116</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">request -&gt; void</td><td>End after start; text and comment required.</td><td></td></tr>
+<tr id="m-annotations-revalidate_annotations" data-name="revalidate_annotations" data-file="apps/api/docs_workbench_api/annotations.py" data-line="139" data-runtime="python" data-port="fix" data-libs="">
+<th scope="row"><code>revalidate_annotations</code><span class="loc">annotations.py:139</span></th>
+<td><span class="tag">python</span></td><td><span class="tag fix">fix</span></td>
+<td class="io">vault, path, content -&gt; void</td><td>Runs after every save. Moves anchors or marks them stale.</td><td>See <a href="#defect-anchor-space">anchor-space</a>. Never deletes; never fails the save.</td></tr>
+<tr id="m-annotations-_relocate_anchor" data-name="_relocate_anchor" data-file="apps/api/docs_workbench_api/annotations.py" data-line="125" data-runtime="python" data-port="fix" data-libs="">
+<th scope="row"><code>_relocate_anchor</code><span class="loc">annotations.py:125</span></th>
+<td><span class="tag">python</span></td><td><span class="tag fix">fix</span></td>
+<td class="io">content, annotation -&gt; offsets or None</td><td>Finds text again by context, then by unique text.</td><td>Same defect.</td></tr>
+<tr id="m-annotations-annotations_path_for" data-name="annotations_path_for" data-file="apps/api/docs_workbench_api/annotations.py" data-line="38" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>annotations_path_for</code><span class="loc">annotations.py:38</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">vault, path -&gt; Path</td><td>Sidecar location, with a path-escape check.</td><td>Security boundary.</td></tr>
+<tr id="m-annotations-annotation_document_path" data-name="annotation_document_path" data-file="apps/api/docs_workbench_api/annotations.py" data-line="25" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>annotation_document_path</code><span class="loc">annotations.py:25</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">vault, path -&gt; Path</td><td>Only .md and .txt can be annotated.</td><td></td></tr>
+<tr id="m-bookmarks-create_bookmark" data-name="create_bookmark" data-file="apps/api/docs_workbench_api/bookmarks.py" data-line="138" data-runtime="python" data-port="merge" data-libs="">
+<th scope="row"><code>create_bookmark</code><span class="loc">bookmarks.py:138</span></th>
+<td><span class="tag">python</span></td><td><span class="tag merge">merge</span></td>
+<td class="io">vault, request -&gt; list</td><td>Same as annotations, with a message and a colour.</td><td>bookmarks.py repeats the structure of annotations.py; a shared sidecar store fits.</td></tr>
+<tr id="m-bookmarks-patch_bookmark" data-name="patch_bookmark" data-file="apps/api/docs_workbench_api/bookmarks.py" data-line="167" data-runtime="python" data-port="merge" data-libs="">
+<th scope="row"><code>patch_bookmark</code><span class="loc">bookmarks.py:167</span></th>
+<td><span class="tag">python</span></td><td><span class="tag merge">merge</span></td>
+<td class="io">vault, path, id, request -&gt; list</td><td>Edits.</td><td></td></tr>
+<tr id="m-bookmarks-delete_bookmark" data-name="delete_bookmark" data-file="apps/api/docs_workbench_api/bookmarks.py" data-line="195" data-runtime="python" data-port="merge" data-libs="">
+<th scope="row"><code>delete_bookmark</code><span class="loc">bookmarks.py:195</span></th>
+<td><span class="tag">python</span></td><td><span class="tag merge">merge</span></td>
+<td class="io">vault, path, id, version -&gt; list</td><td>Deletes.</td><td></td></tr>
+<tr id="m-bookmarks-read_bookmarks" data-name="read_bookmarks" data-file="apps/api/docs_workbench_api/bookmarks.py" data-line="134" data-runtime="python" data-port="merge" data-libs="">
+<th scope="row"><code>read_bookmarks</code><span class="loc">bookmarks.py:134</span></th>
+<td><span class="tag">python</span></td><td><span class="tag merge">merge</span></td>
+<td class="io">vault, path -&gt; list</td><td>Reads.</td><td>No revalidation after a save: <a href="#defect-bookmark-revalidate">bookmark-revalidate</a>.</td></tr>
+<tr id="m-bookmarks-normalize_color" data-name="normalize_color" data-file="apps/api/docs_workbench_api/bookmarks.py" data-line="51" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>normalize_color</code><span class="loc">bookmarks.py:51</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">text -&gt; colour</td><td>Checks the colour name.</td><td></td></tr>
+</tbody></table></div>
+</section>
+<section id="parse-api" data-kind="methods">
+<h3>Markdown and metadata parsing (API)</h3>
+<p>Plain Python with regular expressions. The API does not use a Markdown library.</p>
+<p class="files">Files: <code>apps/api/docs_workbench_api/file_parsers/markdown.py</code> (175 lines), <code>apps/api/docs_workbench_api/file_parsers/text.py</code> (20 lines), <code>apps/api/docs_workbench_api/file_parsers/view_only.py</code> (19 lines), <code>apps/api/docs_workbench_api/file_parsers/__init__.py</code> (51 lines), <code>apps/api/docs_workbench_api/vault.py</code> (1422 lines), <code>apps/api/docs_workbench_api/metadata.py</code> (171 lines)</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Markdown and metadata parsing (API)"><table>
+<thead><tr><th scope="col">Method</th><th scope="col">Runs in</th><th scope="col">Port</th><th scope="col">Takes and returns</th><th scope="col">What it does</th><th scope="col">Keep in mind</th></tr></thead>
+<tbody>
+<tr id="m-markdown-MarkdownParser" data-name="MarkdownParser" data-file="apps/api/docs_workbench_api/file_parsers/markdown.py" data-line="157" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>MarkdownParser</code><span class="loc">markdown.py:157</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">path -&gt; FileParseResult</td><td>Reads a .md file: frontmatter, body, renderer type and headings.</td><td>Reads as utf-8-sig, so a BOM is removed.</td></tr>
+<tr id="m-markdown-split_frontmatter" data-name="split_frontmatter" data-file="apps/api/docs_workbench_api/file_parsers/markdown.py" data-line="26" data-runtime="python" data-port="merge" data-libs="">
+<th scope="row"><code>split_frontmatter</code><span class="loc">markdown.py:26</span></th>
+<td><span class="tag">python</span></td><td><span class="tag merge">merge</span></td>
+<td class="io">content -&gt; frontmatter, body, first body line</td><td>Splits a leading --- block.</td><td>The browser has its own version: stripFrontmatter.</td></tr>
+<tr id="m-markdown-parse_headings" data-name="parse_headings" data-file="apps/api/docs_workbench_api/file_parsers/markdown.py" data-line="131" data-runtime="python" data-port="fix" data-libs="">
+<th scope="row"><code>parse_headings</code><span class="loc">markdown.py:131</span></th>
+<td><span class="tag">python</span></td><td><span class="tag fix">fix</span></td>
+<td class="io">content, start line -&gt; headings</td><td>Finds # headings outside fences.</td><td>See <a href="#defect-heading-order">heading-order</a>.</td></tr>
+<tr id="m-markdown-slugify" data-name="slugify" data-file="apps/api/docs_workbench_api/file_parsers/markdown.py" data-line="19" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>slugify</code><span class="loc">markdown.py:19</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">title -&gt; slug</td><td>Removes leading numbering, lowercases, joins with dashes.</td><td>Must match slugifyTitle.</td></tr>
+<tr id="m-markdown-iter_unfenced_lines" data-name="iter_unfenced_lines" data-file="apps/api/docs_workbench_api/file_parsers/markdown.py" data-line="42" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>iter_unfenced_lines</code><span class="loc">markdown.py:42</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">content -&gt; (line, text) list</td><td>Lines outside code fences.</td><td></td></tr>
+<tr id="m-markdown-detect_renderer" data-name="detect_renderer" data-file="apps/api/docs_workbench_api/file_parsers/markdown.py" data-line="149" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>detect_renderer</code><span class="loc">markdown.py:149</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">path, content -&gt; renderer, flag</td><td>text, markdown or obsidian.</td><td></td></tr>
+<tr id="m-markdown-has_obsidian_syntax" data-name="has_obsidian_syntax" data-file="apps/api/docs_workbench_api/file_parsers/markdown.py" data-line="122" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>has_obsidian_syntax</code><span class="loc">markdown.py:122</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">content -&gt; boolean</td><td>Looks for wiki links, callouts and tags.</td><td>One #tag is enough to switch the file to obsidian.</td></tr>
+<tr id="m-markdown-extract_wikilink_targets" data-name="extract_wikilink_targets" data-file="apps/api/docs_workbench_api/file_parsers/markdown.py" data-line="101" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>extract_wikilink_targets</code><span class="loc">markdown.py:101</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">content -&gt; targets</td><td>Wiki links without embeds, for backlinks.</td><td></td></tr>
+<tr id="m-markdown-strip_inline_code" data-name="strip_inline_code" data-file="apps/api/docs_workbench_api/file_parsers/markdown.py" data-line="63" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>strip_inline_code</code><span class="loc">markdown.py:63</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">text -&gt; text</td><td>Helper for detection.</td><td></td></tr>
+<tr id="m-markdown-strip_markdown_link_destinations" data-name="strip_markdown_link_destinations" data-file="apps/api/docs_workbench_api/file_parsers/markdown.py" data-line="67" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>strip_markdown_link_destinations</code><span class="loc">markdown.py:67</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">text -&gt; text</td><td>Keeps # in URLs from counting as a tag.</td><td></td></tr>
+<tr id="m-text-TextParser" data-name="TextParser" data-file="apps/api/docs_workbench_api/file_parsers/text.py" data-line="8" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>TextParser</code><span class="loc">text.py:8</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">path -&gt; FileParseResult</td><td>Plain text.</td><td></td></tr>
+<tr id="m-view_only-ViewOnlyParser" data-name="ViewOnlyParser" data-file="apps/api/docs_workbench_api/file_parsers/view_only.py" data-line="8" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>ViewOnlyParser</code><span class="loc">view_only.py:8</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">path -&gt; FileParseResult</td><td>Returns the viewer name with empty content.</td><td>PDF, DOCX, XLSX, CSV and HTML are drawn by the browser.</td></tr>
+<tr id="m-__init__-parser_for" data-name="parser_for" data-file="apps/api/docs_workbench_api/file_parsers/__init__.py" data-line="29" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>parser_for</code><span class="loc">__init__.py:29</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">path -&gt; parser</td><td>Lookup by extension. This registry is the porting seam.</td><td></td></tr>
+<tr id="m-vault-parse_document_cached" data-name="parse_document_cached" data-file="apps/api/docs_workbench_api/vault.py" data-line="484" data-runtime="python" data-port="keep" data-libs="functools.lru_cache">
+<th scope="row"><code>parse_document_cached</code><span class="loc">vault.py:484</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">path, mtime, size -&gt; result</td><td>Cached parse. <span class="libs">Uses functools.lru_cache.</span></td><td></td></tr>
+<tr id="m-metadata-build_frontmatter_metadata" data-name="build_frontmatter_metadata" data-file="apps/api/docs_workbench_api/metadata.py" data-line="121" data-runtime="python" data-port="keep" data-libs="PyYAML">
+<th scope="row"><code>build_frontmatter_metadata</code><span class="loc">metadata.py:121</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">frontmatter -&gt; fields</td><td>All keys, with a guessed type. Falls back to regular expressions for broken YAML. <span class="libs">Uses PyYAML.</span></td><td>Uses yaml.safe_load; keep it safe.</td></tr>
+<tr id="m-metadata-build_path_metadata" data-name="build_path_metadata" data-file="apps/api/docs_workbench_api/metadata.py" data-line="148" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>build_path_metadata</code><span class="loc">metadata.py:148</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">path -&gt; fields</td><td>Date and slug from names like 2026-01-31-topic.</td><td></td></tr>
+<tr id="m-metadata-infer_scalar_type" data-name="infer_scalar_type" data-file="apps/api/docs_workbench_api/metadata.py" data-line="49" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>infer_scalar_type</code><span class="loc">metadata.py:49</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">value -&gt; type</td><td>text, number, bool, date or url.</td><td></td></tr>
+<tr id="m-metadata-infer_string_type" data-name="infer_string_type" data-file="apps/api/docs_workbench_api/metadata.py" data-line="28" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>infer_string_type</code><span class="loc">metadata.py:28</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">text -&gt; type</td><td>Same, for plain text.</td><td></td></tr>
+<tr id="m-vault-frontmatter_scalars" data-name="frontmatter_scalars" data-file="apps/api/docs_workbench_api/vault.py" data-line="330" data-runtime="python" data-port="merge" data-libs="">
+<th scope="row"><code>frontmatter_scalars</code><span class="loc">vault.py:330</span></th>
+<td><span class="tag">python</span></td><td><span class="tag merge">merge</span></td>
+<td class="io">frontmatter -&gt; dict</td><td>Regular-expression reader for single values.</td><td>Second frontmatter parser beside PyYAML.</td></tr>
+<tr id="m-vault-frontmatter_list_field" data-name="frontmatter_list_field" data-file="apps/api/docs_workbench_api/vault.py" data-line="360" data-runtime="python" data-port="merge" data-libs="">
+<th scope="row"><code>frontmatter_list_field</code><span class="loc">vault.py:360</span></th>
+<td><span class="tag">python</span></td><td><span class="tag merge">merge</span></td>
+<td class="io">frontmatter, key -&gt; list</td><td>Regular-expression reader for lists.</td><td>Same.</td></tr>
+<tr id="m-vault-document_pagination" data-name="document_pagination" data-file="apps/api/docs_workbench_api/vault.py" data-line="411" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>document_pagination</code><span class="loc">vault.py:411</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">frontmatter -&gt; pagination</td><td>Previous and next from frontmatter.</td><td></td></tr>
+<tr id="m-vault-backlink_index_cached" data-name="backlink_index_cached" data-file="apps/api/docs_workbench_api/vault.py" data-line="1280" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>backlink_index_cached</code><span class="loc">vault.py:1280</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">root, fingerprint -&gt; dict</td><td>Reverse index of wiki links.</td><td>Cached per vault fingerprint.</td></tr>
+<tr id="m-vault-_resolve_wikilink_with_candidates" data-name="_resolve_wikilink_with_candidates" data-file="apps/api/docs_workbench_api/vault.py" data-line="1237" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>_resolve_wikilink_with_candidates</code><span class="loc">vault.py:1237</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">candidates, target, from -&gt; path</td><td>Same folder first, then the shortest path.</td><td>Compare with resolveDocumentPath in the browser.</td></tr>
+<tr id="m-vault-extract_tables" data-name="extract_tables" data-file="apps/api/docs_workbench_api/vault.py" data-line="452" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>extract_tables</code><span class="loc">vault.py:452</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">content -&gt; tables</td><td>Finds pipe tables for Compare.</td><td>Does not skip code fences.</td></tr>
+</tbody></table></div>
+</section>
+<section id="files" data-kind="methods">
+<h3>PDF, Word, spreadsheet and HTML viewers</h3>
+<p>View only. Each viewer fetches the raw file from the API.</p>
+<p class="files">Files: <code>apps/web/src/components/view-only/PdfViewer.tsx</code> (243 lines), <code>apps/web/src/components/view-only/DocxViewer.tsx</code> (56 lines), <code>apps/web/src/components/view-only/SpreadsheetViewer.tsx</code> (159 lines), <code>apps/web/src/components/view-only/HtmlViewer.tsx</code> (95 lines), <code>apps/web/src/components/view-only/htmlPreview.ts</code> (255 lines)</p>
+<div class="scroll" tabindex="0" role="region" aria-label="PDF, Word, spreadsheet and HTML viewers"><table>
+<thead><tr><th scope="col">Method</th><th scope="col">Runs in</th><th scope="col">Port</th><th scope="col">Takes and returns</th><th scope="col">What it does</th><th scope="col">Keep in mind</th></tr></thead>
+<tbody>
+<tr id="m-PdfViewer-PdfViewer" data-name="PdfViewer" data-file="apps/web/src/components/view-only/PdfViewer.tsx" data-line="103" data-runtime="react" data-port="adapt" data-libs="pdfjs-dist">
+<th scope="row"><code>PdfViewer</code><span class="loc">PdfViewer.tsx:103</span></th>
+<td><span class="tag">react</span></td><td><span class="tag adapt">adapt</span></td>
+<td class="io">document, fileUrl -&gt; JSX</td><td>Pages, thumbnails and zoom. <span class="libs">Uses pdfjs-dist.</span></td><td>Lazy loaded, with its own worker file.</td></tr>
+<tr id="m-PdfViewer-PdfCanvas" data-name="PdfCanvas" data-file="apps/web/src/components/view-only/PdfViewer.tsx" data-line="22" data-runtime="react" data-port="adapt" data-libs="pdfjs-dist">
+<th scope="row"><code>PdfCanvas</code><span class="loc">PdfViewer.tsx:22</span></th>
+<td><span class="tag">react</span></td><td><span class="tag adapt">adapt</span></td>
+<td class="io">document, page, scale -&gt; canvas</td><td>Draws one page. <span class="libs">Uses pdfjs-dist.</span></td><td>Canvas only, no text layer: PDF text cannot be selected or annotated.</td></tr>
+<tr id="m-DocxViewer-DocxViewer" data-name="DocxViewer" data-file="apps/web/src/components/view-only/DocxViewer.tsx" data-line="8" data-runtime="react" data-port="adapt" data-libs="docx-preview">
+<th scope="row"><code>DocxViewer</code><span class="loc">DocxViewer.tsx:8</span></th>
+<td><span class="tag">react</span></td><td><span class="tag adapt">adapt</span></td>
+<td class="io">document, fileUrl -&gt; JSX</td><td>renderAsync into a div. <span class="libs">Uses docx-preview.</span></td><td>Output goes straight into the page without DOMPurify. Review this before opening untrusted files.</td></tr>
+<tr id="m-SpreadsheetViewer-SpreadsheetViewer" data-name="SpreadsheetViewer" data-file="apps/web/src/components/view-only/SpreadsheetViewer.tsx" data-line="29" data-runtime="react" data-port="adapt" data-libs="xlsx">
+<th scope="row"><code>SpreadsheetViewer</code><span class="loc">SpreadsheetViewer.tsx:29</span></th>
+<td><span class="tag">react</span></td><td><span class="tag adapt">adapt</span></td>
+<td class="io">document, fileUrl -&gt; JSX</td><td>Reads XLSX and CSV and shows a table. <span class="libs">Uses xlsx.</span></td><td>Shows at most 200 rows and 50 columns.</td></tr>
+<tr id="m-HtmlViewer-HtmlViewer" data-name="HtmlViewer" data-file="apps/web/src/components/view-only/HtmlViewer.tsx" data-line="9" data-runtime="react" data-port="adapt" data-libs="iframe">
+<th scope="row"><code>HtmlViewer</code><span class="loc">HtmlViewer.tsx:9</span></th>
+<td><span class="tag">react</span></td><td><span class="tag adapt">adapt</span></td>
+<td class="io">document, fileUrl -&gt; JSX</td><td>Shows the cleaned page in a sandboxed iframe. <span class="libs">Uses iframe.</span></td><td>sandbox is allow-same-origin without allow-scripts. Never add scripts to it.</td></tr>
+<tr id="m-htmlPreview-buildHtmlPreviewSource" data-name="buildHtmlPreviewSource" data-file="apps/web/src/components/view-only/htmlPreview.ts" data-line="187" data-runtime="dom" data-port="keep" data-libs="DOMParser">
+<th scope="row"><code>buildHtmlPreviewSource</code><span class="loc">htmlPreview.ts:187</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">html, path, vault, context -&gt; html</td><td>Removes active content, adds a CSP, inlines stylesheets and rewrites links and images. <span class="libs">Uses DOMParser.</span></td><td>Security boundary.</td></tr>
+<tr id="m-htmlPreview-htmlPreviewCsp" data-name="htmlPreviewCsp" data-file="apps/web/src/components/view-only/htmlPreview.ts" data-line="70" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>htmlPreviewCsp</code><span class="loc">htmlPreview.ts:70</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">origin -&gt; csp</td><td>default-src none; images from the vault; inline styles.</td><td>Security boundary.</td></tr>
+<tr id="m-htmlPreview-inlineHtmlStylesheets" data-name="inlineHtmlStylesheets" data-file="apps/web/src/components/view-only/htmlPreview.ts" data-line="145" data-runtime="dom" data-port="keep" data-libs="fetch">
+<th scope="row"><code>inlineHtmlStylesheets</code><span class="loc">htmlPreview.ts:145</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">doc, path, vault -&gt; Promise</td><td>Replaces stylesheet links with style tags. <span class="libs">Uses fetch.</span></td><td></td></tr>
+<tr id="m-htmlPreview-loadSnapshotStylesheetMap" data-name="loadSnapshotStylesheetMap" data-file="apps/web/src/components/view-only/htmlPreview.ts" data-line="136" data-runtime="dom" data-port="keep" data-libs="fetch">
+<th scope="row"><code>loadSnapshotStylesheetMap</code><span class="loc">htmlPreview.ts:136</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">path, vault -&gt; map</td><td>Maps original URLs to saved files. <span class="libs">Uses fetch.</span></td><td></td></tr>
+<tr id="m-htmlPreview-rewriteCssUrls" data-name="rewriteCssUrls" data-file="apps/web/src/components/view-only/htmlPreview.ts" data-line="94" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>rewriteCssUrls</code><span class="loc">htmlPreview.ts:94</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">css, path, vault -&gt; css</td><td>Removes @import and @font-face; rewrites image URLs.</td><td></td></tr>
+<tr id="m-htmlPreview-rewriteAssetAttribute" data-name="rewriteAssetAttribute" data-file="apps/web/src/components/view-only/htmlPreview.ts" data-line="115" data-runtime="dom" data-port="keep" data-libs="">
+<th scope="row"><code>rewriteAssetAttribute</code><span class="loc">htmlPreview.ts:115</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">element, attribute, ... -&gt; void</td><td>Vault URL, or blocked.</td><td></td></tr>
+<tr id="m-htmlPreview-resolveVaultRelativeUrl" data-name="resolveVaultRelativeUrl" data-file="apps/web/src/components/view-only/htmlPreview.ts" data-line="43" data-runtime="pure" data-port="merge" data-libs="">
+<th scope="row"><code>resolveVaultRelativeUrl</code><span class="loc">htmlPreview.ts:43</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag merge">merge</span></td>
+<td class="io">base, value -&gt; path or null</td><td>Path resolution that stays in the vault.</td><td>Similar to normalizeVaultPath.</td></tr>
+<tr id="m-htmlPreview-htmlDocumentLinkTarget" data-name="htmlDocumentLinkTarget" data-file="apps/web/src/components/view-only/htmlPreview.ts" data-line="180" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>htmlDocumentLinkTarget</code><span class="loc">htmlPreview.ts:180</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">href, path, context -&gt; path or null</td><td>Internal link target.</td><td></td></tr>
+<tr id="m-htmlPreview-assetOrigin" data-name="assetOrigin" data-file="apps/web/src/components/view-only/htmlPreview.ts" data-line="86" data-runtime="dom" data-port="keep" data-libs="">
+<th scope="row"><code>assetOrigin</code><span class="loc">htmlPreview.ts:86</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">vault -&gt; origin</td><td>Origin for the CSP.</td><td></td></tr>
+<tr id="m-htmlPreview-extensionForPath" data-name="extensionForPath" data-file="apps/web/src/components/view-only/htmlPreview.ts" data-line="37" data-runtime="pure" data-port="merge" data-libs="">
+<th scope="row"><code>extensionForPath</code><span class="loc">htmlPreview.ts:37</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag merge">merge</span></td>
+<td class="io">path -&gt; ext</td><td>Extension.</td><td></td></tr>
+<tr id="m-htmlPreview-isSafeInlineImageUrl" data-name="isSafeInlineImageUrl" data-file="apps/web/src/components/view-only/htmlPreview.ts" data-line="33" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>isSafeInlineImageUrl</code><span class="loc">htmlPreview.ts:33</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">url -&gt; boolean</td><td>data:image only.</td><td></td></tr>
+<tr id="m-htmlPreview-isProtocolOrRemoteUrl" data-name="isProtocolOrRemoteUrl" data-file="apps/web/src/components/view-only/htmlPreview.ts" data-line="29" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>isProtocolOrRemoteUrl</code><span class="loc">htmlPreview.ts:29</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">url -&gt; boolean</td><td>Has a scheme or starts with //.</td><td></td></tr>
+<tr id="m-htmlPreview-decodePathSegment" data-name="decodePathSegment" data-file="apps/web/src/components/view-only/htmlPreview.ts" data-line="21" data-runtime="pure" data-port="merge" data-libs="">
+<th scope="row"><code>decodePathSegment</code><span class="loc">htmlPreview.ts:21</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag merge">merge</span></td>
+<td class="io">text -&gt; text</td><td>Safe decode.</td><td></td></tr>
+<tr id="m-htmlPreview-stripUrlDecorations" data-name="stripUrlDecorations" data-file="apps/web/src/components/view-only/htmlPreview.ts" data-line="16" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>stripUrlDecorations</code><span class="loc">htmlPreview.ts:16</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">url -&gt; path</td><td>Removes query and hash.</td><td></td></tr>
+<tr id="m-htmlPreview-firstUrlDelimiterIndex" data-name="firstUrlDelimiterIndex" data-file="apps/web/src/components/view-only/htmlPreview.ts" data-line="11" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>firstUrlDelimiterIndex</code><span class="loc">htmlPreview.ts:11</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">url -&gt; index</td><td>Helper.</td><td></td></tr>
+</tbody></table></div>
+</section>
+<section id="extract" data-kind="methods">
+<h3>Text extraction and OCR (API)</h3>
+<p>Makes PDF, Office and scanned files searchable. Separate from the viewers.</p>
+<p class="files">Files: <code>apps/api/docs_workbench_api/extraction/parsers.py</code> (89 lines), <code>apps/api/docs_workbench_api/extraction/docling_parser.py</code> (111 lines), <code>apps/api/docs_workbench_api/extraction/cache.py</code> (129 lines), <code>apps/api/docs_workbench_api/extraction/jobs.py</code> (202 lines)</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Text extraction and OCR (API)"><table>
+<thead><tr><th scope="col">Method</th><th scope="col">Runs in</th><th scope="col">Port</th><th scope="col">Takes and returns</th><th scope="col">What it does</th><th scope="col">Keep in mind</th></tr></thead>
+<tbody>
+<tr id="m-parsers-parser_for_suffix" data-name="parser_for_suffix" data-file="apps/api/docs_workbench_api/extraction/parsers.py" data-line="67" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>parser_for_suffix</code><span class="loc">parsers.py:67</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">suffix -&gt; Parser or None</td><td>Registry lookup. The porting seam for new extractors.</td><td></td></tr>
+<tr id="m-parsers-PassthroughParser" data-name="PassthroughParser" data-file="apps/api/docs_workbench_api/extraction/parsers.py" data-line="37" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>PassthroughParser</code><span class="loc">parsers.py:37</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">path -&gt; ExtractionResult</td><td>Text formats as they are.</td><td></td></tr>
+<tr id="m-docling_parser-DoclingParser" data-name="DoclingParser" data-file="apps/api/docs_workbench_api/extraction/docling_parser.py" data-line="75" data-runtime="python" data-port="adapt" data-libs="docling, RapidOCR">
+<th scope="row"><code>DoclingParser</code><span class="loc">docling_parser.py:75</span></th>
+<td><span class="tag">python</span></td><td><span class="tag adapt">adapt</span></td>
+<td class="io">path -&gt; ExtractionResult</td><td>Markdown plus text blocks with page numbers; OCR for scans. <span class="libs">Uses docling, RapidOCR.</span></td><td>Optional and heavy (PyTorch). Import only inside the worker process.</td></tr>
+<tr id="m-docling_parser-_blocks_from" data-name="_blocks_from" data-file="apps/api/docs_workbench_api/extraction/docling_parser.py" data-line="54" data-runtime="python" data-port="adapt" data-libs="docling">
+<th scope="row"><code>_blocks_from</code><span class="loc">docling_parser.py:54</span></th>
+<td><span class="tag">python</span></td><td><span class="tag adapt">adapt</span></td>
+<td class="io">document -&gt; blocks</td><td>Page-anchored text. <span class="libs">Uses docling.</span></td><td>Tables and figures carry no text here.</td></tr>
+<tr id="m-docling_parser-_ocr_confidence" data-name="_ocr_confidence" data-file="apps/api/docs_workbench_api/extraction/docling_parser.py" data-line="101" data-runtime="python" data-port="keep" data-libs="docling">
+<th scope="row"><code>_ocr_confidence</code><span class="loc">docling_parser.py:101</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">result -&gt; number or None</td><td>OCR quality; None when no OCR ran. <span class="libs">Uses docling.</span></td><td></td></tr>
+<tr id="m-cache-cache_key" data-name="cache_key" data-file="apps/api/docs_workbench_api/extraction/cache.py" data-line="41" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>cache_key</code><span class="loc">cache.py:41</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">path, mtime, size, parser -&gt; key</td><td>Cache key.</td><td>The parser version is part of the key.</td></tr>
+<tr id="m-cache-cache_get" data-name="cache_get" data-file="apps/api/docs_workbench_api/extraction/cache.py" data-line="51" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>cache_get</code><span class="loc">cache.py:51</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">root, path, parser -&gt; entry</td><td>Reads the cache.</td><td></td></tr>
+<tr id="m-cache-cache_put" data-name="cache_put" data-file="apps/api/docs_workbench_api/extraction/cache.py" data-line="101" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>cache_put</code><span class="loc">cache.py:101</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">root, path, parser, result -&gt; entry</td><td>Writes the cache.</td><td></td></tr>
+<tr id="m-cache-fresh_cache_metas" data-name="fresh_cache_metas" data-file="apps/api/docs_workbench_api/extraction/cache.py" data-line="80" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>fresh_cache_metas</code><span class="loc">cache.py:80</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">root, stats -&gt; dict</td><td>Entries that still match the file, for the search index.</td><td></td></tr>
+<tr id="m-jobs-JobManager" data-name="JobManager" data-file="apps/api/docs_workbench_api/extraction/jobs.py" data-line="148" data-runtime="python" data-port="adapt" data-libs="concurrent.futures, sqlite3">
+<th scope="row"><code>JobManager</code><span class="loc">jobs.py:148</span></th>
+<td><span class="tag">python</span></td><td><span class="tag adapt">adapt</span></td>
+<td class="io">jobs -&gt; ids</td><td>Background jobs in worker processes. <span class="libs">Uses concurrent.futures, sqlite3.</span></td><td></td></tr>
+</tbody></table></div>
+</section>
+<section id="search" data-kind="methods">
+<h3>Search, retrieval and result highlights</h3>
+
+<p class="files">Files: <code>apps/api/docs_workbench_api/search_index.py</code> (546 lines), <code>apps/api/docs_workbench_api/vault.py</code> (1422 lines), <code>apps/api/docs_workbench_api/rg_search.py</code> (162 lines), <code>apps/api/docs_workbench_api/retrieve.py</code> (134 lines), <code>apps/web/src/features/search/searchHelpers.ts</code> (104 lines), <code>apps/web/src/components/SearchWorkspace.tsx</code> (411 lines), <code>apps/web/src/components/SearchPreviewPane.tsx</code> (122 lines)</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Search, retrieval and result highlights"><table>
+<thead><tr><th scope="col">Method</th><th scope="col">Runs in</th><th scope="col">Port</th><th scope="col">Takes and returns</th><th scope="col">What it does</th><th scope="col">Keep in mind</th></tr></thead>
+<tbody>
+<tr id="m-search_index-SearchIndex" data-name="SearchIndex" data-file="apps/api/docs_workbench_api/search_index.py" data-line="295" data-runtime="python" data-port="adapt" data-libs="SQLite FTS5">
+<th scope="row"><code>SearchIndex</code><span class="loc">search_index.py:295</span></th>
+<td><span class="tag">python</span></td><td><span class="tag adapt">adapt</span></td>
+<td class="io">query, filters -&gt; page</td><td>Ranked search, using bm25 plus a bonus for title and heading. <span class="libs">Uses SQLite FTS5.</span></td><td>The query runs as one exact phrase.</td></tr>
+<tr id="m-search_index-_index_file" data-name="_index_file" data-file="apps/api/docs_workbench_api/search_index.py" data-line="133" data-runtime="python" data-port="keep" data-libs="sqlite3">
+<th scope="row"><code>_index_file</code><span class="loc">search_index.py:133</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">file -&gt; rows</td><td>One row per line of the raw file, frontmatter included. <span class="libs">Uses sqlite3.</span></td><td>match.line is a raw file line.</td></tr>
+<tr id="m-search_index-_index_extracted_file" data-name="_index_extracted_file" data-file="apps/api/docs_workbench_api/search_index.py" data-line="199" data-runtime="python" data-port="keep" data-libs="sqlite3">
+<th scope="row"><code>_index_extracted_file</code><span class="loc">search_index.py:199</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">cache entry -&gt; rows</td><td>Rows from extracted blocks, with page and engine. <span class="libs">Uses sqlite3.</span></td><td></td></tr>
+<tr id="m-search_index-index_single_file" data-name="index_single_file" data-file="apps/api/docs_workbench_api/search_index.py" data-line="381" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>index_single_file</code><span class="loc">search_index.py:381</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">root, path -&gt; boolean</td><td>Updates the index after a save.</td><td></td></tr>
+<tr id="m-search_index-_fts5_phrase" data-name="_fts5_phrase" data-file="apps/api/docs_workbench_api/search_index.py" data-line="50" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>_fts5_phrase</code><span class="loc">search_index.py:50</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">text -&gt; query</td><td>Quotes the query.</td><td>Prevents FTS syntax errors and injection.</td></tr>
+<tr id="m-vault-snippet_for_match" data-name="snippet_for_match" data-file="apps/api/docs_workbench_api/vault.py" data-line="248" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>snippet_for_match</code><span class="loc">vault.py:248</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">text, needle -&gt; snippet, highlights</td><td>Short text with highlight offsets inside the snippet.</td><td>A third offset space; see Anchors.</td></tr>
+<tr id="m-rg_search-rg_search" data-name="rg_search" data-file="apps/api/docs_workbench_api/rg_search.py" data-line="72" data-runtime="python" data-port="keep" data-libs="ripgrep">
+<th scope="row"><code>rg_search</code><span class="loc">rg_search.py:72</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">root, query, mode -&gt; page</td><td>Exact and regular-expression search. <span class="libs">Uses ripgrep.</span></td><td>Arguments go in a list, never through a shell. 2 s limit, 500 results.</td></tr>
+<tr id="m-rg_search-_char_offset" data-name="_char_offset" data-file="apps/api/docs_workbench_api/rg_search.py" data-line="35" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>_char_offset</code><span class="loc">rg_search.py:35</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">bytes, offset -&gt; characters</td><td>Byte offset to character offset.</td><td></td></tr>
+<tr id="m-retrieve-retrieve" data-name="retrieve" data-file="apps/api/docs_workbench_api/retrieve.py" data-line="81" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>retrieve</code><span class="loc">retrieve.py:81</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">request -&gt; citations</td><td>Best passage per section, for Ask.</td><td></td></tr>
+<tr id="m-retrieve-_note_citations" data-name="_note_citations" data-file="apps/api/docs_workbench_api/retrieve.py" data-line="35" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>_note_citations</code><span class="loc">retrieve.py:35</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">request -&gt; citations</td><td>Adds matching annotations as sources.</td><td></td></tr>
+<tr id="m-searchHelpers-readerSearchHighlightFromMatch" data-name="readerSearchHighlightFromMatch" data-file="apps/web/src/features/search/searchHelpers.ts" data-line="39" data-runtime="pure" data-port="fix" data-libs="">
+<th scope="row"><code>readerSearchHighlightFromMatch</code><span class="loc">searchHelpers.ts:39</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag fix">fix</span></td>
+<td class="io">match, document, query -&gt; highlight</td><td>Search hit to Reader highlight.</td><td>See <a href="#defect-search-line">search-line</a>.</td></tr>
+<tr id="m-searchHelpers-headingFromSearchMatch" data-name="headingFromSearchMatch" data-file="apps/web/src/features/search/searchHelpers.ts" data-line="75" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>headingFromSearchMatch</code><span class="loc">searchHelpers.ts:75</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">document, match -&gt; heading</td><td>Heading to scroll to.</td><td></td></tr>
+<tr id="m-searchHelpers-searchMatchHighlightText" data-name="searchMatchHighlightText" data-file="apps/web/src/features/search/searchHelpers.ts" data-line="27" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>searchMatchHighlightText</code><span class="loc">searchHelpers.ts:27</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">match, query, index -&gt; text</td><td>The matched text.</td><td></td></tr>
+<tr id="m-searchHelpers-lineStartOffset" data-name="lineStartOffset" data-file="apps/web/src/features/search/searchHelpers.ts" data-line="12" data-runtime="pure" data-port="keep" data-libs="">
+<th scope="row"><code>lineStartOffset</code><span class="loc">searchHelpers.ts:12</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">content, line -&gt; offset</td><td>Start of a line.</td><td></td></tr>
+<tr id="m-SearchWorkspace-highlightedSnippet" data-name="highlightedSnippet" data-file="apps/web/src/components/SearchWorkspace.tsx" data-line="48" data-runtime="react" data-port="keep" data-libs="">
+<th scope="row"><code>highlightedSnippet</code><span class="loc">SearchWorkspace.tsx:48</span></th>
+<td><span class="tag">react</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">match -&gt; nodes</td><td>mark elements in the result list. No raw HTML.</td><td></td></tr>
+<tr id="m-SearchPreviewPane-SearchPreviewPane" data-name="SearchPreviewPane" data-file="apps/web/src/components/SearchPreviewPane.tsx" data-line="16" data-runtime="react" data-port="fix" data-libs="">
+<th scope="row"><code>SearchPreviewPane</code><span class="loc">SearchPreviewPane.tsx:16</span></th>
+<td><span class="tag">react</span></td><td><span class="tag fix">fix</span></td>
+<td class="io">match -&gt; JSX</td><td>Preview beside the results.</td><td>The html and its {__html} object are rebuilt on every render. No Mermaid, marks or vault images.</td></tr>
+</tbody></table></div>
+</section>
+<section id="editor" data-kind="methods">
+<h3>Source editor and split preview</h3>
+
+<p class="files">Files: <code>apps/web/src/features/editor/EditorPane.tsx</code> (250 lines), <code>apps/web/src/features/editor/EditorProvider.tsx</code> (430 lines), <code>apps/web/src/features/editor/EditableDocumentBody.tsx</code> (256 lines), <code>apps/web/src/features/editor/editorPreview.tsx</code> (122 lines), <code>apps/web/src/features/editor/useEditorSave.ts</code> (119 lines)</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Source editor and split preview"><table>
+<thead><tr><th scope="col">Method</th><th scope="col">Runs in</th><th scope="col">Port</th><th scope="col">Takes and returns</th><th scope="col">What it does</th><th scope="col">Keep in mind</th></tr></thead>
+<tbody>
+<tr id="m-EditorPane-EditorPane" data-name="EditorPane" data-file="apps/web/src/features/editor/EditorPane.tsx" data-line="130" data-runtime="react" data-port="adapt" data-libs="CodeMirror 6">
+<th scope="row"><code>EditorPane</code><span class="loc">EditorPane.tsx:130</span></th>
+<td><span class="tag">react</span></td><td><span class="tag adapt">adapt</span></td>
+<td class="io">path, content, callbacks -&gt; JSX</td><td>Markdown source editor. <span class="libs">Uses CodeMirror 6.</span></td><td>Create the view once. Theme and line numbers change through compartments, so edits survive.</td></tr>
+<tr id="m-EditorProvider-EditorProvider" data-name="EditorProvider" data-file="apps/web/src/features/editor/EditorProvider.tsx" data-line="106" data-runtime="react" data-port="split" data-libs="">
+<th scope="row"><code>EditorProvider</code><span class="loc">EditorProvider.tsx:106</span></th>
+<td><span class="tag">react</span></td><td><span class="tag split">split</span></td>
+<td class="io">children -&gt; context</td><td>Editor tabs, sessions, modes and saving.</td><td>A file switch destroys the view; its text is copied back to the session first.</td></tr>
+<tr id="m-EditableDocumentBody-EditableDocumentBody" data-name="EditableDocumentBody" data-file="apps/web/src/features/editor/EditableDocumentBody.tsx" data-line="27" data-runtime="react" data-port="split" data-libs="">
+<th scope="row"><code>EditableDocumentBody</code><span class="loc">EditableDocumentBody.tsx:27</span></th>
+<td><span class="tag">react</span></td><td><span class="tag split">split</span></td>
+<td class="io">document, preview -&gt; JSX</td><td>Editor, Split and Preview. Also scroll sync and the heading tracker.</td><td>No editor is built while reading.</td></tr>
+<tr id="m-editorPreview-EditorPreview" data-name="EditorPreview" data-file="apps/web/src/features/editor/editorPreview.tsx" data-line="49" data-runtime="react" data-port="keep" data-libs="">
+<th scope="row"><code>EditorPreview</code><span class="loc">editorPreview.tsx:49</span></th>
+<td><span class="tag">react</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">content, context, highlights -&gt; JSX</td><td>Live preview of the unsaved text.</td><td>Passes no headings, so preview headings get no ids.</td></tr>
+<tr id="m-editorPreview-stripFrontmatter" data-name="stripFrontmatter" data-file="apps/web/src/features/editor/editorPreview.tsx" data-line="12" data-runtime="pure" data-port="merge" data-libs="">
+<th scope="row"><code>stripFrontmatter</code><span class="loc">editorPreview.tsx:12</span></th>
+<td><span class="tag">pure</span></td><td><span class="tag merge">merge</span></td>
+<td class="io">content -&gt; body</td><td>Removes frontmatter and a BOM.</td><td>Browser version of split_frontmatter.</td></tr>
+<tr id="m-useEditorSave-useEditorSave" data-name="useEditorSave" data-file="apps/web/src/features/editor/useEditorSave.ts" data-line="17" data-runtime="react" data-port="keep" data-libs="">
+<th scope="row"><code>useEditorSave</code><span class="loc">useEditorSave.ts:17</span></th>
+<td><span class="tag">react</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">() -&gt; save, conflict actions</td><td>Save with conflict handling.</td><td>mtime_ns must stay a string: it is larger than a safe JavaScript integer.</td></tr>
+</tbody></table></div>
+</section>
+<section id="compare" data-kind="methods">
+<h3>Compare, Ask replies and export</h3>
+
+<p class="files">Files: <code>apps/api/docs_workbench_api/vault.py</code> (1422 lines), <code>apps/api/docs_workbench_api/versions.py</code> (90 lines), <code>apps/web/src/components/compare/CompareResultContent.tsx</code> (204 lines), <code>apps/web/src/components/ChatMessageList.tsx</code> (142 lines), <code>apps/api/docs_workbench_api/bundle.py</code> (160 lines), <code>apps/web/src/features/board/boardExport.ts</code> (182 lines), <code>apps/api/docs_workbench_api/board_pdf.py</code> (90 lines)</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Compare, Ask replies and export"><table>
+<thead><tr><th scope="col">Method</th><th scope="col">Runs in</th><th scope="col">Port</th><th scope="col">Takes and returns</th><th scope="col">What it does</th><th scope="col">Keep in mind</th></tr></thead>
+<tbody>
+<tr id="m-vault-render_unified_diff" data-name="render_unified_diff" data-file="apps/api/docs_workbench_api/vault.py" data-line="681" data-runtime="python" data-port="keep" data-libs="difflib">
+<th scope="row"><code>render_unified_diff</code><span class="loc">vault.py:681</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">panes -&gt; text</td><td>Unified diff against the first file. <span class="libs">Uses difflib.</span></td><td></td></tr>
+<tr id="m-vault-render_tables" data-name="render_tables" data-file="apps/api/docs_workbench_api/vault.py" data-line="469" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>render_tables</code><span class="loc">vault.py:469</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">panes -&gt; Markdown</td><td>Tables of each file.</td><td></td></tr>
+<tr id="m-vault-render_heading_matrix" data-name="render_heading_matrix" data-file="apps/api/docs_workbench_api/vault.py" data-line="432" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>render_heading_matrix</code><span class="loc">vault.py:432</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">panes -&gt; Markdown</td><td>Headings side by side.</td><td></td></tr>
+<tr id="m-versions-split_version" data-name="split_version" data-file="apps/api/docs_workbench_api/versions.py" data-line="23" data-runtime="python" data-port="keep" data-libs="">
+<th scope="row"><code>split_version</code><span class="loc">versions.py:23</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">file name -&gt; slug, version</td><td>Groups dated or numbered versions of a file.</td><td></td></tr>
+<tr id="m-CompareResultContent-CompareMarkdownPane" data-name="CompareMarkdownPane" data-file="apps/web/src/components/compare/CompareResultContent.tsx" data-line="10" data-runtime="react" data-port="keep" data-libs="">
+<th scope="row"><code>CompareMarkdownPane</code><span class="loc">CompareResultContent.tsx:10</span></th>
+<td><span class="tag">react</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">pane -&gt; JSX</td><td>Rendered pane.</td><td>No Mermaid, no marks.</td></tr>
+<tr id="m-ChatMessageList-AssistantMarkdown" data-name="AssistantMarkdown" data-file="apps/web/src/components/ChatMessageList.tsx" data-line="14" data-runtime="react" data-port="keep" data-libs="">
+<th scope="row"><code>AssistantMarkdown</code><span class="loc">ChatMessageList.tsx:14</span></th>
+<td><span class="tag">react</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">text -&gt; JSX</td><td>Renders an AI reply.</td><td>Renders without context, so vault links do not resolve. The text is untrusted: sanitizing matters.</td></tr>
+<tr id="m-bundle-build_bundle_html" data-name="build_bundle_html" data-file="apps/api/docs_workbench_api/bundle.py" data-line="112" data-runtime="python" data-port="fix" data-libs="">
+<th scope="row"><code>build_bundle_html</code><span class="loc">bundle.py:112</span></th>
+<td><span class="tag">python</span></td><td><span class="tag fix">fix</span></td>
+<td class="io">paths -&gt; html</td><td>Export page with the source text and annotations.</td><td>See <a href="#defect-bundle-fields">bundle-fields</a>.</td></tr>
+<tr id="m-bundle-build_bundle_zip" data-name="build_bundle_zip" data-file="apps/api/docs_workbench_api/bundle.py" data-line="126" data-runtime="python" data-port="keep" data-libs="zipfile">
+<th scope="row"><code>build_bundle_zip</code><span class="loc">bundle.py:126</span></th>
+<td><span class="tag">python</span></td><td><span class="tag keep">keep</span></td>
+<td class="io">paths -&gt; zip</td><td>Sources, annotation JSON and index.html. <span class="libs">Uses zipfile.</span></td><td>index.html has the same defect; the JSON files are correct.</td></tr>
+<tr id="m-boardExport-buildExportHtml" data-name="buildExportHtml" data-file="apps/web/src/features/board/boardExport.ts" data-line="98" data-runtime="dom" data-port="adapt" data-libs="tldraw">
+<th scope="row"><code>buildExportHtml</code><span class="loc">boardExport.ts:98</span></th>
+<td><span class="tag">dom</span></td><td><span class="tag adapt">adapt</span></td>
+<td class="io">editor, title, pages -&gt; html</td><td>Print page for the Board. <span class="libs">Uses tldraw.</span></td><td></td></tr>
+<tr id="m-board_pdf-render_pdf" data-name="render_pdf" data-file="apps/api/docs_workbench_api/board_pdf.py" data-line="56" data-runtime="python" data-port="adapt" data-libs="Chromium">
+<th scope="row"><code>render_pdf</code><span class="loc">board_pdf.py:56</span></th>
+<td><span class="tag">python</span></td><td><span class="tag adapt">adapt</span></td>
+<td class="io">html -&gt; pdf</td><td>Prints HTML to PDF with headless Chromium. <span class="libs">Uses Chromium.</span></td><td>Adds a CSP and refuses redirects. Security boundary.</td></tr>
+</tbody></table></div>
+</section>
+<section id="unused" data-kind="methods">
+<h3>Server-side Markdown renderer (unused)</h3>
+<p>Nothing calls it. See <a href="#defect-dead-renderer">dead-renderer</a>.</p>
+<p class="files">Files: <code>apps/api/docs_workbench_api/markdown_preview.py</code> (270 lines)</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Server-side Markdown renderer (unused)"><table>
+<thead><tr><th scope="col">Method</th><th scope="col">Runs in</th><th scope="col">Port</th><th scope="col">Takes and returns</th><th scope="col">What it does</th><th scope="col">Keep in mind</th></tr></thead>
+<tbody>
+<tr id="m-markdown_preview-render_markdown_preview" data-name="render_markdown_preview" data-file="apps/api/docs_workbench_api/markdown_preview.py" data-line="212" data-runtime="python" data-port="drop" data-libs="Node.js">
+<th scope="row"><code>render_markdown_preview</code><span class="loc">markdown_preview.py:212</span></th>
+<td><span class="tag">python</span></td><td><span class="tag drop">drop</span></td>
+<td class="io">vault, id, document -&gt; result</td><td>Was meant to render Markdown on the server. <span class="libs">Uses Node.js.</span></td><td></td></tr>
+<tr id="m-markdown_preview-MarkdownPreviewWorker" data-name="MarkdownPreviewWorker" data-file="apps/api/docs_workbench_api/markdown_preview.py" data-line="34" data-runtime="python" data-port="drop" data-libs="Node.js">
+<th scope="row"><code>MarkdownPreviewWorker</code><span class="loc">markdown_preview.py:34</span></th>
+<td><span class="tag">python</span></td><td><span class="tag drop">drop</span></td>
+<td class="io">payload -&gt; html</td><td>Starts a Node process. <span class="libs">Uses Node.js.</span></td><td></td></tr>
+<tr id="m-markdown_preview-markdown_context_key" data-name="markdown_context_key" data-file="apps/api/docs_workbench_api/markdown_preview.py" data-line="180" data-runtime="python" data-port="drop" data-libs="">
+<th scope="row"><code>markdown_context_key</code><span class="loc">markdown_preview.py:180</span></th>
+<td><span class="tag">python</span></td><td><span class="tag drop">drop</span></td>
+<td class="io">paths -&gt; key</td><td>Cache key.</td><td></td></tr>
+<tr id="m-markdown_preview-_js_fnv1a" data-name="_js_fnv1a" data-file="apps/api/docs_workbench_api/markdown_preview.py" data-line="165" data-runtime="python" data-port="drop" data-libs="">
+<th scope="row"><code>_js_fnv1a</code><span class="loc">markdown_preview.py:165</span></th>
+<td><span class="tag">python</span></td><td><span class="tag drop">drop</span></td>
+<td class="io">text -&gt; base36</td><td>Python copy of the JavaScript hash.</td><td></td></tr>
+</tbody></table></div>
+</section>
+</section>
+
+<section id="contracts"><h2>Contracts between the parts</h2>
+<h3>DOM attributes</h3><p>The renderer and the interaction code only meet through these attributes. A new renderer must write the same ones.</p><div class="scroll" tabindex="0" role="region" aria-label="DOM contract"><table><thead><tr><th scope=col>Attribute</th><th scope=col>Written by</th><th scope=col>Read by</th><th scope=col>Meaning</th></tr></thead><tbody><tr><th scope=row><code>data-heading-key, id=&quot;heading-&lt;line&gt;-&lt;slug&gt;&quot;</code></th><td>heading_open rule in configureMarkdown</td><td>headingForOffset, useReaderScroll, useMarkNavigation</td><td>Identity of a heading</td></tr><tr><th scope=row><code>data-heading-line</code></th><td>heading_open rule</td><td>Nothing in the web code reads it</td><td>Source line of the heading</td></tr><tr><th scope=row><code>data-doc-path, data-heading-slug, data-heading-title</code></th><td>renderInternalLinkOpen</td><td>useMarkdownClick</td><td>Internal link target</td></tr><tr><th scope=row><code>data-image-src, data-image-path, data-image-alt</code></th><td>renderImageButton</td><td>useMarkdownClick</td><td>Opens the lightbox</td></tr><tr><th scope=row><code>data-markdown-copy, data-copy-surface</code></th><td>markdownCopyButton, codeBlockHtml, table_open rule</td><td>handleMarkdownCopyClick</td><td>Copy buttons</td></tr><tr><th scope=row><code>data-diagram-block, -source, -output, -status, -render-mode, -zoom, -expand</code></th><td>diagramBlockHtml</td><td>useDiagramRendering</td><td>Mermaid block and its state</td></tr><tr><th scope=row><code>data-annotation-id, data-bookmark-id, data-reader-highlight-id, data-reader-highlight-layer</code></th><td>applyHighlightMetadata, drawTextRange</td><td>ReaderDocumentSurface, EditorPreview, useMarkNavigation</td><td>Painted marks</td></tr><tr><th scope=row><code>--syntax-*, .hljs-*, .markdown-body</code></th><td>index.css</td><td>highlight.js output, EditorPane</td><td>Theme colours and page style</td></tr></tbody></table></div>
+<h3>Position systems</h3><p>Five ways to say "where". Most of the anchor problems come from mixing them.</p><div class="scroll" tabindex="0" role="region" aria-label="Position systems"><table><thead><tr><th scope=col>Position</th><th scope=col>Counted in</th><th scope=col>Made by</th><th scope=col>Used by</th></tr></thead><tbody><tr><th scope=row>Annotation and bookmark offsets</th><td>Characters of the rendered text (<code>textContent</code>)</td><td>captureSelection</td><td>applyReaderHighlights. The API checks them against another text: <a href='#defect-anchor-space'>anchor-space</a></td></tr><tr><th scope=row>Search line</th><td>Line of the raw file, with frontmatter</td><td>_index_file</td><td>readerSearchHighlightFromMatch: <a href='#defect-search-line'>search-line</a></td></tr><tr><th scope=row>Snippet highlight</th><td>Characters inside the snippet</td><td>snippet_for_match, rg_search</td><td>highlightedSnippet</td></tr><tr><th scope=row>Heading line</th><td>Line of the raw file</td><td>parse_headings</td><td>headingKey, scrollToLine in the editor</td></tr><tr><th scope=row>PDF page</th><td>Page number</td><td>_blocks_from</td><td>Citations</td></tr></tbody></table></div>
+<h3>Rules that must survive</h3>
+<ul>
+<li>Sanitize every rendered HTML string. Ask replies and vault files are both untrusted.</li>
+<li>Keep the HTML preview without scripts, and keep its CSP.</li>
+<li>Do not add text to the page through buttons or labels: it moves annotation offsets.</li>
+<li>Memoize the <code>{__html}</code> object. A new object makes React 19 rebuild the page and remove marks and diagrams.</li>
+<li>Restore diagrams and marks before paint, or the page jumps.</li>
+<li>Keep <code>slugify</code> (API) and <code>slugifyTitle</code> (browser) identical.</li>
+<li>Keep <code>mtime_ns</code> a string in JavaScript.</li>
+</ul></section>
+
+<section id="defects"><h2>Problems found</h2>
+<p>None of these were fixed. "Tested" means a small script on throwaway files, or a direct comparison, confirmed it.</p>
+<article id="defect-anchor-space" data-kind="defect" data-severity="high" data-evidence="tested">
+<h3>Annotation offsets are checked against the wrong text</h3>
+<p><span class="tag sev-high">high</span> <span class="tag">tested</span> <code>anchor-space</code></p>
+<dl><dt>Evidence</dt><dd>The browser stores offsets in the rendered text. After a save, revalidate_annotations compares them with the raw Markdown file. Test: a file saved with no changes moved one annotation from offset 5 to 25, and marked another, whose text contained **bold**, as stale.</dd><dt>Effect</dt><dd>Stored offsets change meaning after a save, and valid annotations are marked stale. Readers rarely notice, because resolveHighlightRange falls back to searching the text and the interface never shows stale.</dd><dt>Direction</dt><dd>Choose one text space before porting. Either check against the rendered text, or store a second anchor in source positions.</dd><dt>Where</dt><dd><ul><li><a href="#m-annotations-revalidate_annotations"><code>revalidate_annotations</code></a> <code>apps/api/docs_workbench_api/annotations.py:139</code></li><li><a href="#m-annotations-_relocate_anchor"><code>_relocate_anchor</code></a> <code>apps/api/docs_workbench_api/annotations.py:125</code></li><li><a href="#m-readerMarks-captureSelection"><code>captureSelection</code></a> <code>apps/web/src/components/reader/readerMarks.ts:148</code></li></ul></dd></dl>
+</article>
+<article id="defect-heading-order" data-kind="defect" data-severity="high" data-evidence="tested">
+<h3>Headings are matched by order, but the two parsers count differently</h3>
+<p><span class="tag sev-high">high</span> <span class="tag">tested</span> <code>heading-order</code></p>
+<dl><dt>Evidence</dt><dd>markdown-it finds underlined (setext) headings and headings inside quotes; parse_headings finds only lines that start with #. heading_open takes the next heading from the API list. Test: a file with four headings gave four in markdown-it and two in the API.</dd><dt>Effect</dt><dd>After the first difference, headings get the id of another heading. Outline jumps, heading links and the heading saved with an annotation can be wrong.</dd><dt>Direction</dt><dd>Match by source line (token.map) instead of by order, or take headings from one parser only.</dd><dt>Where</dt><dd><ul><li><a href="#m-markdown-parse_headings"><code>parse_headings</code></a> <code>apps/api/docs_workbench_api/file_parsers/markdown.py:131</code></li><li><a href="#m-index-configureMarkdown"><code>configureMarkdown</code></a> <code>apps/web/src/lib/markdown/index.ts:752</code></li></ul></dd></dl>
+</article>
+<article id="defect-bundle-fields" data-kind="defect" data-severity="high" data-evidence="tested">
+<h3>Exported HTML shows empty annotations</h3>
+<p><span class="tag sev-high">high</span> <span class="tag">tested</span> <code>bundle-fields</code></p>
+<dl><dt>Evidence</dt><dd>_html_page reads text, note and color. Annotations are stored as selected_text and comment. Test: the exported page had an empty annotation and no comment.</dd><dt>Effect</dt><dd>The HTML export loses all annotation text. The JSON files in the zip are complete.</dd><dt>Direction</dt><dd>Read selected_text and comment.</dd><dt>Where</dt><dd><ul><li><code>_html_page</code> <code>apps/api/docs_workbench_api/bundle.py:57</code></li></ul></dd></dl>
+</article>
+<article id="defect-dup-helpers" data-kind="defect" data-severity="medium" data-evidence="tested">
+<h3>21 helper functions exist twice</h3>
+<p><span class="tag sev-medium">medium</span> <span class="tag">tested</span> <code>dup-helpers</code></p>
+<dl><dt>Evidence</dt><dd>shared.ts and index.ts hold the same functions. 20 are identical; candidateVaultPaths differs only in line breaks.</dd><dt>Effect</dt><dd>A fix in one copy misses the other.</dd><dt>Direction</dt><dd>index.ts imports from shared.ts. Do this first.</dd><dt>Where</dt><dd><ul><li><a href="#m-shared-resolveDocumentPath"><code>resolveDocumentPath</code></a> <code>apps/web/src/lib/markdown/shared.ts:212</code></li><li><code>resolveDocumentPath</code> <code>apps/web/src/lib/markdown/index.ts:404</code></li></ul></dd></dl>
+</article>
+<article id="defect-dead-renderer" data-kind="defect" data-severity="medium" data-evidence="tested">
+<h3>Server-side Markdown renderer is unused and broken</h3>
+<p><span class="tag sev-medium">medium</span> <span class="tag">tested</span> <code>dead-renderer</code></p>
+<dl><dt>Evidence</dt><dd>Nothing calls render_markdown_preview. Its Node worker fails to start (cannot find @/lib), and ReadResult has no rendered_html field.</dd><dt>Effect</dt><dd>270 lines that look important when porting.</dd><dt>Direction</dt><dd>Do not port. Ask the owner before deleting.</dd><dt>Where</dt><dd><ul><li><a href="#m-markdown_preview-render_markdown_preview"><code>render_markdown_preview</code></a> <code>apps/api/docs_workbench_api/markdown_preview.py:212</code></li></ul></dd></dl>
+</article>
+<article id="defect-bookmark-revalidate" data-kind="defect" data-severity="medium" data-evidence="read">
+<h3>Bookmarks are not checked after a save</h3>
+<p><span class="tag sev-medium">medium</span> <span class="tag">from reading the code</span> <code>bookmark-revalidate</code></p>
+<dl><dt>Evidence</dt><dd>Only revalidate_annotations is called by the write endpoint. bookmarks.py has no such function.</dd><dt>Effect</dt><dd>Bookmarks rely fully on the text search in the browser.</dd><dt>Direction</dt><dd>Share one anchor store with annotations.</dd><dt>Where</dt><dd><ul><li><a href="#m-bookmarks-read_bookmarks"><code>read_bookmarks</code></a> <code>apps/api/docs_workbench_api/bookmarks.py:134</code></li></ul></dd></dl>
+</article>
+<article id="defect-search-line" data-kind="defect" data-severity="medium" data-evidence="read">
+<h3>Search lines and document content start at different places</h3>
+<p><span class="tag sev-medium">medium</span> <span class="tag">from reading the code</span> <code>search-line</code></p>
+<dl><dt>Evidence</dt><dd>The index counts lines of the raw file, with frontmatter. readerSearchHighlightFromMatch counts in document.content, which has no frontmatter.</dd><dt>Effect</dt><dd>The start position is only a hint, so the wrong one of several equal matches can be highlighted.</dd><dt>Direction</dt><dd>Subtract the frontmatter lines, or send the first body line from the API.</dd><dt>Where</dt><dd><ul><li><a href="#m-searchHelpers-readerSearchHighlightFromMatch"><code>readerSearchHighlightFromMatch</code></a> <code>apps/web/src/features/search/searchHelpers.ts:39</code></li><li><a href="#m-search_index-_index_file"><code>_index_file</code></a> <code>apps/api/docs_workbench_api/search_index.py:133</code></li></ul></dd></dl>
+</article>
+<article id="defect-diagram-text" data-kind="defect" data-severity="medium" data-evidence="read">
+<h3>Diagram labels may shift annotation offsets</h3>
+<p><span class="tag sev-medium">medium</span> <span class="tag">from reading the code</span> <code>diagram-text</code></p>
+<dl><dt>Evidence</dt><dd>Offsets count all text in the article, and a drawn Mermaid SVG contains text. Whether a diagram is drawn at that moment changes the count.</dd><dt>Effect</dt><dd>Offsets after a diagram may not match on the next visit; the text search then recovers them.</dd><dt>Direction</dt><dd>Leave data-diagram-output out of offset counting.</dd><dt>Where</dt><dd><ul><li><a href="#m-readerMarks-textOffsetForNode"><code>textOffsetForNode</code></a> <code>apps/web/src/components/reader/readerMarks.ts:104</code></li><li><a href="#m-readerMarks-textRangesForTextOffsets"><code>textRangesForTextOffsets</code></a> <code>apps/web/src/components/reader/readerMarks.ts:247</code></li></ul></dd></dl>
+</article>
+<article id="defect-frontmatter-parsers" data-kind="defect" data-severity="low" data-evidence="read">
+<h3>Frontmatter is parsed in several ways</h3>
+<p><span class="tag sev-low">low</span> <span class="tag">from reading the code</span> <code>frontmatter-parsers</code></p>
+<dl><dt>Evidence</dt><dd>PyYAML in metadata.py, regular expressions in vault.py, and stripFrontmatter in the browser.</dd><dt>Effect</dt><dd>The same file can give different values.</dd><dt>Direction</dt><dd>One parser in the API; send its result to the browser.</dd><dt>Where</dt><dd><ul><li><a href="#m-metadata-build_frontmatter_metadata"><code>build_frontmatter_metadata</code></a> <code>apps/api/docs_workbench_api/metadata.py:121</code></li><li><a href="#m-vault-frontmatter_scalars"><code>frontmatter_scalars</code></a> <code>apps/api/docs_workbench_api/vault.py:330</code></li><li><a href="#m-editorPreview-stripFrontmatter"><code>stripFrontmatter</code></a> <code>apps/web/src/features/editor/editorPreview.tsx:12</code></li></ul></dd></dl>
+</article>
+<article id="defect-link-resolvers" data-kind="defect" data-severity="low" data-evidence="read">
+<h3>Browser and API resolve links differently</h3>
+<p><span class="tag sev-low">low</span> <span class="tag">from reading the code</span> <code>link-resolvers</code></p>
+<dl><dt>Evidence</dt><dd>For several files with the same name, the browser takes the first in the list. The API takes the same folder, then the shortest path.</dd><dt>Effect</dt><dd>A click and the backlinks panel can point to different files.</dd><dt>Direction</dt><dd>One rule, tested with the same cases on both sides.</dd><dt>Where</dt><dd><ul><li><a href="#m-shared-resolveDocumentPath"><code>resolveDocumentPath</code></a> <code>apps/web/src/lib/markdown/shared.ts:212</code></li><li><a href="#m-vault-_resolve_wikilink_with_candidates"><code>_resolve_wikilink_with_candidates</code></a> <code>apps/api/docs_workbench_api/vault.py:1237</code></li></ul></dd></dl>
+</article>
+<article id="defect-stale-hidden" data-kind="defect" data-severity="low" data-evidence="read">
+<h3>The stale flag is never shown</h3>
+<p><span class="tag sev-low">low</span> <span class="tag">from reading the code</span> <code>stale-hidden</code></p>
+<dl><dt>Evidence</dt><dd>The API stores stale on annotations; no web component reads it.</dd><dt>Effect</dt><dd>Users cannot see that an annotation lost its place.</dd><dt>Direction</dt><dd>Show it, after anchor-space is fixed.</dd><dt>Where</dt><dd><ul><li><a href="#m-annotations-revalidate_annotations"><code>revalidate_annotations</code></a> <code>apps/api/docs_workbench_api/annotations.py:139</code></li></ul></dd></dl>
+</article>
+</section>
+
+<section id="order"><h2>Suggested refactor order</h2>
+<ol>
+<li>Write tests that pin today's behaviour: Markdown in, HTML out; a selection stored and found again. The web code has no unit tests, so a port has nothing to compare with. The files in <code>tests/fixtures/markdown-vault/</code> can be the input.</li>
+<li>Remove the copies in <code>index.ts</code> and import <code>shared.ts</code> (<a href="#defect-dup-helpers">dup-helpers</a>).</li>
+<li>Split <code>lib/markdown/index.ts</code> (933 lines) into links, HTML blocks, markdown-it rules, and render with cache. Pass <code>assetUrl</code> in.</li>
+<li>Match headings by source line (<a href="#defect-heading-order">heading-order</a>).</li>
+<li>Choose one text space for anchors, then share one store for annotations and bookmarks (<a href="#defect-anchor-space">anchor-space</a>, <a href="#defect-bookmark-revalidate">bookmark-revalidate</a>).</li>
+<li>Move selection, menus and repaint timing out of <code>ReaderDocumentSurface.tsx</code> into hooks.</li>
+<li>Split <code>useDiagramRendering.ts</code> into Mermaid loading and cleaning, block state, and the full-screen view.</li>
+<li>Port the pure functions first, then the DOM code, then the viewers.</li>
+</ol>
+<div class="scroll" tabindex="0" role="region" aria-label="Large files"><table><thead><tr><th scope=col>File</th><th scope=col>Lines</th><th scope=col>Why it matters</th></tr></thead><tbody><tr><th scope=row><code>apps/web/src/index.css</code></th><td>2294</td><td>Holds the page, code and mark styles that the rendered HTML needs</td></tr><tr><th scope=row><code>apps/api/docs_workbench_api/main.py</code></th><td>1486</td><td>All API routes</td></tr><tr><th scope=row><code>apps/api/docs_workbench_api/vault.py</code></th><td>1422</td><td>Scan, links, search, compare and tags together</td></tr><tr><th scope=row><code>apps/web/src/lib/markdown/index.ts</code></th><td>933</td><td>Four jobs in one file</td></tr><tr><th scope=row><code>apps/web/src/features/reader/useDiagramRendering.ts</code></th><td>679</td><td>Three jobs in one file</td></tr><tr><th scope=row><code>apps/api/docs_workbench_api/search_index.py</code></th><td>546</td><td>Index and search</td></tr><tr><th scope=row><code>apps/web/src/components/reader/ReaderDocumentSurface.tsx</code></th><td>499</td><td>Cap is 500</td></tr><tr><th scope=row><code>apps/web/src/components/reader/readerMarks.ts</code></th><td>493</td><td>Cap is 500</td></tr></tbody></table></div>
+<p>The line check <code>tools/check-web-file-lines.cjs</code> covers components and features only. It does not see <code>lib/</code>, the CSS or the API.</p>
+</section>
+
+<section id="decisions"><h2>Open decisions</h2>
+<ol>
+<li>What is the target of the port: another web framework, a desktop app, or another language? The <code>adapt</code> rows depend on it.</li>
+<li>Should anchors live in rendered text, in source positions, or in both?</li>
+<li>Which parser owns the headings: the API or the browser?</li>
+<li>Can the unused server renderer be deleted?</li>
+<li>Should the HTML export be fixed before the port? Annotation text is missing from it today.</li>
+</ol></section>
+</main>
+<footer><p>Related: <a href="system-design.md">system design</a>, <a href="data-models.md">data models</a>, <a href="api-contracts.md">API contracts</a>, <a href="../../.agents/rules/coding/RULE.md">coding rules</a>.</p></footer>
+</body>
+</html>

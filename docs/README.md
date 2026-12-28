@@ -26,6 +26,7 @@ Project state lives at the repo root, one question per file:
 - `2-architecture/system-design.md`
 - `2-architecture/api-contracts.md`
 - `2-architecture/data-models.md`
+- `2-architecture/rendering-methods.html` (rendering, parsing, highlighting and annotation methods, for refactoring and porting)
 - `2-architecture/headless-ai-cli-memory-plan.md`
 - `2-architecture/adr/README.md` (ADR index, 002 to 011)
 
