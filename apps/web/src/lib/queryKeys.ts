@@ -46,6 +46,10 @@ export const qk = {
   indexing: {
     status: (vaultId: string) => ["indexing", vaultId, "status"] as const,
   },
+  lan: {
+    status: () => ["lan", "status"] as const,
+    folders: () => ["lan", "folders"] as const,
+  },
   reader: {
     document: (vaultId: string, path: string) => ["reader", vaultId, "document", path] as const,
     annotations: (vaultId: string, path: string) => ["reader", vaultId, "annotations", path] as const,

@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { Search, Settings as SettingsIcon } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 
@@ -117,6 +118,17 @@ export function SettingsDialog() {
                 <p className="px-3 py-2 text-xs text-muted-foreground">No settings match “{query}”.</p>
               ) : null}
             </nav>
+            {/* A page of its own, not a settings category: it shows a live code and device list. */}
+            <Link
+              className="rounded-md px-3 py-2 text-left transition-colors hover:bg-background/60"
+              onClick={() => setOpen(false)}
+              to="/devices"
+            >
+              <div className="text-sm font-medium">Devices</div>
+              <div className="text-xs leading-snug text-muted-foreground">
+                Open docs-workbench on a phone or tablet on the same network.
+              </div>
+            </Link>
             <p className="text-xs leading-snug text-muted-foreground">Settings save automatically on this device.</p>
           </aside>
 

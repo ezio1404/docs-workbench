@@ -19,6 +19,9 @@ nothing older. It is also the session handoff.
   ratification.
 - Docs were reorganized 2026-12-23. The queue is `NEXT.md`, track status is
   `ROADMAP.md`, and retired files are in `ai_docs/_ARCHIVE/`.
+- 2026-12-29: phone and tablet access by QR code is built and not committed
+  (`docs/3-dev/phone-access.md`). Open: a real phone has not scanned the code,
+  and the workspace is not laid out for phone widths.
 
 ## Previous Focus (2026-10-21)
 
