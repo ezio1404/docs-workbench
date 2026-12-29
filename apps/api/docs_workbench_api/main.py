@@ -80,6 +80,7 @@ from .models import (
     PinRequest,
     PinsResult,
     RecentEntry,
+    RecentRequest,
     GitBlameResult,
     GitBlameLine,
     GitCommit,
@@ -559,6 +560,19 @@ def recents(
         raise vault_error(exc) from exc
 
 
+@app.post("/api/recents", response_model=RecentEntry)
+def record_recent_document(request: RecentRequest, vault: VaultDep) -> RecentEntry:
+    """Record that a document was opened. GET /api/read does not record it,
+    because clients also read documents they only prefetch."""
+    try:
+        vault.document_path(request.path)
+        return RecentEntry(**record_recent(vault, request.path))
+    except VaultError as exc:
+        raise vault_error(exc) from exc
+    except OSError as exc:
+        raise HTTPException(status_code=500, detail=f"Could not record recent document: {exc}") from exc
+
+
 @app.get("/api/pins", response_model=PinsResult)
 def list_pins(vault: VaultDep) -> PinsResult:
     try:
@@ -947,10 +961,8 @@ def read(
         result = vault.read(path, source=source, stat=status)
         set_reader_cache_headers(response, etag)
         set_server_timing(response, "read", started_at)
-        try:
-            record_recent(vault, path)
-        except OSError:
-            pass
+        # No recents write here: a read is also what a prefetch does. A client
+        # that opens a document says so with POST /api/recents.
         return result
     except VaultError as exc:
         raise vault_error(exc) from exc

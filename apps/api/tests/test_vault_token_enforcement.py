@@ -139,6 +139,17 @@ def test_post_files_delete_tampered_vault_id_returns_400(tmp_path: Path) -> None
     assert resp.status_code == 400
 
 
+def test_post_recents_tampered_vault_id_returns_400(tmp_path: Path) -> None:
+    _, vault_id = make_vault(tmp_path, "project")
+    client = TestClient(main.app)
+    resp = client.post(
+        "/api/recents",
+        params={"vault_id": tamper(vault_id)},
+        json={"path": "docs/note.md"},
+    )
+    assert resp.status_code == 400
+
+
 def test_post_annotations_tampered_vault_id_returns_400(tmp_path: Path) -> None:
     _, vault_id = make_vault(tmp_path, "project")
     client = TestClient(main.app)

@@ -3,6 +3,7 @@ import type { MouseEvent as ReactMouseEvent } from "react";
 import type { Annotation, Bookmark, Heading } from "@/lib/api";
 import { headingKey } from "@/lib/markdown/shared";
 import { cn } from "@/lib/utils";
+import { pageHasSelection } from "@/components/reader/pageSelection";
 
 const ANNOTATION_CONTEXT_CHARS = 72;
 const TEXT_FINGERPRINT_SAMPLE_COUNT = 32;
@@ -81,6 +82,7 @@ function containsSelectionNode(root: HTMLElement, node: Node) {
 }
 
 export function hasSelectionInRoot(root: HTMLElement) {
+  if (!pageHasSelection()) return false;
   const selection = window.getSelection();
   if (!selection || selection.rangeCount === 0 || selection.isCollapsed) return false;
   const range = selection.getRangeAt(0);

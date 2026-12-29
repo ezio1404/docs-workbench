@@ -16,11 +16,12 @@ import { emitReaderPerf } from "@/features/reader-cache/readerPerf";
 import { useReader } from "@/features/reader/ReaderProvider";
 import { ACTIVE_READER_REQUEST_REFERRER } from "@/features/reader/readerConstants";
 import { isAbortLikeError, staleRequestError } from "@/features/reader/readerErrors";
+import { useRecordRecentDocument } from "@/features/reader/useRecordRecentDocument";
 import { useVault } from "@/features/vault/VaultProvider";
 import { subjectFromDocument } from "@/features/workspace/handoffs";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
 import type { DocumentSummary, ReadResult } from "@/lib/api";
-import type { WorkspacePage } from "@/lib/workbench";
+import { isEditablePath, type WorkspacePage } from "@/lib/workbench";
 
 type ReadDocumentRequest = {
   cacheKey: string;
@@ -72,7 +73,7 @@ export function useReaderLifecycle(bindings: UseReaderLifecycleBindings): Reader
     openDocumentTabs,
     pinReaderTab,
   } = useReader();
-  const { previewTabsEnabled } = useEditor();
+  const { getMode, previewTabsEnabled, warmEditorContent } = useEditor();
   const { focusCompareDocument, setCompareResult, setIsComparing } = useCompare();
   const { activatePage, setAskRemovedPaths, setCurrentSubject } = useWorkspace();
   const activeDocumentRef = useRef<ReadResult | null>(null);
@@ -82,6 +83,8 @@ export function useReaderLifecycle(bindings: UseReaderLifecycleBindings): Reader
   useEffect(() => {
     activeDocumentRef.current = activeDocument;
   }, [activeDocument]);
+
+  useRecordRecentDocument(vaultId, activeDocument?.path);
 
   const cancelReaderRequest = useCallback(
     (options: CancelReaderRequestOptions = {}) => {
@@ -143,6 +146,10 @@ export function useReaderLifecycle(bindings: UseReaderLifecycleBindings): Reader
         updateAuxiliaryReaderState(document);
       };
 
+      // Editor/Split also need the file's raw text. Start that read now, next
+      // to the document read, rather than after the document has rendered.
+      if (isEditablePath(path) && getMode(path) !== "preview") warmEditorContent(path);
+
       setError("");
 
       const cacheKey = readerResourceKey(selectedVaultId, path);
@@ -201,6 +208,7 @@ export function useReaderLifecycle(bindings: UseReaderLifecycleBindings): Reader
     [
       cancelReaderRequest,
       focusCompareDocument,
+      getMode,
       openDocumentInReader,
       previewTabsEnabled,
       readerCache,
@@ -211,6 +219,7 @@ export function useReaderLifecycle(bindings: UseReaderLifecycleBindings): Reader
       setIsComparing,
       setPendingReaderPath,
       vaultId,
+      warmEditorContent,
     ],
   );
 

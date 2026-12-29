@@ -51,6 +51,7 @@ queue of what to build next), [`DECISIONS.md`](DECISIONS.md).
 | 2026-10-17/18 | Studies: switch latency vs ZenNotes, read-first fast path, visual-evidence feasibility | [§6](#6-old-and-stale-documents-triage) |
 | 2026-10-19 | Zustand Track A: selection store, memoized source column / shell children, render scope, URL write-behind | closeouts 2026-10-19 |
 | 2026-10-19 | Workspace switch keeps the old workspace while loading; scan errors as a focused dialog; outline no longer jumps | `139404e`, `c4d0a4a`, `a716b35` |
+| 2026-12-24 | Fast path steps 1 and 4 (NEXT N3): reading builds no editor, one CodeMirror view per pane, the previous document stays up while the next loads, neighbours preloaded with their editor text; Recents records opens only (`POST /api/recents`) | [perf note](ai_docs/performance/2026-12-24-file-switch-fixes.md) |
 | 2026-10-20/21 | **Board v2 Phases 0–5**: autosave + SQLite history, tldraw 5.5.2 native UI, pages + vector PDF export, citation cards both ways with Reader/Search/Ask/Compare, Board as a workspace tab with tree drag-drop | [board-v2 plan](ai_docs/_ONGOING/board-v2/README.md), closeouts 2026-10-20/21 |
 
 ## 3. Every track, old and new
@@ -72,7 +73,7 @@ queue of what to build next), [`DECISIONS.md`](DECISIONS.md).
 | Visual Source Board v1 | [2026-06-28 `NEXT.md`](ai_docs/_ARCHIVE/living-state/NEXT-2026-06-28.md) § Visual Source Board | New | all rungs | ✅ 2026-07-10 |
 | **Board v2** | [`board-v2/`](ai_docs/_ONGOING/board-v2/README.md) | New | 6/6 + Later | ✅ Phases 0–5 (2026-10-21). "Later" row ⬜ |
 | **Zustand + unified renderer** | [`zustand-unified-renderer/`](ai_docs/_ONGOING/zustand-unified-renderer/README.md) | New | A: 5 · B: 5 | ◐ Track A done or parked; Track B (renderer) ⬜ |
-| Read-first fast path | [routes + fast-path study](ai_docs/discussions/2026-10-18-routes-screens-and-read-fast-path.md) | New | 11 steps | ◐ 3 done or partly done, see §3.3 |
+| Read-first fast path | [routes + fast-path study](ai_docs/discussions/2026-10-18-routes-screens-and-read-fast-path.md) | New | 11 steps | ◐ 5 done or partly done, see §3.3 |
 | Visual evidence for Ask | [feasibility study](ai_docs/discussions/2026-10-18-visual-evidence-feasibility-study.md) | New | 5 phases | ⬜ feasible; Phase 0 needs an API key |
 
 ### 3.2 North star and the BE chain
@@ -103,10 +104,10 @@ From the [2026-10-18 study](ai_docs/discussions/2026-10-18-routes-screens-and-re
 | # | Step | Status |
 |---|---|---|
 | 0 | Daily launchers use the prod build | ⬜ launchers still run Vite dev |
-| 1 | Reading doesn't build the editor (lazy `EditorPane`) | ⬜ |
+| 1 | Reading doesn't build the editor (lazy `EditorPane`) | ✅ 2026-12-24. The "Reading" default mode is still an owner decision |
 | 2 | O(1) selection (store) | ✅ Track A1 |
 | 3 | URL mirrors state | ◐ write-behind (A4). Push-on-switch for Back is an owner decision |
-| 4 | No unmount while switching | ⬜ `ReaderSwitchPendingSurface` still swaps the body |
+| 4 | No unmount while switching | ✅ 2026-12-24. The loading surface takes over only after 180 ms, or when nothing is open |
 | 5 | Keep-alive tabs (`<Activity>`) | ⬜ (Board uses CSS hiding: `<Activity>` disposes tldraw) |
 | 6 | Client content store + `POST /api/files/batch` | ⬜ |
 | 7 | Sidecars after paint, one `doc-meta` call | ⬜ |

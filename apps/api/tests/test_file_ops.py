@@ -113,7 +113,7 @@ def test_move_file_updates_recents(tmp_path: Path) -> None:
     project = make_project(tmp_path)
     client = TestClient(main.app)
     vault_id = scan_project(client, project)
-    client.get("/api/read", params={"path": "reads/alpha.md", "vault_id": vault_id})
+    client.post("/api/recents", params={"vault_id": vault_id}, json={"path": "reads/alpha.md"})
 
     client.post("/api/files/move", params={"vault_id": vault_id}, json={
         "path": "reads/alpha.md", "new_path": "reads/alpha_moved.md",
@@ -229,7 +229,7 @@ def test_delete_file_removes_from_recents(tmp_path: Path) -> None:
     project = make_project(tmp_path)
     client = TestClient(main.app)
     vault_id = scan_project(client, project)
-    client.get("/api/read", params={"path": "reads/alpha.md", "vault_id": vault_id})
+    client.post("/api/recents", params={"vault_id": vault_id}, json={"path": "reads/alpha.md"})
 
     client.post("/api/files/delete", params={"vault_id": vault_id}, json={"path": "reads/alpha.md"})
 

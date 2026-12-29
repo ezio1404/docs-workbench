@@ -188,6 +188,12 @@ export function readDocumentConditional(
   }) as Promise<ConditionalApiResult<ReadResult>>;
 }
 
+// The API does not count a read as an open (a prefetch is a read too), so the
+// reader reports the documents the user actually opens.
+export function recordRecentDocument(vaultId: string, path: string) {
+  return openApiJson("post", "/api/recents", { query: { vault_id: vaultId }, body: { path } });
+}
+
 // Quote the oversized integer mtime tokens before JSON.parse so they survive
 // as exact decimal strings instead of being rounded to the nearest double.
 const MTIME_TOKEN_FIELDS = /("(?:mtime_ns|current_mtime_ns)"\s*:\s*)(-?\d+)/g;

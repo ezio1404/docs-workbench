@@ -332,7 +332,12 @@ export interface paths {
         /** Recents */
         get: operations["recents_api_recents_get"];
         put?: never;
-        post?: never;
+        /**
+         * Record Recent Document
+         * @description Record that a document was opened. GET /api/read does not record it,
+         *     because clients also read documents they only prefetch.
+         */
+        post: operations["record_recent_document_api_recents_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2550,6 +2555,11 @@ export interface components {
             /** Ts */
             ts: number;
         };
+        /** RecentRequest */
+        RecentRequest: {
+            /** Path */
+            path: string;
+        };
         /** RecentsResult */
         RecentsResult: {
             /** Entries */
@@ -3322,6 +3332,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecentsResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_recent_document_api_recents_post: {
+        parameters: {
+            query: {
+                vault_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecentEntry"];
                 };
             };
             /** @description Validation Error */

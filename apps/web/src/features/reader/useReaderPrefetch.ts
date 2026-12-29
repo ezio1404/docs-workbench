@@ -7,14 +7,15 @@ import {
   type DocumentPrefetchPriority,
 } from "@/features/reader-cache/ReaderResourceCacheProvider";
 import { prefetchReaderMarks } from "@/features/reader-cache/readerMarksPrefetch";
+import { useEditor } from "@/features/editor/EditorProvider";
 import { useReader } from "@/features/reader/ReaderProvider";
-import { VISIBLE_LIBRARY_PREFETCH_LIMIT } from "@/features/reader/readerConstants";
+import { NEIGHBOUR_PREFETCH_DELAY_MS, VISIBLE_LIBRARY_PREFETCH_LIMIT } from "@/features/reader/readerConstants";
 import { useVault } from "@/features/vault/VaultProvider";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
 import { routePreloadTargetForReaderDocument, runRoutePreload } from "@/routes/routePreload";
 import type { AssetSummary, DocumentSummary, ReadResult } from "@/lib/api";
 import type { MarkdownRenderContext } from "@/lib/markdown/shared";
-import { isViewOnlyDocument, type buildReaderPagination } from "@/lib/workbench";
+import { isEditablePath, isViewOnlyDocument, type buildReaderPagination } from "@/lib/workbench";
 
 type IdleDeadlineLike = {
   didTimeout: boolean;
@@ -97,6 +98,7 @@ export function useReaderPrefetch(bindings: UseReaderPrefetchBindings): ReaderPr
     readerRightPanelTab,
     recentFiles,
   } = useReader();
+  const { getMode, warmEditorContent } = useEditor();
   const markdownPrerenderJobsRef = useRef<Map<string, MarkdownPrerenderJob>>(new Map());
 
   const cancelMarkdownPrerenderJob = useCallback((key: string) => {
@@ -205,19 +207,39 @@ export function useReaderPrefetch(bindings: UseReaderPrefetchBindings): ReaderPr
 
   useEffect(() => cancelMarkdownPrerenders, [cancelMarkdownPrerenders, vaultId]);
 
+  // Prefetch a document the user is likely to open next, with everything its
+  // mode shows. Editor and Split also show the file's raw text, so that read
+  // starts here too: a click then finds both loaded and renders in one pass.
+  const prefetchLikelyNextDocument = useCallback(
+    (path: string, reason: string) => {
+      prefetchDocument(path, "intent", reason);
+      if (isEditablePath(path) && getMode(path) !== "preview") warmEditorContent(path, { speculative: true });
+    },
+    [getMode, prefetchDocument, warmEditorContent],
+  );
+
+  // Neighbours are prefetched shortly after a document is shown: clicking down
+  // a list is the common case, and each click then opens a document that is
+  // already loaded. NEIGHBOUR_PREFETCH_DELAY_MS explains the short pause.
   useEffect(() => {
-    if (activePage !== "reader") return;
-    paginationPrefetchPaths.forEach((path) => prefetchDocument(path, "intent", "reader-pagination"));
-  }, [activePage, paginationPrefetchPaths, prefetchDocument]);
+    if (activePage !== "reader") return undefined;
+    const timer = window.setTimeout(() => {
+      paginationPrefetchPaths.forEach((path) => prefetchLikelyNextDocument(path, "reader-pagination"));
+    }, NEIGHBOUR_PREFETCH_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [activePage, paginationPrefetchPaths, prefetchLikelyNextDocument]);
 
   useEffect(() => {
-    if (activePage !== "reader" || !activeDocument) return;
+    if (activePage !== "reader" || !activeDocument) return undefined;
     const activeIndex = openDocumentTabs.findIndex((tab) => tab.path === activeDocument.path);
-    if (activeIndex < 0) return;
-    [openDocumentTabs[activeIndex - 1]?.path, openDocumentTabs[activeIndex + 1]?.path]
-      .filter((path): path is string => Boolean(path))
-      .forEach((path) => prefetchDocument(path, "intent", "adjacent-reader-tab"));
-  }, [activeDocument, activePage, openDocumentTabs, prefetchDocument]);
+    if (activeIndex < 0) return undefined;
+    const timer = window.setTimeout(() => {
+      [openDocumentTabs[activeIndex - 1]?.path, openDocumentTabs[activeIndex + 1]?.path]
+        .filter((path): path is string => Boolean(path))
+        .forEach((path) => prefetchLikelyNextDocument(path, "adjacent-reader-tab"));
+    }, NEIGHBOUR_PREFETCH_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [activeDocument, activePage, openDocumentTabs, prefetchLikelyNextDocument]);
 
   useEffect(() => {
     if (activePage !== "reader") return;
@@ -226,8 +248,8 @@ export function useReaderPrefetch(bindings: UseReaderPrefetchBindings): ReaderPr
 
   // Stable identity: becomes a prop of memo(TreeItems) via the source column.
   const prefetchTreeDocument = useCallback(
-    (path: string) => prefetchDocument(path, "intent", "document-tree-intent"),
-    [prefetchDocument],
+    (path: string) => prefetchLikelyNextDocument(path, "document-tree-intent"),
+    [prefetchLikelyNextDocument],
   );
 
   return { prefetchDocument, prefetchTreeDocument };
