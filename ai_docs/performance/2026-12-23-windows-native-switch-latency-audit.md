@@ -2,6 +2,8 @@
 
 Date: 2026-12-23
 Status: Measurement and audit. One rule file changed; no product code changed.
+Follow-up: findings 1, 2, 4, 5 and 6 were fixed on 2026-12-24; see
+`2026-12-24-file-switch-fixes.md`.
 Builds on: `ai_docs/discussions/2026-10-17-product-test-latency-and-category-comparison.md`
 (WSL2 numbers) and `ai_docs/discussions/2026-11-02-codemirror-zennotes-file-open-and-render.md`.
 

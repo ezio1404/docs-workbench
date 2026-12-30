@@ -8,10 +8,13 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import type { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 
 import { useVault } from "@/features/vault/VaultProvider";
-import { BaselineReplace } from "@/features/editor/EditorPane";
+import { MAX_CLEAN_EDITOR_SESSIONS } from "@/features/editor/editorConstants";
+import { useWarmEditorReads, type WarmEditorReadOptions } from "@/features/editor/useWarmEditorReads";
+import { BaselineReplace } from "@/features/editor/editorExtensions";
 import { readFileContent } from "@/lib/api";
 import {
   loadDefaultDocumentMode,
@@ -49,8 +52,20 @@ export type EditorTab = {
 export type EditorSession = {
   initialContent: string;
   initialCursorLine: number | null;
+  // The pane's single EditorView while this document is the one shown; null
+  // otherwise.
   view: EditorView | null;
+  // The document's EditorState (text, undo history, selection, folds), parked
+  // here by EditorPane while another document is shown.
+  state: EditorState | null;
+  // Document position of the first visible line when it was parked, so the
+  // scroll offset comes back with the document.
+  topPos: number | null;
 };
+
+function createSession(content: string, cursorLine: number | null): EditorSession {
+  return { initialContent: content, initialCursorLine: cursorLine, view: null, state: null, topPos: null };
+}
 
 type EditorContextValue = {
   tabs: EditorTab[];
@@ -79,6 +94,9 @@ type EditorContextValue = {
   // Optional seed lets the unified surface hand the CM6 session the content the
   // reader already loaded (ReadResult), avoiding a second fetch.
   openEditorTab: (path: string, seed?: { content: string; mtimeNs: string | null }) => void;
+  // Start reading a document's raw text before its editor tab opens (see
+  // useWarmEditorReads). Causes no re-render.
+  warmEditorContent: (path: string, options?: WarmEditorReadOptions) => void;
   closeEditorTab: (path: string) => void;
   closeAllEditorTabs: () => void;
   setActiveEditorTab: (path: string) => void;
@@ -122,20 +140,21 @@ export function EditorProvider({ children }: { children: ReactNode }) {
 
   const updateTab = useCallback((path: string, patch: Partial<EditorTab>) => {
     setTabs((current) =>
-      current.map((tab) => (tab.path === path ? { ...tab, ...patch } : tab)),
+      // Same array when no tab matches, so a patch for a closed tab re-renders nothing.
+      current.some((tab) => tab.path === path)
+        ? current.map((tab) => (tab.path === path ? { ...tab, ...patch } : tab))
+        : current,
     );
   }, []);
+
+  const hasSession = useCallback((path: string) => sessionsRef.current.has(path), []);
+  const { warmEditorContent, readEditorContent } = useWarmEditorReads(vaultId, hasSession);
 
   const loadTabContent = useCallback(
     async (path: string, selectedVaultId: string) => {
       try {
-        const result = await readFileContent(selectedVaultId, path);
-        const session = sessionsRef.current.get(path);
-        sessionsRef.current.set(path, {
-          initialContent: result.content,
-          initialCursorLine: cursorLineByPathRef.current[path] || null,
-          view: session?.view || null,
-        });
+        const result = await readEditorContent(path, selectedVaultId);
+        sessionsRef.current.set(path, createSession(result.content, cursorLineByPathRef.current[path] || null));
         updateTab(path, { status: "ready", mtimeNs: result.mtime_ns, error: undefined });
       } catch (loadError) {
         updateTab(path, {
@@ -144,7 +163,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
         });
       }
     },
-    [updateTab],
+    [readEditorContent, updateTab],
   );
 
   // Hydrate persisted tabs when the vault becomes known (or changes).
@@ -156,20 +175,12 @@ export function EditorProvider({ children }: { children: ReactNode }) {
     sessionsRef.current = new Map();
     setLayoutState(stored.layout);
     setModeByPath(stored.modeByPath);
-    setTabs(
-      stored.openTabs.map((path) => ({
-        path,
-        name: tabName(path),
-        status: "loading" as const,
-        mtimeNs: null,
-        dirty: false,
-      })),
-    );
-    setActivePath(stored.activePath && stored.openTabs.includes(stored.activePath)
-      ? stored.activePath
-      : stored.openTabs[0] || null);
-    stored.openTabs.forEach((path) => void loadTabContent(path, vaultId));
-  }, [loadTabContent, vaultId]);
+    // Editor tabs are not restored: unsaved text is never persisted, so a
+    // restored tab holds nothing the reader will not load again on open.
+    // Restoring them fetched every previously visited file at startup.
+    setTabs([]);
+    setActivePath(null);
+  }, [vaultId]);
 
   // Persist tab list / layout / cursor lines (content is never persisted).
   useEffect(() => {
@@ -228,18 +239,20 @@ export function EditorProvider({ children }: { children: ReactNode }) {
       setActivePath(path);
       setTabs((current) => {
         if (current.some((tab) => tab.path === path)) return current;
-        return [...current, { path, name: tabName(path), status: "loading", mtimeNs: null, dirty: false }];
+        const next: EditorTab[] = [...current, { path, name: tabName(path), status: "loading", mtimeNs: null, dirty: false }];
+        // Bound the sessions kept for documents without unsaved edits, oldest
+        // first, so browsing many files does not grow memory without limit.
+        const clean = next.filter((tab) => !tab.dirty && tab.path !== path);
+        const dropped = new Set(clean.slice(0, Math.max(0, clean.length - MAX_CLEAN_EDITOR_SESSIONS)).map((tab) => tab.path));
+        if (dropped.size === 0) return next;
+        dropped.forEach((droppedPath) => sessionsRef.current.delete(droppedPath));
+        return next.filter((tab) => !dropped.has(tab.path));
       });
       if (sessionsRef.current.has(path)) return;
       if (seed) {
         // Seed the CM6 session from the content the reader already loaded so the
         // unified surface does not refetch a file it just read.
-        const existing = sessionsRef.current.get(path);
-        sessionsRef.current.set(path, {
-          initialContent: seed.content,
-          initialCursorLine: cursorLineByPathRef.current[path] || null,
-          view: existing?.view || null,
-        });
+        sessionsRef.current.set(path, createSession(seed.content, cursorLineByPathRef.current[path] || null));
         updateTab(path, { status: "ready", mtimeNs: seed.mtimeNs, error: undefined });
       } else if (vaultId) {
         void loadTabContent(path, vaultId);
@@ -306,10 +319,17 @@ export function EditorProvider({ children }: { children: ReactNode }) {
       const session = sessionsRef.current.get(path);
       if (session) {
         session.initialContent = content;
-        session.view?.dispatch({
-          changes: { from: 0, to: session.view.state.doc.length, insert: content },
-          annotations: BaselineReplace.of(true),
-        });
+        if (session.view) {
+          session.view.dispatch({
+            changes: { from: 0, to: session.view.state.doc.length, insert: content },
+            annotations: BaselineReplace.of(true),
+          });
+        } else {
+          // Not on screen: drop the parked state so the next show rebuilds it
+          // from the new baseline.
+          session.state = null;
+          session.topPos = null;
+        }
       }
       updateTab(path, { dirty: false, mtimeNs, status: "ready", error: undefined });
     },
@@ -329,10 +349,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
 
   const registerView = useCallback((path: string, view: EditorView | null) => {
     const session = sessionsRef.current.get(path);
-    if (!session) return;
-    // A file switch destroys the view: keep its text, or unsaved edits are lost.
-    if (!view && session.view) session.initialContent = session.view.state.doc.toString();
-    session.view = view;
+    if (session) session.view = view;
   }, []);
 
   const scrollToLine = useCallback((path: string, line: number) => {
@@ -373,6 +390,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
       getMode,
       setMode,
       openEditorTab,
+      warmEditorContent,
       closeEditorTab,
       closeAllEditorTabs,
       setActiveEditorTab,
@@ -415,6 +433,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
       setSplitPreviewHighlightsEnabled,
       splitPreviewHighlightsEnabled,
       tabs,
+      warmEditorContent,
     ],
   );
 

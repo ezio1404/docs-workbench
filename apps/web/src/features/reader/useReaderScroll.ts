@@ -1,6 +1,7 @@
 import {
   useEffect,
   useLayoutEffect,
+  useRef,
   type MutableRefObject,
   type RefObject,
 } from "react";
@@ -38,6 +39,9 @@ export function useReaderScroll(bindings: UseReaderScrollBindings): ReaderScroll
     setActiveHeadingKey,
   } = useReader();
   const { activePage } = useWorkspace();
+  // Last scroll offset this hook saw or set, and on which element. Lets a
+  // document switch tell "already there" without reading layout.
+  const lastKnownScrollRef = useRef<{ element: HTMLElement | null; top: number }>({ element: null, top: 0 });
 
   const updateActiveHeadingFromScroll = () => {
     if (!activeDocument || activePage !== "reader") return;
@@ -87,7 +91,9 @@ export function useReaderScroll(bindings: UseReaderScrollBindings): ReaderScroll
     if (activePage !== "reader") return;
     scheduleActiveHeadingUpdate();
     if (!activeDocument?.path || !readerScrollRef.current) return;
-    const nextScroll = recordReaderScroll(activeDocument.path, readerScrollRef.current.scrollTop);
+    const scrollTop = readerScrollRef.current.scrollTop;
+    lastKnownScrollRef.current = { element: readerScrollRef.current, top: scrollTop };
+    const nextScroll = recordReaderScroll(activeDocument.path, scrollTop);
     scheduleWorkspaceSave(nextScroll);
   };
 
@@ -102,7 +108,16 @@ export function useReaderScroll(bindings: UseReaderScrollBindings): ReaderScroll
       return;
     }
     const storedTop = readerScrollByPathRef.current[activeDocument.path] || 0;
-    readerScrollRef.current?.scrollTo({ top: storedTop });
+    // scrollTo forces a synchronous layout of the document that was just
+    // committed. Skip it when the container is already at the target, which is
+    // every switch in Editor/Split (CM6 scrolls internally) and every switch
+    // between documents read from the top.
+    const container = readerScrollRef.current;
+    const lastKnown = lastKnownScrollRef.current;
+    if (container && (lastKnown.element !== container || lastKnown.top !== storedTop)) {
+      container.scrollTo({ top: storedTop });
+      lastKnownScrollRef.current = { element: container, top: storedTop };
+    }
     pendingHeadingScrollRef.current = null;
     setActiveHeadingKey(activeDocument.headings[0] ? headingKey(activeDocument.headings[0]) : null);
     scrollFrame.current = window.requestAnimationFrame(() => {
@@ -117,9 +132,15 @@ export function useReaderScroll(bindings: UseReaderScrollBindings): ReaderScroll
     };
   }, [activeDocument?.path, activePage]);
 
+  // Keep the active tab in view. Deferred to the next animation frame so it
+  // shares that frame's layout; run directly in the effect it forced a second,
+  // synchronous layout of the document that was just committed.
   useEffect(() => {
-    const activeTab = readerTabsRef.current?.querySelector<HTMLElement>("[data-reader-tab-active='true']");
-    activeTab?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const frame = window.requestAnimationFrame(() => {
+      const activeTab = readerTabsRef.current?.querySelector<HTMLElement>("[data-reader-tab-active='true']");
+      activeTab?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, [activeDocument?.path, openDocumentTabs.length]);
 
   return { handleReaderScroll };

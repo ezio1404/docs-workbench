@@ -49,7 +49,9 @@ export const ReaderTabs = memo(function ReaderTabs({
     const el = tabsRef.current;
     if (!el) return undefined;
     const check = () => setOverflowing(el.scrollWidth > el.clientWidth + 1);
-    check();
+    // No direct call: a ResizeObserver reports once when it starts observing,
+    // inside the browser's own layout step. Calling check() here forced a
+    // synchronous layout on every document switch.
     const ro = new ResizeObserver(check);
     ro.observe(el);
     return () => ro.disconnect();

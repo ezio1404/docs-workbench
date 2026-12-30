@@ -51,6 +51,15 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 - Generated-type-aware OpenAPI client helper for JSON API requests.
 
 ### Changed
+- Switching files is faster (2026-12-24). The editor keeps one CodeMirror view
+  and swaps documents in it, Preview mode no longer builds a hidden editor, the
+  previous document stays on screen while the next one loads, and the next and
+  previous files are preloaded together with their editor text. Numbers are in
+  `ai_docs/performance/2026-12-24-file-switch-fixes.md`.
+- Editor tabs are no longer restored at startup. Unsaved text was never stored,
+  so the restore only re-fetched every file opened before.
+- API: `GET /api/read` no longer adds the document to Recents. A client reports
+  an open with the new `POST /api/recents`.
 - Compare selection state now routes through reducer-owned intent actions.
 - Ask workspace presentation now uses a compact context summary and
   composer-owned controls.
@@ -68,6 +77,8 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 - Clicking quickly through files no longer leaves the page behind the clicks: only
   the latest file opens, and Preview no longer builds a hidden editor.
 - Unsaved edits are kept when you switch to another file and back.
+- Recents no longer lists documents that were only preloaded (hovered, or next
+  to the open one) and never opened.
 - Compare folder/file selection now preserves intentional empty selections and
   avoids stale base-source or selected-file combinations.
 - Search-result handoff now preserves the active hit highlight in Reader.

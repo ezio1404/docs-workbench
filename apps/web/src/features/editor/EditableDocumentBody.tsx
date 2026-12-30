@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
+import { OUTLINE_FOLLOW_MEASURE_KEY, OUTLINE_FOLLOW_TOP_OFFSET_PX } from "@/features/editor/editorConstants";
 import { EditorPane } from "@/features/editor/EditorPane";
 import { EditorPreview } from "@/features/editor/editorPreview";
 import { useEditor } from "@/features/editor/EditorProvider";
@@ -14,10 +15,9 @@ import { cn } from "@/lib/utils";
 //  - Split   : CM6 source + a live rendered preview (in-edit feedback).
 //  - Preview : the real Reader surface (annotations/bookmarks/outline anchor
 //              here and re-validate on save) — passed in as `preview`.
-// Reading builds no editor: the editor tab (a file-content fetch) and the CM6
-// view start on the first Editor/Split use of a document. From then on the pane
-// stays mounted (hidden) in Preview, so unsaved edits survive a mode toggle.
-// In Editor/Split the pane fills the reader body's scroll region
+// Reading never builds an editor: in Preview the CM6 session is opened only
+// once the document has been edited or shown in Editor/Split. After that the
+// pane stays mounted (hidden) in Preview so unsaved edits survive a mode toggle. In Editor/Split the pane fills the reader body's scroll region
 // (min-h-0 flex-1) so CM6 scrolls internally; in Preview the surface flows and
 // the reader body scrolls instead. The mode switch + Save button + conflict
 // dialog live in the Reader header (EditableDocumentToolbar); this body reads
@@ -66,26 +66,23 @@ export function EditableDocumentBody({
   modeRef.current = mode;
   const previewRef = useRef<HTMLDivElement | null>(null);
 
-  // The editor is wanted outside Preview, and in Preview once this document
-  // has been edited or shown in Editor/Split (state adjusted while rendering).
-  const tab = tabs.find((item) => item.path === path);
-  const [editedPath, setEditedPath] = useState<string | null>(null);
-  if (mode !== "preview" && editedPath !== path) setEditedPath(path);
-  const wantsEditor = mode !== "preview" || editedPath === path || Boolean(tab?.dirty);
-
   // Open (and activate) the editor tab for the active document. No seed: the
   // fetch path carries the precision-safe mtime token (ReadResult.mtime_ns is a
-  // rounded number, unsafe as the save concurrency token).
+  // rounded number, unsafe as the save concurrency token). Skipped in Preview
+  // until the document already has a session, so reading costs no extra fetch
+  // and no CodeMirror work.
   useEffect(() => {
-    if (wantsEditor) openEditorTab(path);
-  }, [openEditorTab, path, wantsEditor]);
+    if (mode === "preview" && !getSession(path)) return;
+    openEditorTab(path);
+  }, [getSession, mode, openEditorTab, path]);
 
   // Seed the live split preview when entering Split or switching documents;
   // keystrokes stream in through handleDocChanged below.
   useEffect(() => {
     if (mode !== "split") return;
     const session = getSession(path);
-    setPreviewContent(session?.view ? session.view.state.doc.toString() : session?.initialContent ?? document.content);
+    const liveState = session?.view?.state ?? session?.state;
+    setPreviewContent(liveState ? liveState.doc.toString() : session?.initialContent ?? document.content);
   }, [document.content, getSession, mode, path]);
 
   const handleDocChanged = useCallback(
@@ -159,21 +156,32 @@ export function EditableDocumentBody({
     let attachFrame = 0;
     let updateFrame = 0;
 
-    const update = () => {
-      updateFrame = 0;
-      const view = getSession(path)?.view;
-      if (!view) return;
-      const rect = view.scrollDOM.getBoundingClientRect();
-      // A few px below the top edge so a heading scrolled flush to the top still
-      // reads as the active section (mirrors the reader spy's top threshold).
-      const pos = view.posAtCoords({ x: rect.left + rect.width / 2, y: rect.top + 8 }, false);
-      const topLine = view.state.doc.lineAt(pos).number;
+    const publishTopLine = (topLine: number) => {
       let activeKey = headingKey(headings[0]);
       for (const heading of headings) {
         if (heading.line <= topLine) activeKey = headingKey(heading);
         else break;
       }
       setActiveHeadingKey((previous) => (previous === activeKey ? previous : activeKey));
+    };
+    const update = () => {
+      updateFrame = 0;
+      const view = getSession(path)?.view;
+      if (!view) return;
+      // Read inside CM6's own measure pass. Measuring here directly forced a
+      // synchronous layout on every document switch.
+      view.requestMeasure({
+        key: OUTLINE_FOLLOW_MEASURE_KEY,
+        read: (measured) => {
+          // A few px below the top edge so a heading scrolled flush to the top
+          // still reads as the active section (mirrors the reader spy's top
+          // threshold).
+          const top = measured.scrollDOM.getBoundingClientRect().top + OUTLINE_FOLLOW_TOP_OFFSET_PX;
+          const block = measured.lineBlockAtHeight(top - measured.documentTop);
+          return measured.state.doc.lineAt(block.from).number;
+        },
+        write: publishTopLine,
+      });
     };
     const onScroll = () => {
       if (updateFrame) return;
@@ -198,7 +206,11 @@ export function EditableDocumentBody({
     };
   }, [getSession, headings, mode, path, setActiveHeadingKey]);
 
-  const session = wantsEditor ? getSession(path) : undefined;
+  const tab = tabs.find((item) => item.path === path);
+  const session = getSession(path);
+  // Keep the pane (and its single CM6 view) mounted while the next document's
+  // content loads, so the view is reused instead of rebuilt.
+  const showEditorPane = mode !== "preview" || Boolean(session);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
@@ -217,18 +229,18 @@ export function EditableDocumentBody({
         )}
       >
         <div className={cn("flex min-h-0 min-w-0 flex-col", mode === "split" ? "flex-1" : "w-full")}>
-          {!wantsEditor ? null : session ? (
+          {showEditorPane && (
             <EditorPane
               active={mode !== "preview"}
-              initialContent={session.initialContent}
-              initialCursorLine={session.initialCursorLine}
+              session={session}
               lineNumbers={lineNumbersEnabled}
               path={path}
               onDocChanged={handleDocChanged}
               onSaveKey={requestSave}
               onViewChange={registerView}
             />
-          ) : (
+          )}
+          {!session && mode !== "preview" && (
             <div className="flex min-h-32 flex-1 items-center justify-center rounded-lg border bg-muted/35 text-sm text-muted-foreground">
               Loading editor…
             </div>

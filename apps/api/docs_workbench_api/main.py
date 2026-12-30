@@ -12,7 +12,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Query, Request, Response
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 
@@ -81,6 +81,7 @@ from .models import (
     PinRequest,
     PinsResult,
     RecentEntry,
+    RecentRequest,
     GitBlameResult,
     GitBlameLine,
     GitCommit,
@@ -582,6 +583,19 @@ def recents(
         raise vault_error(exc) from exc
 
 
+@app.post("/api/recents", response_model=RecentEntry)
+def record_recent_document(request: RecentRequest, vault: VaultDep) -> RecentEntry:
+    """Record that a document was opened. GET /api/read does not record it,
+    because clients also read documents they only prefetch."""
+    try:
+        vault.document_path(request.path)
+        return RecentEntry(**record_recent(vault, request.path))
+    except VaultError as exc:
+        raise vault_error(exc) from exc
+    except OSError as exc:
+        raise HTTPException(status_code=500, detail=f"Could not record recent document: {exc}") from exc
+
+
 @app.get("/api/pins", response_model=PinsResult)
 def list_pins(vault: VaultDep) -> PinsResult:
     try:
@@ -964,20 +978,12 @@ def indexing(vault: VaultDep) -> IndexingStatus:
         raise vault_error(exc) from exc
 
 
-def _record_recent_quietly(vault: Vault, path: str) -> None:
-    try:
-        record_recent(vault, path)
-    except OSError:
-        pass
-
-
 @app.get("/api/read", response_model=ReadResult)
 def read(
     vault: VaultDep,
     response: Response,
     path: str = Query(..., min_length=1),
     if_none_match: Annotated[str | None, Header(alias="If-None-Match")] = None,
-    background: BackgroundTasks = None,  # type: ignore[assignment]  # None only when called as a plain function
 ) -> ReadResult | Response:
     started_at = time.perf_counter()
     try:
@@ -992,12 +998,8 @@ def read(
         result = vault.read(path, source=source, stat=status)
         set_reader_cache_headers(response, etag)
         set_server_timing(response, "read", started_at)
-        # After the response: on NTFS this write was about 90% of the request
-        # (ai_docs/performance/2026-12-23-windows-native-switch-latency-audit.md).
-        if background is None:
-            _record_recent_quietly(vault, path)
-        else:
-            background.add_task(_record_recent_quietly, vault, path)
+        # No recents write here: a read is also what a prefetch does. A client
+        # that opens a document says so with POST /api/recents.
         return result
     except VaultError as exc:
         raise vault_error(exc) from exc

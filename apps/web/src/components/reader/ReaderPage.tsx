@@ -5,6 +5,8 @@ import { ReaderStatusBar } from "@/components/reader/ReaderStatusBar";
 import { ReaderSwitchPendingSurface } from "@/components/reader/ReaderSwitchPendingSurface";
 import { Button } from "@/components/ui/button";
 import { EditableDocumentBody } from "@/features/editor/EditableDocumentBody";
+import { READER_PENDING_SURFACE_DELAY_MS } from "@/features/reader/readerConstants";
+import { useDelayedFlag } from "@/features/reader/useDelayedFlag";
 import { EditableDocumentToolbar } from "@/features/editor/EditableDocumentToolbar";
 import { EditorModeSwitch } from "@/features/editor/EditorModeSwitch";
 import { useEditor } from "@/features/editor/EditorProvider";
@@ -125,7 +127,13 @@ export function ReaderPage({
   focusMode: boolean;
   onToggleFocusMode: () => void;
 }) {
-  const openingNextDocument = Boolean(activePath && activePath !== document?.path);
+  const loadingNextDocument = Boolean(activePath && activePath !== document?.path);
+  // Keep the current document on screen while the next one loads; the loading
+  // surface takes over only for a slow load, or when nothing is open yet.
+  // Swapping it in at once unmounted the body (and its editor) on every
+  // uncached open and shifted the layout.
+  const loadingIsSlow = useDelayedFlag(loadingNextDocument, READER_PENDING_SURFACE_DELAY_MS);
+  const openingNextDocument = loadingNextDocument && (loadingIsSlow || !document);
   const displayPath = openingNextDocument ? activePath : document?.path;
   const displayName = openingNextDocument
     ? activeDocumentSummary?.name || fallbackNameFromPath(activePath as string)
@@ -283,7 +291,7 @@ export function ReaderPage({
         onScroll={onScroll}
       >
         <div
-          aria-busy={openingNextDocument}
+          aria-busy={loadingNextDocument}
           className="reader-content-stability flex min-h-0 flex-1 flex-col"
           data-reader-loading={openingNextDocument ? "true" : undefined}
         >

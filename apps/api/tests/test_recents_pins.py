@@ -122,21 +122,62 @@ def test_pins_empty_initially(tmp_path: Path) -> None:
     assert read_pins(vault) == []
 
 
-# ── GET /api/read side-effect records recent ─────────────────────────────────
+def record_open(client: TestClient, vault_id: str, path: str):
+    return client.post("/api/recents", params={"vault_id": vault_id}, json={"path": path})
 
-def test_read_endpoint_records_recent(tmp_path: Path) -> None:
+
+# ── POST /api/recents ─────────────────────────────────────────────────────────
+
+def test_post_recent_records_open(tmp_path: Path) -> None:
     project = make_project(tmp_path)
     client = TestClient(main.app)
     vault_id = scan_project(client, project)
 
-    client.get("/api/read", params={"path": "reads/alpha.md", "vault_id": vault_id})
-    client.get("/api/read", params={"path": "reads/beta.md", "vault_id": vault_id})
+    first = record_open(client, vault_id, "reads/alpha.md")
+    record_open(client, vault_id, "reads/beta.md")
 
+    assert first.status_code == 200
+    assert first.json()["path"] == "reads/alpha.md"
     response = client.get("/api/recents", params={"vault_id": vault_id})
-    assert response.status_code == 200
     paths = [e["path"] for e in response.json()["entries"]]
-    assert paths[0] == "reads/beta.md"
-    assert "reads/alpha.md" in paths
+    assert paths == ["reads/beta.md", "reads/alpha.md"]
+
+
+def test_post_recent_rejects_missing_document(tmp_path: Path) -> None:
+    project = make_project(tmp_path)
+    client = TestClient(main.app)
+    vault_id = scan_project(client, project)
+
+    response = record_open(client, vault_id, "reads/nobody.md")
+
+    assert response.status_code == 400
+    assert client.get("/api/recents", params={"vault_id": vault_id}).json()["entries"] == []
+
+
+def test_post_recent_rejects_path_outside_vault(tmp_path: Path) -> None:
+    project = make_project(tmp_path)
+    write(tmp_path / "outside.md", "# Outside\n")
+    client = TestClient(main.app)
+    vault_id = scan_project(client, project)
+
+    response = record_open(client, vault_id, "../../outside.md")
+
+    assert response.status_code == 400
+    assert client.get("/api/recents", params={"vault_id": vault_id}).json()["entries"] == []
+
+
+# ── GET /api/read has no recents side effect ─────────────────────────────────
+
+def test_read_endpoint_does_not_record_recent(tmp_path: Path) -> None:
+    # A read is also what a prefetch does, so it must not count as an open.
+    project = make_project(tmp_path)
+    client = TestClient(main.app)
+    vault_id = scan_project(client, project)
+
+    response = client.get("/api/read", params={"path": "reads/alpha.md", "vault_id": vault_id})
+
+    assert response.status_code == 200
+    assert client.get("/api/recents", params={"vault_id": vault_id}).json()["entries"] == []
 
 
 # ── GET /api/recents ──────────────────────────────────────────────────────────
@@ -145,7 +186,7 @@ def test_recents_endpoint_returns_entries(tmp_path: Path) -> None:
     project = make_project(tmp_path)
     client = TestClient(main.app)
     vault_id = scan_project(client, project)
-    client.get("/api/read", params={"path": "reads/alpha.md", "vault_id": vault_id})
+    record_open(client, vault_id, "reads/alpha.md")
 
     response = client.get("/api/recents", params={"vault_id": vault_id})
     assert response.status_code == 200
@@ -155,7 +196,7 @@ def test_recents_endpoint_returns_entries(tmp_path: Path) -> None:
     assert "ts" in data["entries"][0]
 
 
-def test_recents_empty_before_any_read(tmp_path: Path) -> None:
+def test_recents_empty_before_any_open(tmp_path: Path) -> None:
     project = make_project(tmp_path)
     client = TestClient(main.app)
     vault_id = scan_project(client, project)
@@ -170,7 +211,7 @@ def test_recents_limit_param(tmp_path: Path) -> None:
     client = TestClient(main.app)
     vault_id = scan_project(client, project)
     for doc in ["alpha", "beta", "gamma"]:
-        client.get("/api/read", params={"path": f"reads/{doc}.md", "vault_id": vault_id})
+        record_open(client, vault_id, f"reads/{doc}.md")
 
     response = client.get("/api/recents", params={"vault_id": vault_id, "limit": 2})
     assert len(response.json()["entries"]) == 2

@@ -1,12 +1,18 @@
 from __future__ import annotations
 
 import json
+import threading
 import time
 from pathlib import Path
 
 from .vault import AIREAD_DIR, Vault
 
 RECENTS_MAX = 50
+
+# record_recent is a read-modify-write of one JSON file, and the server handles
+# requests on a thread pool, so two can be in flight at once. Without this lock
+# they overwrite each other and entries are lost.
+_RECENTS_WRITE_LOCK = threading.Lock()
 
 
 def _recents_path(vault: Vault) -> Path:
@@ -55,12 +61,17 @@ def _save_pins(vault: Vault, pins: list[str]) -> None:
     path.write_text(json.dumps({"pins": pins}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def record_recent(vault: Vault, rel_path: str) -> None:
-    """Record a document access. Called as a side-effect of GET /api/read."""
-    entries = _load_recents(vault)
-    entries = [e for e in entries if e.get("path") != rel_path]
-    entries.insert(0, {"path": rel_path, "ts": time.time()})
-    _save_recents(vault, entries[:RECENTS_MAX])
+def record_recent(vault: Vault, rel_path: str) -> dict:
+    """Move a document to the front of the recents list and return its entry.
+
+    Called by POST /api/recents when a client opens a document.
+    """
+    entry = {"path": rel_path, "ts": time.time()}
+    with _RECENTS_WRITE_LOCK:
+        entries = [e for e in _load_recents(vault) if e.get("path") != rel_path]
+        entries.insert(0, entry)
+        _save_recents(vault, entries[:RECENTS_MAX])
+    return entry
 
 
 def read_recents(vault: Vault, limit: int = 20) -> list[dict]:

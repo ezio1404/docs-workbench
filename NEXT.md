@@ -29,7 +29,7 @@ the measurement note under "Now". The previous `NEXT.md` (2026-06-28) is kept at
 |---|---|---|---|
 | N1 | ~~Merge `feat/zustand-unified-renderer` into `main`~~ ✅ 2026-10-31; start Track B on a fresh branch | Two tracks shared one branch | S |
 | N2 | Fast path step 0: daily launchers load the built `dist/` | ~750 → ~45 ms per switch, no product code | S |
-| N3 | Fast path steps 1 + 4: reading skips the editor; no body unmount on switch | The rest of the "minimum fast reading bundle"; no new endpoint | S–M |
+| N3 | ~~Fast path steps 1 + 4: reading skips the editor; no body unmount on switch~~ ✅ 2026-12-24, see the [perf note](ai_docs/performance/2026-12-24-file-switch-fixes.md) | The rest of the "minimum fast reading bundle" | S–M |
 
 N2's "~750 → ~45 ms" was measured in October on WSL2. On native Windows (2026-12-23, Editor mode, p50)
 the dev build took 62 ms warm and 148 ms cold; prod took 24 ms warm and 89 ms cold. See the

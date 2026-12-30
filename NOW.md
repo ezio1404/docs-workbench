@@ -1,6 +1,6 @@
 ---
-focus: Fast reading (NEXT N2, N3); Board v2 done, tldraw gets fixes only until the mydraw swap
-next: N2 daily launchers on the prod build, then N3 reading skips the editor
+focus: Fast reading (N3 merged, N2 left); decide on the rewrite trial
+next: N2 daily launchers on the prod build
 plan: NEXT.md
 ---
 # NOW
@@ -9,32 +9,33 @@ Use this file for the current project focus. Keep it short enough for an agent
 to read at the start of every session: the current focus and the one before it,
 nothing older. It is also the session handoff.
 
-## Current Focus (2026-12-22)
+## Current Focus (2026-12-30)
 
-- Next steps are N2 (daily launchers use the prod build) and N3 (reading skips
-  the editor, no body unmount on switch). See `NEXT.md`.
-- The Board stays on tldraw 5.5.2 with fixes only. Our own engine, mydraw, will
-  replace it once it passes the swap gate in `GOALS.md` (decided 2026-11-09).
+- N3 is done and merged: reading builds no editor, the editor keeps one
+  CodeMirror view, and the previous document stays on screen while the next one
+  loads. Numbers and limits:
+  `ai_docs/performance/2026-12-24-file-switch-fixes.md`.
+- The merge joined it with the 2026-12-27 rapid-click fix: at most one document
+  opens per frame. Recents are now written only by `POST /api/recents`, not by a
+  read. The merged build has not been timed on native Windows.
+- Next is N2. `./docs-workbench.sh lite` already runs the built app, but
+  `docs-workbench-run` and the desktop launchers still start the dev build.
+- Open question for the owner: build the small Tauri + Rust + Svelte trial? The
+  rewrite stack is not decided. Start from
+  `ai_docs/closeouts/2026-12-28-rewrite-options-and-next-start.md`.
+- Phone and tablet access by QR code is merged (`docs/3-dev/phone-access.md`).
+  Open: a real phone has not scanned the code, and the workspace is not laid out
+  for phone widths.
+- The "lags indefinitely" report (35 files, clicking down the list) was not
+  reproduced on the Windows PC. It needs a run on the machine where it happens.
 - The guard rails in `GOALS.md` are proposed and still need the owner's
   ratification.
+
+## Previous Focus (2026-12-22)
+
+- The Board stays on tldraw 5.5.2 with fixes only. Our own engine, mydraw, will
+  replace it once it passes the swap gate in `GOALS.md` (decided 2026-11-09).
 - Docs were reorganized 2026-12-23. The queue is `NEXT.md`, track status is
   `ROADMAP.md`, and retired files are in `ai_docs/_ARCHIVE/`.
-- 2026-12-29: phone and tablet access by QR code is built and not committed
-  (`docs/3-dev/phone-access.md`). Open: a real phone has not scanned the code,
-  and the workspace is not laid out for phone widths.
-
-## Handoff (2026-12-28)
-
-- The owner wants to rewrite the standalone app with other tools. The stack is
-  not decided. First question: build the small Tauri + Rust + Svelte trial?
-  Until then the queue above stands.
-- `packages/doc-view` works and is committed on branch `feat/doc-view`.
-- Start from `ai_docs/closeouts/2026-12-28-rewrite-options-and-next-start.md`.
-
-## Previous Focus (2026-10-21)
-
-- Board v2 Phases 0–5 are done (Board is a workspace tab inside AppShell).
-  Its "Later" row (templates, collaboration, Excalidraw) moved to mydraw on
-  2026-11-09.
-- `ROADMAP.md` was refreshed 2026-10-22 (all tracks, old vs new, stale-doc triage). The May–June history that
-  used to follow is in `ai_docs/_ARCHIVE/living-state/NOW-history-2026-05-to-2026-06.md`.
+- Board v2 Phases 0–5 are done (2026-10-21). Older history is in
+  `ai_docs/_ARCHIVE/living-state/NOW-history-2026-05-to-2026-06.md`.

@@ -712,6 +712,10 @@ class RecentsResult(BaseModel):
     entries: list[RecentEntry]
 
 
+class RecentRequest(BaseModel):
+    path: str = Field(..., min_length=1)
+
+
 class PinRequest(BaseModel):
     path: str = Field(..., min_length=1)
 
