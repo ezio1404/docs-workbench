@@ -96,6 +96,12 @@ export function useCommandItems(bindings: UseCommandItemsBindings): CommandPalet
       run: () => void navigate({ to: "/indexing" }),
     },
     {
+      id: "open-devices",
+      label: "Open on a phone or tablet (Devices)",
+      detail: "Show a code to scan from the same network",
+      run: () => void navigate({ to: "/devices" }),
+    },
+    {
       id: "open-document-details",
       label: "Open document details",
       detail: activeDocument?.path || "No reader file selected",

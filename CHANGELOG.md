@@ -10,6 +10,11 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Devices page (Settings → Devices, `/devices`): open the built app on a phone
+  or tablet on the same network by scanning a QR code. A device reads only the
+  folders ticked on the page; asking the AI and editing are separate switches,
+  off by default. Shows each connected device with its counts, and removes one
+  on request. See `docs/3-dev/phone-access.md`.
 - `./docs-workbench.sh`: run the built app in the background on one port
   (http://localhost:8788), on your machine (`lite`) or in Docker (`full`), with
   `stop`, `restart`, `status` and `logs`.

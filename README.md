@@ -88,6 +88,20 @@ Two settings, read from the environment or from a `.env` file at the repo root:
 | Select folder dialog, open in editor, Board PDF export | Yes | No: type the folder path; Board export falls back to browser print |
 | Ask agents (`claude`, `codex`) | Run natively | Use your host binaries through the mount; can break after a host CLI or OS upgrade |
 
+### On a phone or tablet
+
+The built app can be opened from a phone or tablet on the same Wi-Fi. Open
+**Settings → Devices** (http://localhost:8788/devices), tick the folder to
+share, press **Turn on and show a code**, and scan the code with the device's
+camera.
+
+A device reads only the folders you tick, and can read only: asking the AI and
+editing are separate switches, both off at first. The app itself keeps listening
+on your machine only; a relay on port `8789` (`DW_LAN_PORT`) checks each request
+before passing it on, and closes when the code and every device have expired.
+The pages travel over the network without encryption, so use it on a network you
+trust. Lite mode only. Details and limits: `docs/3-dev/phone-access.md`.
+
 Optional native desktop shell (Electron, additive — the browser flow stays
 first-class):
 

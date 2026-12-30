@@ -89,6 +89,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/lan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lan Status
+         * @description What the Devices page shows: on or off, the code, the switches and every device.
+         */
+        get: operations["lan_status_api_lan_get"];
+        put?: never;
+        /**
+         * Lan Action
+         * @description Turn access on or off, make a code, remove a device, or change a switch.
+         */
+        post: operations["lan_action_api_lan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/device": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Device Info
+         * @description Whether this page is open on a phone or tablet, and what it may do there.
+         */
+        get: operations["device_info_api_device_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -672,7 +716,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Paths */
+        /**
+         * Paths
+         * @description The saved folders. A phone or tablet sees only the ones the PC shares.
+         */
         get: operations["paths_api_paths_get"];
         put?: never;
         post?: never;
@@ -1984,6 +2031,18 @@ export interface components {
             truncated: boolean;
         };
         /**
+         * DeviceInfo
+         * @description Whether the page is open on a device, and what it may do there.
+         */
+        DeviceInfo: {
+            /** Device */
+            device: boolean;
+            /** Can Ask */
+            can_ask: boolean;
+            /** Can Change */
+            can_change: boolean;
+        };
+        /**
          * DocumentDetail
          * @description Route read model for ``/documents/$id`` (BE/DB Phase 1.1).
          *
@@ -2370,6 +2429,168 @@ export interface components {
              * @default 0
              */
             schema_version: number;
+        };
+        /**
+         * LanActionRequest
+         * @description One action from the Devices page. Which other fields are needed depends on `action`.
+         */
+        LanActionRequest: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "on" | "off" | "code" | "revoke" | "revoke-all" | "forget" | "hours" | "ask" | "change" | "share";
+            /**
+             * Id
+             * @description The device, for `revoke`.
+             */
+            id?: number | null;
+            /**
+             * Hours
+             * @description How long a device stays connected, for `hours`.
+             */
+            hours?: number | null;
+            /**
+             * Allow
+             * @description On or off, for `ask`, `change` and `share`.
+             */
+            allow?: boolean | null;
+            /**
+             * Root
+             * @description The folder, for `share`.
+             */
+            root?: string | null;
+        };
+        /**
+         * LanCode
+         * @description The current code, without its secret part: that is only inside `pair_url`.
+         */
+        LanCode: {
+            /** Created At */
+            created_at: string;
+            /** Expires At */
+            expires_at: string;
+            /** Uses */
+            uses: number;
+        };
+        /** LanDevice */
+        LanDevice: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** User Agent */
+            user_agent?: string | null;
+            /** Ip */
+            ip?: string | null;
+            /** Paired At */
+            paired_at: string;
+            /** Last Seen At */
+            last_seen_at?: string | null;
+            /** Expires At */
+            expires_at: string;
+            /** Revoked At */
+            revoked_at?: string | null;
+            /**
+             * Requests
+             * @default 0
+             */
+            requests: number;
+            /**
+             * Documents
+             * @default 0
+             */
+            documents: number;
+            /**
+             * Bytes Sent
+             * @default 0
+             */
+            bytes_sent: number;
+        };
+        /** LanNetwork */
+        LanNetwork: {
+            /** Address */
+            address: string;
+            /** Netmask */
+            netmask: string;
+            /** Name */
+            name: string;
+        };
+        /** LanRefused */
+        LanRefused: {
+            /** Ip */
+            ip: string;
+            /** At */
+            at: string;
+            /** Why */
+            why: string;
+        };
+        /** LanRights */
+        LanRights: {
+            /** Ask */
+            ask: boolean;
+            /** Change */
+            change: boolean;
+        };
+        /**
+         * LanStatus
+         * @description Everything the Devices page shows.
+         */
+        LanStatus: {
+            /** On */
+            on: boolean;
+            /**
+             * Error
+             * @default
+             */
+            error: string;
+            /**
+             * Off Reason
+             * @default
+             */
+            off_reason: string;
+            network?: components["schemas"]["LanNetwork"] | null;
+            /** Address */
+            address?: string | null;
+            /**
+             * Pair Url
+             * @description The address the QR code holds. Only while a code is valid.
+             */
+            pair_url?: string | null;
+            code?: components["schemas"]["LanCode"] | null;
+            /** Code Minutes */
+            code_minutes: number;
+            /** Session Hours */
+            session_hours: number;
+            /** Session Hour Choices */
+            session_hour_choices: number[];
+            rights: components["schemas"]["LanRights"];
+            /** Shared Roots */
+            shared_roots: string[];
+            /**
+             * Page Served
+             * @description False when only the API runs here, so a device would get no page.
+             */
+            page_served: boolean;
+            /** Port */
+            port: number;
+            /** Started At */
+            started_at?: string | null;
+            /**
+             * Open Connections
+             * @default 0
+             */
+            open_connections: number;
+            /**
+             * Refused
+             * @default 0
+             */
+            refused: number;
+            last_refused?: components["schemas"]["LanRefused"] | null;
+            /** Devices */
+            devices: components["schemas"]["LanDevice"][];
+            /** Now */
+            now: string;
         };
         /** LinkResolveResult */
         LinkResolveResult: {
@@ -2904,6 +3125,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lan_status_api_lan_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LanStatus"];
+                };
+            };
+        };
+    };
+    lan_action_api_lan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LanActionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LanStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    device_info_api_device_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceInfo"];
                 };
             };
         };

@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import logging
 import os
 import threading
 import time
@@ -11,9 +12,9 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Query, Response
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 
 from .agents import AgentRun, AgentStreamEvent, list_agents, run_agent, stream_agent
 from .agents import token_usage_dict
@@ -139,6 +140,10 @@ from .vault import (
 from .versions import discover_versions, slug_key, split_version, versions_enabled
 from .extraction.jobs import JobManager
 from .extraction.router import router as extraction_router
+from .lan import device_scope
+from .lan.device_scope import FolderNotShared
+from .lan.router import router as lan_router
+from .lan.service import LanAccess
 from .vault_tokens import (
     document_from_id,
     document_id_for,
@@ -174,19 +179,37 @@ def cors_origin_regex() -> str | None:
     return r"https?://(localhost|127\.0\.0\.1)(:\d+)?"
 
 
+async def resume_phone_access(access: LanAccess) -> None:
+    """Reopen access for phones and tablets if it was on. A failure here must not stop the app."""
+    try:
+        await access.resume()
+    except Exception:
+        logging.getLogger(__name__).exception("Could not reopen access for phones and tablets")
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     ensure_token_secret()
     # Extraction job pool (BE A-5): process-isolated, created once per process.
     _app.state.job_manager = JobManager()
+    _app.state.lan = LanAccess(_app)
+    await resume_phone_access(_app.state.lan)
     try:
         yield
     finally:
+        await _app.state.lan.shutdown()
         _app.state.job_manager.shutdown()
 
 
 app = FastAPI(title="Docs Workbench API", version="0.1.0", lifespan=lifespan)
 app.include_router(extraction_router)
+app.include_router(lan_router)
+
+
+@app.exception_handler(FolderNotShared)
+async def folder_not_shared(_request: Request, exc: FolderNotShared) -> JSONResponse:
+    """A phone or tablet asked for a folder the PC has not shared."""
+    return JSONResponse(status_code=403, content={"detail": str(exc)})
 
 app.add_middleware(
     CORSMiddleware,
@@ -837,23 +860,37 @@ def files_write(request: FileWriteRequest, vault: VaultDep) -> FileWriteResult:
 
 @app.post("/api/scan", response_model=ScanResult)
 def scan(request: ScanRequest) -> ScanResult:
+    from_device = device_scope.current() is not None
     try:
         vault = Vault.from_input(request.path, prefer_ai_docs=request.prefer_ai_docs)
-        result = vault.scan().model_copy(update={"vault_id": vault_id_for(vault.root)})
-        path_registry.record(
-            path=request.path,
-            normalized_path=normalize_input_path(request.path),
-            vault_root=str(vault.root),
-            prefer_ai_docs=request.prefer_ai_docs,
-        )
+        # Signed before the folder is walked: for a phone or tablet this refuses a
+        # folder the PC does not share.
+        vault_id = vault_id_for(vault.root)
+        result = vault.scan().model_copy(update={"vault_id": vault_id})
+        if not from_device:
+            # The list of saved folders is the PC's own; a device's scan leaves it alone.
+            path_registry.record(
+                path=request.path,
+                normalized_path=normalize_input_path(request.path),
+                vault_root=str(vault.root),
+                prefer_ai_docs=request.prefer_ai_docs,
+            )
         return result
     except VaultError as exc:
+        if from_device:
+            # The same answer as for a folder that is not shared, so a device cannot
+            # learn which other paths exist on the PC.
+            raise FolderNotShared() from exc
         raise vault_error(exc) from exc
 
 
 @app.get("/api/paths", response_model=PathRegistryResult)
 def paths() -> PathRegistryResult:
-    return path_registry.list()
+    """The saved folders. A phone or tablet sees only the ones the PC shares."""
+    saved = path_registry.list()
+    if device_scope.current() is None:
+        return saved
+    return PathRegistryResult(paths=[entry for entry in saved.paths if device_scope.is_shared(entry.vault_root)])
 
 
 @app.delete("/api/paths", response_model=PathRegistryResult)

@@ -85,6 +85,14 @@ const indexingRoute = createRoute({
   component: lazyRouteComponent(() => import("@/routes/IndexingRoute"), "IndexingRoute"),
 });
 
+// Access from phones and tablets on the same network. Managed on this PC only.
+const devicesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "devices",
+  validateSearch: validateCompactRouteSearch,
+  component: lazyRouteComponent(() => import("@/routes/DevicesRoute"), "DevicesRoute"),
+});
+
 // Board is a workspace page, but AppShellWorkspaceMain mounts it outside the
 // Outlet so it stays alive across tab switches; the route renders nothing. The
 // loader only warms the chunk on hover/intent preload.
@@ -110,6 +118,7 @@ const routeTree = rootRoute.addChildren([
   compareRoute,
   askRoute,
   indexingRoute,
+  devicesRoute,
   boardRoute,
   documentRoute,
 ]);

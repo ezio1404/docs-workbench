@@ -82,7 +82,8 @@ function StatusPill({ ok, warn, children }: { ok: boolean; warn: boolean; childr
   );
 }
 
-export function OpsPage({ title, children }: { title: string; children: ReactNode }) {
+// `wide` is for pages that hold a table; the default width suits a short list of facts.
+export function OpsPage({ title, children, wide = false }: { title: string; children: ReactNode; wide?: boolean }) {
   return (
     <div className="min-h-screen overflow-y-auto bg-background text-foreground">
       <header className="flex items-center gap-3 border-b bg-background px-4 py-3">
@@ -91,7 +92,7 @@ export function OpsPage({ title, children }: { title: string; children: ReactNod
         </Link>
         <h1 className="text-sm font-semibold">{title}</h1>
       </header>
-      <main className="mx-auto max-w-2xl p-6">{children}</main>
+      <main className={`mx-auto p-6 ${wide ? "max-w-5xl" : "max-w-2xl"}`}>{children}</main>
     </div>
   );
 }

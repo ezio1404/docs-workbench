@@ -17,6 +17,7 @@ from functools import lru_cache
 from hashlib import sha256
 from pathlib import Path
 
+from .lan.device_scope import ensure_root_allowed
 from .vault import Vault, VaultError, resolve_ai_docs_root
 
 
@@ -100,7 +101,9 @@ def sign(payload: str) -> str:
 
 
 def vault_id_for(root: Path) -> str:
+    """Sign a vault id for `root`. A phone or tablet only gets one for a folder the PC shares."""
     root_value = str(root.resolve())
+    ensure_root_allowed(root_value)
     vault_for_signed_root(root_value)
     payload = b64encode(
         json.dumps(
@@ -139,7 +142,11 @@ def vault_from_id(vault_id: str) -> Vault:
         raise VaultError("Invalid vault_id") from exc
     if data.get("version") != TOKEN_VERSION or not isinstance(data.get("root"), str):
         raise VaultError("Unsupported vault_id")
-    return vault_for_signed_root(data["root"])
+    vault = vault_for_signed_root(data["root"])
+    # Every route that takes a vault id or a document id comes through here, so this
+    # one check keeps a phone or tablet inside the folders the PC shares.
+    ensure_root_allowed(vault.root)
+    return vault
 
 
 def document_id_for(vault_id: str, rel_path: str) -> str:
