@@ -109,11 +109,11 @@ first-class):
 ./docs-workbench-desktop
 ```
 
-This starts the Vite dev server, then launches Electron. The shell spawns its
-own `uvicorn` on a random free port, waits for `/api/health`, and kills that
-backend on quit — so it does not collide with a separate `./docs-workbench-run`
-on `8787`. Under WSLg, pass `--no-sandbox` if the renderer fails to start.
-Requires `uv` on `PATH`. (`just desktop` runs the same flow.)
+This builds the page when its source changed, then launches Electron. The shell
+runs its own API and page on port `8790` (`DW_DESKTOP_PORT`), waits for
+`/api/health`, and stops that backend on quit. Add `--dev` to load the page from
+a Vite dev server with live reload instead (`just desktop` does the same). Under
+WSLg, pass `--no-sandbox` if the renderer fails to start. Requires `uv` on `PATH`.
 
 Shared AI-agent guidance lives in `.agents/`, with `AGENTS.md` as the single
 source that lists every skill and command. Codex reads `AGENTS.md` natively,
