@@ -1,7 +1,7 @@
 """ASGI entry for the built app: the API and the built web page on one port.
 
-`docs_workbench_api.main:app` stays API-only; dev, the desktop shell and the tests
-use it. `./docs-workbench.sh` and the Docker image run this module instead.
+`docs_workbench_api.main:app` stays API-only; dev and the tests use it.
+`./docs-workbench.sh`, the desktop shell and the Docker image run this module instead.
 """
 
 from __future__ import annotations

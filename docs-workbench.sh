@@ -6,6 +6,7 @@
 #   ./docs-workbench.sh restart   restart the running mode with your latest code
 #   ./docs-workbench.sh status    which mode is running
 #   ./docs-workbench.sh logs      follow the app log (Ctrl+C stops following, not the app)
+#   ./docs-workbench.sh build     only build the page, if its source changed (the desktop launcher uses this)
 # Changing docs-workbench itself? Use ./docs-workbench-run (live reload on :5173); it can run next to this.
 # Nothing here deletes data: your documents stay where they are, app state is in ~/.local/share/docs-workbench.
 set -euo pipefail
@@ -129,5 +130,6 @@ case "${1:-}" in
       full) docker compose logs -f app ;;
       none) echo "Nothing running."; [[ -f $LOG_FILE ]] && tail -20 "$LOG_FILE" ;;
     esac ;;
-  *) sed -n '2,10p' "$0"; exit 2 ;;
+  build) mkdir -p $STATE_DIR; build_web ;;
+  *) sed -n '2,11p' "$0"; exit 2 ;;
 esac

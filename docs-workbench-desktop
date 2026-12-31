@@ -7,8 +7,19 @@ cd "$ROOT_DIR"
 WEB_HOST="${WEB_HOST:-127.0.0.1}"
 WEB_PORT="${WEB_PORT:-5173}"
 
+# --dev loads the page from a Vite dev server (live reload) instead of the built page.
+INSTALL=0 DEV=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --install) INSTALL=1 ;;
+    --dev) DEV=1 ;;
+    *) break ;;
+  esac
+  shift
+done
+
 if ! command -v pnpm >/dev/null 2>&1; then
-  echo "pnpm is required for the desktop shell (Vite renderer + Electron). Install pnpm, then rerun this launcher." >&2
+  echo "pnpm is required for the desktop shell (page build + Electron). Install pnpm, then rerun this launcher." >&2
   exit 1
 fi
 
@@ -17,10 +28,19 @@ if ! command -v uv >/dev/null 2>&1; then
   exit 1
 fi
 
-if [ "${1:-}" = "--install" ]; then
+if [ "$INSTALL" = 1 ]; then
   uv sync
   pnpm install
-  shift
+fi
+
+echo "Docs Workbench desktop shell (Electron around the web + API pair)"
+echo "Under WSLg, pass --no-sandbox if the renderer fails to start."
+
+if [ "$DEV" = 0 ]; then
+  ./docs-workbench.sh build
+  unset DW_DEV_SERVER_URL
+  # Extra args ("$@") pass straight to Electron, e.g. --no-sandbox under WSLg.
+  exec pnpm --filter @docs-workbench/desktop exec electron . "$@"
 fi
 
 export WEB_HOST WEB_PORT
@@ -29,16 +49,14 @@ export WEB_HOST WEB_PORT
 # uvicorn on a free port, so it never collides with a separate backend on 8787.
 export DW_DEV_SERVER_URL="${DW_DEV_SERVER_URL:-http://${WEB_HOST}:${WEB_PORT}}"
 
-echo "Docs Workbench desktop shell (Electron around the web + API pair)"
 echo "Renderer dev server: ${DW_DEV_SERVER_URL} (log: /tmp/dw-web-dev.log)"
 echo "The shell spawns the API on a free port and gates the window on /api/health."
-echo "Under WSLg, pass --no-sandbox if the renderer fails to start."
 
 # Start the Vite dev server in the background; kill it when the shell exits.
-pnpm --filter @docs-workbench/web dev > /tmp/dw-web-dev.log 2>&1 &
+# Vite itself, not `pnpm dev`: stopping pnpm would leave its Vite child running.
+(cd apps/web && exec node_modules/.bin/vite --host "$WEB_HOST" --port "$WEB_PORT") > /tmp/dw-web-dev.log 2>&1 &
 WEB_PID=$!
 trap 'kill "$WEB_PID" 2>/dev/null || true' EXIT
 
 # Run (not exec) so the EXIT trap fires and stops Vite when the window closes.
-# Extra args ("$@") pass straight to Electron, e.g. --no-sandbox under WSLg.
 pnpm --filter @docs-workbench/desktop exec electron . "$@"
