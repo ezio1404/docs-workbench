@@ -33,6 +33,9 @@ export type EditorPaneProps = {
   // compartment, so it never recreates the view.
   lineNumbers: boolean;
   onViewChange: (path: string, view: EditorView | null) => void;
+  // Fires on every edit, at once: a click right after typing must find the
+  // document already marked unsaved and its tab pinned.
+  onEdited: (path: string) => void;
   // Debounced: fires with the latest doc text after edits settle.
   onDocChanged: (path: string, content: string, cursorLine: number) => void;
   onSaveKey: () => void;
@@ -49,6 +52,7 @@ export const EditorPane = memo(function EditorPane({
   active,
   lineNumbers,
   onViewChange,
+  onEdited,
   onDocChanged,
   onSaveKey,
 }: EditorPaneProps) {
@@ -67,8 +71,8 @@ export const EditorPane = memo(function EditorPane({
   // or settings change (that would drop the view and unsaved edits).
   const appearanceRef = useRef<EditorAppearance>({ dark, lineNumbers });
   appearanceRef.current = { dark, lineNumbers };
-  const callbacksRef = useRef({ onDocChanged, onSaveKey, onViewChange });
-  callbacksRef.current = { onDocChanged, onSaveKey, onViewChange };
+  const callbacksRef = useRef({ onDocChanged, onEdited, onSaveKey, onViewChange });
+  callbacksRef.current = { onDocChanged, onEdited, onSaveKey, onViewChange };
 
   // Report the shown document's text now, cancelling the pending debounce.
   // Called before a swap so a late timer can never attribute one document's
@@ -89,6 +93,7 @@ export const EditorPane = memo(function EditorPane({
       if (!update.docChanged) return;
       // A baseline swap (reload-theirs) matches disk; don't flag it dirty.
       if (update.transactions.some((tr) => tr.annotation(BaselineReplace))) return;
+      if (shownRef.current) callbacksRef.current.onEdited(shownRef.current.path);
       if (debounceRef.current !== null) window.clearTimeout(debounceRef.current);
       debounceRef.current = window.setTimeout(() => flushDocChangeRef.current(), DOC_CHANGE_DEBOUNCE_MS);
     };

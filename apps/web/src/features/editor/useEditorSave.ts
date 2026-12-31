@@ -56,7 +56,7 @@ export function useEditorSave() {
           content,
           expected_mtime_ns: expectedMtimeNs,
         });
-        markTabSaved(path, result.mtime_ns);
+        markTabSaved(path, result.mtime_ns, content);
         refreshReaderAfterSave(path);
       } catch (error) {
         if (error instanceof FileWriteConflictError) {
