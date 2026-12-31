@@ -58,7 +58,11 @@ export function AppShellRightAside({
   // Hidden in focus mode and on Ask (ZenNotes-calm default keeps reading clean).
   const hidden = readerLayoutFocused || activePage === "ask" || activePage === "board";
   return (
-    <aside className={cn("reader-side-scroll min-h-0 overflow-auto border-l bg-muted/30 p-3", hidden && "hidden")}>
+    <aside className={cn(
+        "reader-side-scroll min-h-0 overflow-auto border-l bg-muted/30 p-3",
+        activePage === "reader" ? "max-lg:absolute max-lg:inset-0 max-lg:z-30 max-lg:bg-background" : "max-lg:max-h-[35%] max-lg:shrink-0 max-lg:border-l-0 max-lg:border-t",
+        hidden && "hidden",
+      )}>
       {activePage === "reader" ? (
         <ReaderSidePanel {...readerSidePanelProps} onCollapse={onToggleRightPanel} />
       ) : activePage === "compare" ? (
@@ -91,7 +95,7 @@ function CollapsedSidePanelRail({
   onSelectTab: (tab: ReaderUrlPanel) => void;
 }) {
   return (
-    <aside className="reader-side-scroll flex min-h-0 flex-col items-center gap-1 overflow-y-auto border-l bg-muted/30 py-2">
+    <aside className="reader-side-scroll flex min-h-0 flex-col items-center gap-1 overflow-y-auto border-l bg-muted/30 py-2 max-lg:shrink-0 max-lg:flex-row max-lg:border-t max-lg:px-3 max-lg:py-1 max-lg:border-l-0">
       <button
         aria-label="Show side panel"
         className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-transparent text-muted-foreground hover:border-border hover:bg-background hover:text-foreground"
@@ -101,7 +105,7 @@ function CollapsedSidePanelRail({
       >
         <ChevronsLeft className="h-4 w-4" />
       </button>
-      <div className="my-1 h-px w-6 bg-border" />
+      <div className="my-1 h-px w-6 bg-border max-lg:mx-1 max-lg:my-0 max-lg:h-6 max-lg:w-px" />
       {READER_PANEL_TABS.map(({ id, label, icon: Icon }) => (
         <button
           key={id}

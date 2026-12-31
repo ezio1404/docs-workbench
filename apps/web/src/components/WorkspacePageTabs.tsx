@@ -22,7 +22,7 @@ export function WorkspacePageTabs({
 }) {
   return (
     <div
-      className="inline-grid h-9 shrink-0 grid-flow-col auto-cols-fr gap-1 rounded-md border bg-muted/35 p-1"
+      className="inline-grid h-9 shrink-0 grid-flow-col auto-cols-fr gap-1 rounded-md border bg-muted/35 p-1 max-sm:order-last max-sm:w-full"
       role="tablist"
       aria-label="Workspace pages"
     >
@@ -33,7 +33,7 @@ export function WorkspacePageTabs({
             <button
               key={page.id}
               className={cn(
-                "inline-flex h-7 items-center justify-center gap-1.5 whitespace-nowrap rounded px-3 text-xs font-medium text-muted-foreground hover:bg-background hover:text-foreground",
+                "inline-flex h-7 items-center justify-center gap-1.5 whitespace-nowrap rounded px-3 text-xs max-sm:px-1 font-medium text-muted-foreground hover:bg-background hover:text-foreground",
                 active && "bg-primary text-primary-foreground shadow-sm hover:bg-primary hover:text-primary-foreground",
               )}
               role="tab"
@@ -43,7 +43,7 @@ export function WorkspacePageTabs({
               onFocus={() => onPrefetchPage(page.id)}
               onMouseEnter={() => onPrefetchPage(page.id)}
             >
-              <Icon className="h-4 w-4 shrink-0" />
+              <Icon className="h-4 w-4 shrink-0 max-sm:hidden" />
               <span>{page.label}</span>
             </button>
           );

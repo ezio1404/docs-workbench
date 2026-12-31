@@ -10,7 +10,11 @@ import {
   saveTreeSortDir,
   saveTreeSortMode,
 } from "@/features/persistence/workspaceStorage";
+import { useSideColumnOpen } from "@/features/workspace/useSideColumnOpen";
 import type { TreeSortDir, TreeSortMode } from "@/lib/workbench";
+
+const loadSourceColumnOpen = () => !loadSourceColumnCollapsed();
+const saveSourceColumnOpen = (open: boolean) => saveSourceColumnCollapsed(!open);
 
 // Per-device Sources-column preferences (collapse, sort mode/direction) plus the
 // per-vault top-level source order. Split out of useAppShellController to keep
@@ -18,7 +22,7 @@ import type { TreeSortDir, TreeSortMode } from "@/lib/workbench";
 export function useSourceColumnPrefs(vaultId: string) {
   const [treeSortMode, setTreeSortModeState] = useState<TreeSortMode>(() => loadTreeSortMode());
   const [treeSortDir, setTreeSortDirState] = useState<TreeSortDir>(() => loadTreeSortDir());
-  const [sourceColumnCollapsed, setSourceColumnCollapsedState] = useState<boolean>(() => loadSourceColumnCollapsed());
+  const { open, setOpen, closeIfNarrow } = useSideColumnOpen(loadSourceColumnOpen, saveSourceColumnOpen);
   const [sourceOrder, setSourceOrder] = useState<string[]>([]);
 
   const setTreeSortMode = useCallback((mode: TreeSortMode) => {
@@ -37,13 +41,7 @@ export function useSourceColumnPrefs(vaultId: string) {
     saveTreeSortDir(dir);
   }, []);
 
-  const toggleSourceColumn = useCallback(() => {
-    setSourceColumnCollapsedState((previous) => {
-      const next = !previous;
-      saveSourceColumnCollapsed(next);
-      return next;
-    });
-  }, []);
+  const toggleSourceColumn = useCallback(() => setOpen(!open), [open, setOpen]);
 
   // Load the saved top-level source order whenever the active vault changes; a
   // missing entry simply leaves the scan order untouched.
@@ -74,7 +72,8 @@ export function useSourceColumnPrefs(vaultId: string) {
     setSourceOrder,
     setTreeSortDir,
     setTreeSortMode,
-    sourceColumnCollapsed,
+    closeSourcesIfNarrow: closeIfNarrow,
+    sourceColumnCollapsed: !open,
     sourceOrder,
     toggleSourceColumn,
     treeSortDir,

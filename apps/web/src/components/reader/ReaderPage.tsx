@@ -184,13 +184,14 @@ export function ReaderPage({
       )}
       <div
         className={cn(
-          "reader-edge-header -mx-4 mt-4 mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2 px-4 pb-3",
+          "reader-edge-header -mx-4 mt-4 mb-3 max-sm:mt-2 max-sm:mb-1 flex shrink-0 flex-wrap items-center justify-between gap-2 px-4 pb-3",
           // Zen mode fades the last chrome away; hovering the top strip or
           // keyboard-focusing a control (e.g. on entry) brings it back.
           focusMode && "opacity-0 hover:opacity-100 focus-within:opacity-100 motion-safe:transition-opacity",
         )}
       >
-        <div className="min-w-0">
+        {/* On a phone the tab above already names the file. */}
+        <div className="min-w-0 max-sm:sr-only">
           <h1 className="truncate text-lg font-semibold">{displayName || "No file selected"}</h1>
           {displayPath ? (
             <ReaderBreadcrumb path={displayPath} />
@@ -235,6 +236,7 @@ export function ReaderPage({
                 <Maximize2 className="h-4 w-4" />
               </Button>
               <Button
+                className="max-sm:hidden"
                 size="icon-sm"
                 variant={pinned && activeLoadedDocument ? "default" : "secondary"}
                 disabled={!activeLoadedDocument}
@@ -244,6 +246,7 @@ export function ReaderPage({
                 {pinned ? <PinOff className="h-4 w-4" /> : <Pin className="h-4 w-4" />}
               </Button>
               <Button
+                className="max-sm:hidden"
                 size="icon-sm"
                 variant="secondary"
                 disabled={!activeLoadedDocument}
@@ -253,6 +256,7 @@ export function ReaderPage({
                 <Pencil className="h-4 w-4" />
               </Button>
               <Button
+                className="max-sm:hidden"
                 size="icon-sm"
                 variant="secondary"
                 disabled={!activeLoadedDocument}

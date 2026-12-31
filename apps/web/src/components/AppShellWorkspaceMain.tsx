@@ -50,7 +50,7 @@ export function AppShellWorkspaceMain({
     <main
       ref={isReader ? undefined : readerScrollRef}
       className={cn(
-        "min-h-0 overflow-x-hidden",
+        "min-h-0 overflow-x-hidden max-lg:flex-1",
         // `reader-main-scroll` carries scrollbar styling + `scrollbar-gutter: stable`.
         // In reader mode `<main>` does not scroll (the inner body does), so applying
         // it here would reserve a phantom gutter on the right and leave a gap; only
