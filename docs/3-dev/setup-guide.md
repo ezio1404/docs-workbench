@@ -113,17 +113,24 @@ The desktop shell is an optional native window around the existing web + API
 pair. It is additive: the browser flow above stays first-class and unchanged.
 
 ```bash
-just desktop
-# or, without just:
-./docs-workbench-desktop
+./docs-workbench-desktop          # the built page, for daily use
+./docs-workbench-desktop --dev    # live reload, for working on the page (also: just desktop)
 ```
 
-This starts the Vite dev server, then launches Electron. The shell spawns its
-own `uvicorn` on a random free port, waits for `/api/health` to go green before
-showing the window, and kills that backend on quit. The renderer is served from
-the dev server (`http://127.0.0.1:5173`) and talks straight to the shell's API
-port (injected by the preload), so it does not collide with a separately running
-backend on `8787`.
+The default builds the page when its source changed, then launches Electron. The
+shell runs one `uvicorn` that serves the API and the page on port `8790`
+(`DW_DESKTOP_PORT`), waits for `/api/health` before showing the window, and stops
+it on quit. The port is fixed because the page's settings (theme, last folder)
+are stored per address; if it is taken, the shell uses a free one and settings
+start fresh for that run.
+
+With `--dev` the page comes from the Vite dev server (`http://127.0.0.1:5173`)
+and talks to the shell's API on a random free port, so it does not collide with a
+separately running backend on `8787`.
+
+A `docs-workbench-desktop.exe` compiled before 2026-12-30 has the old script
+inside and still starts the dev build. Use `docs-workbench-desktop.cmd`, or
+compile the `.ps1` again.
 
 Notes:
 

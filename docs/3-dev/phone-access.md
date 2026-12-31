@@ -1,7 +1,7 @@
 # Access from a phone or tablet
 
-Date: 2026-12-29. Status: built and tested on one Windows 11 PC. No real phone
-has scanned the code yet.
+Date: 2026-12-29, layout updated 2026-12-30. Status: built and tested on one
+Windows 11 PC. No real phone has scanned the code yet.
 
 docs-workbench has no login, so it listens on this PC only (`127.0.0.1`). This
 feature lets a phone or tablet on the same network read a folder you choose, by
@@ -110,13 +110,18 @@ through the relay, and its host name must be `127.0.0.1`, `localhost` or `::1`.
 - **Built app only.** In development (`./docs-workbench-run`) the API does not
   serve the page, so a device would get the API alone. The Devices page says so.
 - **Not in Docker (`full`) or behind WSL2 NAT.** The relay port is not
-  published, and the container sees the Docker network, not the Wi-Fi.
+  published, and the container sees the Docker network, not the Wi-Fi. Under
+  WSL2 the code then holds an address such as `192.168.218.234` that a phone
+  cannot reach. Run the app on Windows itself, or set
+  `networkingMode=mirrored` under `[wsl2]` in `%UserProfile%\.wslconfig` and
+  allow port 8789 in the Hyper-V firewall (not tried with this app yet).
 - **Firewall.** Other devices must be able to reach port 8789 on the PC. On
   Windows, allow Python when asked. The app does not change firewall rules.
-- **The workspace is not laid out for phones.** A tablet shows it well. On a
-  phone-width screen the toolbar is cut off and the panels stack; collapse the
-  Sources and Panel sections to read. Controls a device may not use (edit, open
-  folder) are still shown and answer with the refusal message.
+- **Small screens.** Below 1024 px, Sources and the side panel are slim bars that
+  open over the document and close when you pick something. Checked in emulated
+  iPhone 13 and iPad Mini sizes. The Compare toolbar is still cut off on a phone.
+- Some controls a device may not use (such as edit) are still shown and answer
+  with the refusal message.
 - Finding the network and its mask was tested on Windows only. The Linux
   (`ip`) and macOS (`ifconfig`) paths are written but not run.
 - IPv4 only.

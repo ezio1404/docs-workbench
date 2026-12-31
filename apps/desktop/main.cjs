@@ -8,10 +8,10 @@
 // URL, exposes a native folder picker, and bridges the keyboard registry to the
 // native menu. The browser flow (vite dev + uvicorn) stays first-class.
 //
-// Stage A is a DEV shell: the renderer is served by the Vite dev server
-// (DW_DEV_SERVER_URL, default http://127.0.0.1:5173, already a CORS-allowed
-// origin). Loading packaged built files via a custom protocol + electron-builder
-// is Stage B.
+// By default the shell shows the built page (apps/web/dist), which its own API
+// serves on the same port. Set DW_DEV_SERVER_URL to load the page from a Vite
+// dev server instead (the launchers do that with --dev). Packaging with
+// electron-builder is Stage B.
 
 const { app, BrowserWindow, Menu, dialog, ipcMain, shell } = require("electron");
 const path = require("node:path");
@@ -22,9 +22,13 @@ const { spawn, execFileSync } = require("node:child_process");
 
 const API_HOST = "127.0.0.1";
 const DEEP_LINK_SCHEME = "docsworkbench";
-const DEV_SERVER_URL = process.env.DW_DEV_SERVER_URL || "http://127.0.0.1:5173";
+const DEV_SERVER_URL = process.env.DW_DEV_SERVER_URL || ""; // empty = the built page
+// Fixed, because the page's settings (theme, last folder) are stored per origin:
+// a new port on every launch would forget them.
+const BUILT_APP_PORT = Number(process.env.DW_DESKTOP_PORT) || 8790;
 const REPO_ROOT = path.resolve(__dirname, "..", "..");
 const API_DIR = path.join(REPO_ROOT, "apps", "api");
+const BUILT_PAGE = path.join(REPO_ROOT, "apps", "web", "dist", "index.html");
 // Shared modern Windows folder dialog (also used by the web/API picker).
 const PICK_FOLDER_SCRIPT = path.join(API_DIR, "docs_workbench_api", "pick_folder.ps1");
 const BOOT_TIMEOUT_MS = 45000;
@@ -42,12 +46,12 @@ const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // ── Backend lifecycle ──────────────────────────────────────────────────────
 
-function findFreePort() {
+function findFreePort(wanted = 0) {
   return new Promise((resolve, reject) => {
     const server = net.createServer();
     server.unref();
     server.on("error", reject);
-    server.listen(0, API_HOST, () => {
+    server.listen(wanted, API_HOST, () => {
       const { port } = server.address();
       server.close(() => resolve(port));
     });
@@ -55,10 +59,11 @@ function findFreePort() {
 }
 
 function startApi(port) {
-  log(`spawning backend: uv run uvicorn … --port ${port} (cwd ${API_DIR})`);
+  const entry = DEV_SERVER_URL ? "docs_workbench_api.main:app" : "docs_workbench_api.web_app:app";
+  log(`spawning backend: uv run uvicorn ${entry} --port ${port} (cwd ${API_DIR})`);
   const child = spawn(
     "uv",
-    ["run", "uvicorn", "docs_workbench_api.main:app", "--host", API_HOST, "--port", String(port)],
+    ["run", "uvicorn", entry, "--host", API_HOST, "--port", String(port)],
     { cwd: API_DIR, env: { ...process.env }, stdio: ["ignore", "pipe", "pipe"] },
   );
   child.stdout.on("data", (d) => process.stdout.write(`[api] ${d}`));
@@ -175,7 +180,12 @@ async function relaunchBackend() {
 
 async function bootBackend() {
   try {
-    apiPort = await findFreePort();
+    apiPort = DEV_SERVER_URL
+      ? await findFreePort()
+      : await findFreePort(BUILT_APP_PORT).catch(() => {
+          log(`port ${BUILT_APP_PORT} is taken; using a free one, so page settings start fresh this time`);
+          return findFreePort();
+        });
   } catch (err) {
     dialog.showErrorBox("Docs Workbench", `Could not find a free port: ${err.message}`);
     app.quit();
@@ -257,8 +267,9 @@ function createWindow() {
     return { action: "deny" };
   });
 
-  log(`loading renderer: ${DEV_SERVER_URL}`);
-  void mainWindow.loadURL(DEV_SERVER_URL);
+  const pageUrl = DEV_SERVER_URL || apiBaseUrl;
+  log(`loading renderer: ${pageUrl}`);
+  void mainWindow.loadURL(pageUrl);
 }
 
 // ── Native menu from the keyboard registry ─────────────────────────────────
@@ -466,9 +477,16 @@ async function main() {
   registerIpc();
   buildMenu(); // native roles now; app shortcuts fill in once the renderer connects
 
+  if (!DEV_SERVER_URL && !fs.existsSync(BUILT_PAGE)) {
+    dialog.showErrorBox("Docs Workbench", "The page is not built yet.\n\nRun: pnpm --dir apps/web run build");
+    quitting = true;
+    app.quit();
+    return;
+  }
+
   if (!(await bootBackend())) return;
 
-  const devUp = await waitForUrl(DEV_SERVER_URL, BOOT_TIMEOUT_MS);
+  const devUp = !DEV_SERVER_URL || (await waitForUrl(DEV_SERVER_URL, BOOT_TIMEOUT_MS));
   if (!devUp) {
     dialog.showErrorBox(
       "Docs Workbench",

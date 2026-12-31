@@ -94,14 +94,14 @@ export const AppShellHeader = memo(function AppShellHeader({
             />
           }
         />
-        <div className="flex-1" />
+        <div className="flex-1 max-sm:hidden" />
         <WorkspacePageTabs
           activePage={activePage}
           onActivatePage={onActivatePage}
           onPrefetchPage={onPrefetchPage}
         />
-        <div className="flex-1" />
-        <label className="inline-flex h-9 items-center gap-2 rounded-md border bg-background px-3 text-xs font-medium text-muted-foreground">
+        <div className="flex-1 max-sm:hidden" />
+        <label className="inline-flex h-9 items-center gap-2 rounded-md border bg-background px-3 text-xs font-medium text-muted-foreground max-sm:hidden">
           <input
             checked={watchRefresh}
             disabled={!vaultId}
@@ -120,6 +120,7 @@ export const AppShellHeader = memo(function AppShellHeader({
         <Button
           variant="secondary"
           size="icon"
+          className="max-sm:hidden"
           disabled={!headerFolderTarget || openingFolderPath === headerFolderTarget}
           onClick={() => onOpenFolder(headerFolderTarget)}
           aria-label="Open folder in Explorer"

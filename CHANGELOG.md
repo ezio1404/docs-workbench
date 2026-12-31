@@ -58,6 +58,8 @@ Versioning follows [Semantic Versioning](https://semver.org/).
   `ai_docs/performance/2026-12-24-file-switch-fixes.md`.
 - Editor tabs are no longer restored at startup. Unsaved text was never stored,
   so the restore only re-fetched every file opened before.
+- The desktop launchers show the built page, which switches files faster. `--dev`
+  brings back the Vite dev server.
 - API: `GET /api/read` no longer adds the document to Recents. A client reports
   an open with the new `POST /api/recents`.
 - Compare selection state now routes through reducer-owned intent actions.
@@ -74,6 +76,10 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 - Reader-to-Search handoff now defaults to current-document scope.
 
 ### Fixed
+- Phone and tablet screens show the document. Sources and the side panel start as
+  slim bars and open over it; before, they left it no room.
+- A file you edit keeps its tab, even when you click another file right away.
+- Ctrl+S right after typing no longer leaves the saved file marked unsaved.
 - Clicking quickly through files no longer leaves the page behind the clicks: only
   the latest file opens, and Preview no longer builds a hidden editor.
 - Unsaved edits are kept when you switch to another file and back.

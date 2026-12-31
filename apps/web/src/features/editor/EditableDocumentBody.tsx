@@ -85,16 +85,22 @@ export function EditableDocumentBody({
     setPreviewContent(liveState ? liveState.doc.toString() : session?.initialContent ?? document.content);
   }, [document.content, getSession, mode, path]);
 
-  const handleDocChanged = useCallback(
-    (changedPath: string, content: string, cursorLine: number) => {
-      markTabDirty(changedPath);
+  const handleEdited = useCallback(
+    (editedPath: string) => {
+      markTabDirty(editedPath);
       // Editing a provisional preview tab promotes it to permanent (VS Code
       // behavior); harmless no-op when it is already a permanent tab.
-      pinReaderTab(changedPath);
+      pinReaderTab(editedPath);
+    },
+    [markTabDirty, pinReaderTab],
+  );
+
+  const handleDocChanged = useCallback(
+    (changedPath: string, content: string, cursorLine: number) => {
       recordCursorLine(changedPath, cursorLine);
       if (modeRef.current === "split" && changedPath === path) setPreviewContent(content);
     },
-    [markTabDirty, path, pinReaderTab, recordCursorLine],
+    [path, recordCursorLine],
   );
 
   // Proportional scroll-sync between the CM6 source and the rendered preview in
@@ -236,6 +242,7 @@ export function EditableDocumentBody({
               lineNumbers={lineNumbersEnabled}
               path={path}
               onDocChanged={handleDocChanged}
+              onEdited={handleEdited}
               onSaveKey={requestSave}
               onViewChange={registerView}
             />

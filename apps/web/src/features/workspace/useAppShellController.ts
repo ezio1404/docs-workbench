@@ -42,6 +42,7 @@ import type { Annotation, Bookmark, CompareMode, DocumentSummary, PathEntry, Sea
 import { cn } from "@/lib/utils";
 import { isViewOnlyDocument, type AIContextMode, type WorkspacePage } from "@/lib/workbench";
 import { syncReaderActivePath } from "@/features/reader/readerSelectionStore";
+import { useSideColumnOpen } from "@/features/workspace/useSideColumnOpen";
 import { useLatestOpenPerFrame } from "@/features/reader/useLatestOpenPerFrame";
 
 declare global {
@@ -70,7 +71,7 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
   const pendingUrlBookmarkRef = useRef<string | null>(initialUrlState.bookmark || null);
   const [error, setError] = useState("");
   const [sourceColumnMode, setSourceColumnMode] = useState<SourceColumnMode>("tree");
-  const [readerRightPanelOpen, setReaderRightPanelOpen] = useState<boolean>(() => loadReaderRightPanelOpen());
+  const { open: readerRightPanelOpen, setOpen: setReaderRightPanelOpen, closeIfNarrow: closePanelIfNarrow } = useSideColumnOpen(loadReaderRightPanelOpen, saveReaderRightPanelOpen);
   const [selectedSourceFilters, setSelectedSourceFilters] = useState<string[]>([]);
   const [pendingReaderPath, setPendingReaderPath] = useState<string | null>(null);
   const [activeSearchHighlight, setActiveSearchHighlight] = useState<ReaderSearchHighlight | null>(null);
@@ -107,6 +108,7 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
     reorderSource,
     setTreeSortDir,
     setTreeSortMode,
+    closeSourcesIfNarrow,
     sourceColumnCollapsed,
     sourceOrder,
     toggleSourceColumn,
@@ -255,7 +257,11 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
 
   // Highlight at once, open at most one document per frame (the latest), with
   // a stable identity for the memo(TreeItems) rows. See useLatestOpenPerFrame.
-  const openReaderTabWithIntent = useLatestOpenPerFrame(openReaderTab);
+  const openReaderTabWithIntent = useLatestOpenPerFrame((path, options) => {
+    openReaderTab(path, options);
+    closeSourcesIfNarrow();
+    closePanelIfNarrow();
+  });
 
   // Pinned "open for good" gesture (tree/tab double-click) promotes a
   // provisional preview tab to permanent; see openReaderTabWithIntent.
@@ -497,7 +503,6 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
       showConnections: () => {
         setReaderRightPanelTab("connections");
         setReaderRightPanelOpen(true);
-        saveReaderRightPanelOpen(true);
         activateWorkspacePage("reader");
       },
       showTags: () => setSourceColumnMode("tags"),
@@ -511,13 +516,7 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
     vault: { handleOpenFile, handleOpenFolder, handleScan },
   });
 
-  const toggleReaderRightPanel = useCallback(() => {
-    setReaderRightPanelOpen((open) => {
-      const next = !open;
-      saveReaderRightPanelOpen(next);
-      return next;
-    });
-  }, []);
+  const toggleReaderRightPanel = useCallback(() => setReaderRightPanelOpen(!readerRightPanelOpen), [readerRightPanelOpen, setReaderRightPanelOpen]);
 
   // Phase 5 — tags-as-edges. The active doc's tags (deduped across sources)
   // feed the Connections "Shared tags" edges; clicking an About-panel tag chip
@@ -545,9 +544,8 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
       setTagFocus((previous) => ({ tag, nonce: (previous?.nonce ?? 0) + 1 }));
       setReaderRightPanelTab("connections");
       setReaderRightPanelOpen(true);
-      saveReaderRightPanelOpen(true);
     },
-    [setReaderRightPanelTab],
+    [setReaderRightPanelOpen, setReaderRightPanelTab],
   );
 
   // Fluid layout: rail tracks are in rem so they widen with the root font-size
@@ -570,7 +568,8 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
   // from the rail (mirrors Sources); Ask has none. Keyed `${left}|${right}`, literals so Tailwind keeps them.
   const right = showRightRail ? "21rem" : activePage === "reader" && !readerLayoutFocused && !readerRightPanelOpen ? "3rem" : "";
   const layoutClassName = cn(
-    "grid min-h-0 grid-cols-1 overflow-hidden",
+    // Narrow: one column, each side column a slim bar above or below the page.
+    "min-h-0 overflow-hidden max-lg:flex max-lg:flex-col lg:grid",
     readerLayoutFocused
       ? "lg:grid-cols-1"
       : ({
@@ -843,7 +842,7 @@ export function useAppShellController(initialUrlState: CompactUrlState) {
         outlineProps: {
           document: activeDocument,
           searchResults,
-          onHeadingSelect: scrollToHeading,
+          onHeadingSelect: (heading: Parameters<typeof scrollToHeading>[0]) => { scrollToHeading(heading); closePanelIfNarrow(); },
         },
         readerLibraryCount,
         readerRightPanelTab,

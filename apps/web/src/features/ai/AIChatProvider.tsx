@@ -538,7 +538,7 @@ export function AIChatTrigger() {
   return (
     <Button variant="secondary" disabled={!workspace.ready} onClick={openDrawer}>
       <PanelRightOpen className="h-4 w-4" />
-      AI Chat
+      <span className="max-sm:sr-only">AI Chat</span>
     </Button>
   );
 }

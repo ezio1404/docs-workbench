@@ -1,6 +1,6 @@
 ---
-focus: Fast reading (N3 merged, N2 left); decide on the rewrite trial
-next: N2 daily launchers on the prod build
+focus: judge how strongly Compare, Board, Search/Ask and Read are connected
+next: owner reads the assessment; scan the QR code with a real phone; the Tauri trial is on hold
 plan: NEXT.md
 ---
 # NOW
@@ -9,23 +9,25 @@ Use this file for the current project focus. Keep it short enough for an agent
 to read at the start of every session: the current focus and the one before it,
 nothing older. It is also the session handoff.
 
-## Current Focus (2026-12-30)
+## Current Focus (2026-12-31)
 
+- **Start here:** the owner wants to know how strongly Compare, Board, Search and
+  Ask, and Read are connected, before any rewrite. The Tauri + Rust + Svelte trial
+  is on hold until then. Background:
+  `ai_docs/closeouts/2026-12-28-rewrite-options-and-next-start.md`.
 - N3 is done and merged: reading builds no editor, the editor keeps one
   CodeMirror view, and the previous document stays on screen while the next one
   loads. Numbers and limits:
   `ai_docs/performance/2026-12-24-file-switch-fixes.md`.
 - The merge joined it with the 2026-12-27 rapid-click fix: at most one document
   opens per frame. Recents are now written only by `POST /api/recents`, not by a
-  read. The merged build has not been timed on native Windows.
-- Next is N2. `./docs-workbench.sh lite` already runs the built app, but
-  `docs-workbench-run` and the desktop launchers still start the dev build.
-- Open question for the owner: build the small Tauri + Rust + Svelte trial? The
-  rewrite stack is not decided. Start from
-  `ai_docs/closeouts/2026-12-28-rewrite-options-and-next-start.md`.
+  read. Windows numbers:
+  `ai_docs/performance/2026-12-30-windows-file-switch-after-merge.md`.
+- N2 is done: the desktop launchers show the built page. Closeout, with what is
+  left: `ai_docs/closeouts/2026-12-30-tab-fix-desktop-build-phone-layout.md`.
 - Phone and tablet access by QR code is merged (`docs/3-dev/phone-access.md`).
-  Open: a real phone has not scanned the code, and the workspace is not laid out
-  for phone widths.
+  The workspace now fits phones and tablets. Open: a real phone has not scanned
+  the code.
 - The "lags indefinitely" report (35 files, clicking down the list) was not
   reproduced on the Windows PC. It needs a run on the machine where it happens.
 - The guard rails in `GOALS.md` are proposed and still need the owner's

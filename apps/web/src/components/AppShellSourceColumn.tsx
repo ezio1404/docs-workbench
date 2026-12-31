@@ -170,7 +170,7 @@ export const AppShellSourceColumn = memo(function AppShellSourceColumn({
     return (
       <aside
         className={cn(
-          "app-chrome-sidebar flex min-h-0 flex-col items-center gap-1 overflow-y-auto border-r bg-muted/35 py-2",
+          "app-chrome-sidebar flex min-h-0 flex-col items-center gap-1 overflow-y-auto border-r bg-muted/35 py-2 max-lg:shrink-0 max-lg:flex-row max-lg:border-b max-lg:px-3 max-lg:py-1 max-lg:border-r-0",
           readerLayoutFocused && "hidden",
         )}
       >
@@ -183,7 +183,7 @@ export const AppShellSourceColumn = memo(function AppShellSourceColumn({
         >
           <ChevronsRight className="h-4 w-4" />
         </button>
-        <div className="my-1 h-px w-6 bg-border" />
+        <div className="my-1 h-px w-6 bg-border max-lg:mx-1 max-lg:my-0 max-lg:h-6 max-lg:w-px" />
         {VIEW_MODES.map(({ mode, label, Icon }) => (
           <button
             key={mode}
@@ -209,7 +209,7 @@ export const AppShellSourceColumn = memo(function AppShellSourceColumn({
 
   return (
     <aside
-      className={cn("app-chrome-sidebar reader-main-scroll min-h-0 overflow-auto border-r bg-muted/35 p-3 outline-none", readerLayoutFocused && "hidden")}
+      className={cn("app-chrome-sidebar reader-main-scroll min-h-0 overflow-auto border-r bg-muted/35 p-3 outline-none max-lg:absolute max-lg:inset-0 max-lg:z-30 max-lg:bg-background", readerLayoutFocused && "hidden")}
       tabIndex={0}
       onKeyDown={explorer.onContainerKeyDown}
     >

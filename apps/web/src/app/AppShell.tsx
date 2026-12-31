@@ -25,7 +25,7 @@ export const AppShell = memo(function AppShell({ initialUrlState }: { initialUrl
 
   return (
     <AIChatProvider hydrate={shell.header.activePage === "ask"} workspace={shell.aiWorkspace}>
-      <div className="grid h-screen grid-rows-[auto_minmax(0,1fr)] overflow-hidden">
+      <div className="grid h-screen max-lg:h-dvh grid-rows-[auto_minmax(0,1fr)] overflow-hidden">
         {shell.commandPalette.open ? (
           <Suspense fallback={null}>
             <CommandPalette {...shell.commandPalette} />

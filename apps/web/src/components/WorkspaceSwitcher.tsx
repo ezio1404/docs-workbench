@@ -51,7 +51,7 @@ export function WorkspaceSwitcher({
       <PopoverTrigger asChild>
         <Button
           variant="secondary"
-          className={cn("w-72 justify-start", triggerIsAiDocs && !scanning && "text-primary")}
+          className={cn("w-72 justify-start max-sm:w-auto max-sm:min-w-0 max-sm:flex-1", triggerIsAiDocs && !scanning && "text-primary")}
           disabled={scanning}
           title={scanning ? `Opening ${folderLabel(scanningPath)}… wait for it to finish` : "Switch workspace"}
           aria-label={scanning ? `Opening workspace ${folderLabel(scanningPath)}` : "Switch workspace"}

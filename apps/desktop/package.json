@@ -2,7 +2,7 @@
   "name": "@docs-workbench/desktop",
   "version": "0.0.0",
   "private": true,
-  "description": "Electron desktop shell for Docs Workbench (Phase 5, Stage A). Spawns the API on a free port, gates the window on /api/health, and serves the renderer from the Vite dev server.",
+  "description": "Electron desktop shell for Docs Workbench (Phase 5, Stage A). Spawns the API on a free port, gates the window on /api/health, and shows the built page (or a Vite dev server when DW_DEV_SERVER_URL is set).",
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",

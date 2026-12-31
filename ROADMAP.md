@@ -28,7 +28,7 @@ queue of what to build next), [`DECISIONS.md`](DECISIONS.md).
 | Branch | `feat/zustand-unified-renderer` fast-forward merged into `main` 2026-10-31 (30 commits; `main` was `f73834f`, 2026-07-10) | `git log f73834f..main` |
 | Tree-click → content, dev build | ~750 ms per switch | [switch-latency report](ai_docs/discussions/2026-10-17-product-test-latency-and-category-comparison.md) |
 | Same, prod build | ~45 ms (ZenNotes ~15 ms) | same |
-| Daily launchers | Still serve the **Vite dev** build (`docs-workbench-desktop`, `docs-workbench-run`) | launcher scripts |
+| Daily launchers | Built page: `./docs-workbench.sh lite` and `docs-workbench-desktop`. `docs-workbench-run` is the development setup (Vite) | launcher scripts |
 | Board stress | 60 fps pan at 4k shapes | [Board Phase 2 closeout](ai_docs/closeouts/2026-10-20-board-phase-2-drawing-board-feel.md) |
 | Extraction | PDFs and scans searchable from the extraction cache; citations carry page, engine, confidence | [A-1](ai_docs/closeouts/2026-07-05-a1-docling-pdf-retrieval.md), [A-2](ai_docs/closeouts/2026-07-05-a2-ocr-scanned-pdfs.md) |
 
@@ -73,7 +73,7 @@ queue of what to build next), [`DECISIONS.md`](DECISIONS.md).
 | Visual Source Board v1 | [2026-06-28 `NEXT.md`](ai_docs/_ARCHIVE/living-state/NEXT-2026-06-28.md) § Visual Source Board | New | all rungs | ✅ 2026-07-10 |
 | **Board v2** | [`board-v2/`](ai_docs/_ONGOING/board-v2/README.md) | New | 6/6 + Later | ✅ Phases 0–5 (2026-10-21). "Later" row ⬜ |
 | **Zustand + unified renderer** | [`zustand-unified-renderer/`](ai_docs/_ONGOING/zustand-unified-renderer/README.md) | New | A: 5 · B: 5 | ◐ Track A done or parked; Track B (renderer) ⬜ |
-| Read-first fast path | [routes + fast-path study](ai_docs/discussions/2026-10-18-routes-screens-and-read-fast-path.md) | New | 11 steps | ◐ 5 done or partly done, see §3.3 |
+| Read-first fast path | [routes + fast-path study](ai_docs/discussions/2026-10-18-routes-screens-and-read-fast-path.md) | New | 11 steps | ◐ 6 done or partly done, see §3.3 |
 | Visual evidence for Ask | [feasibility study](ai_docs/discussions/2026-10-18-visual-evidence-feasibility-study.md) | New | 5 phases | ⬜ feasible; Phase 0 needs an API key |
 
 ### 3.2 North star and the BE chain
@@ -103,7 +103,7 @@ From the [2026-10-18 study](ai_docs/discussions/2026-10-18-routes-screens-and-re
 
 | # | Step | Status |
 |---|---|---|
-| 0 | Daily launchers use the prod build | ⬜ launchers still run Vite dev |
+| 0 | Daily launchers use the prod build | ✅ 2026-12-30: `./docs-workbench.sh lite` and the desktop launchers |
 | 1 | Reading doesn't build the editor (lazy `EditorPane`) | ✅ 2026-12-24. The "Reading" default mode is still an owner decision |
 | 2 | O(1) selection (store) | ✅ Track A1 |
 | 3 | URL mirrors state | ◐ write-behind (A4). Push-on-switch for Back is an owner decision |

@@ -102,7 +102,8 @@ type EditorContextValue = {
   setActiveEditorTab: (path: string) => void;
   markTabDirty: (path: string) => void;
   recordCursorLine: (path: string, line: number) => void;
-  markTabSaved: (path: string, mtimeNs: string) => void;
+  // `content` is what was written: text typed while the save ran stays unsaved.
+  markTabSaved: (path: string, mtimeNs: string, content: string) => void;
   replaceTabBaseline: (path: string, content: string, mtimeNs: string) => void;
   reloadTab: (path: string) => Promise<void>;
   getSession: (path: string) => EditorSession | undefined;
@@ -308,7 +309,11 @@ export function EditorProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const markTabSaved = useCallback(
-    (path: string, mtimeNs: string) => updateTab(path, { dirty: false, mtimeNs }),
+    (path: string, mtimeNs: string, content: string) => {
+      const session = sessionsRef.current.get(path);
+      const live = session?.view?.state ?? session?.state;
+      updateTab(path, { dirty: live ? live.doc.toString() !== content : false, mtimeNs });
+    },
     [updateTab],
   );
 

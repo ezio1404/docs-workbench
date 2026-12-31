@@ -29,7 +29,7 @@ export function ReaderStatusBar({ content, path, vaultId }: { content: string; p
   const backlinkCount = backlinks.data?.backlinks.length ?? 0;
 
   return (
-    <div className="reader-status-bar z-10 -mx-4 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-t bg-background px-4 py-1.5 text-xs text-muted-foreground">
+    <div className="reader-status-bar z-10 -mx-4 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-t bg-background px-4 py-1.5 text-xs text-muted-foreground max-sm:hidden">
       <span className="inline-flex items-center gap-1.5" title={`${backlinkCount} backlink${backlinkCount === 1 ? "" : "s"}`}>
         <Link2 className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />
         {backlinkCount.toLocaleString()} backlink{backlinkCount === 1 ? "" : "s"}
